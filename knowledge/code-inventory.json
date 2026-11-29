@@ -97,7 +97,7 @@
     },
     {
       "source_path": "src/app/treinos.tsx",
-      "sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3"
+      "sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6"
     },
     {
       "source_path": "src/components/animated-icon.tsx",
@@ -242,6 +242,10 @@
     {
       "source_path": "src/components/student/routine-details.tsx",
       "sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf"
+    },
+    {
+      "source_path": "src/components/student/routine-glow.tsx",
+      "sha256": "9567db11818076970fcc6ee4ad2da3d0d7926cb9c926990e467d523d448c8c2d"
     },
     {
       "source_path": "src/components/studio/controls.tsx",
@@ -106560,6 +106564,7 @@
         "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fnavigate",
         "ta-pago.code:src/components/personal/shell.tsx:component:Page",
         "ta-pago.code:src/components/student/page-header.tsx:component:StudentPageHeader",
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
         "ta-pago.code:src/components/workouts/plans.tsx:component:WorkoutPlans",
         "ta-pago.code:src/constants/focus.ts:constant:Focus"
       ],
@@ -106580,6 +106585,12 @@
           "source": "@/components/student/page-header",
           "imported": "StudentPageHeader",
           "local": "StudentPageHeader",
+          "type_only": false
+        },
+        {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
           "type_only": false
         },
         {
@@ -106611,13 +106622,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Contém JSX que referencia Page, StudentPageHeader, WorkoutPlans; a execução visual não foi testada.",
+          "description": "Contém JSX que referencia Page, RoutineGlow, StudentPageHeader, WorkoutPlans; a execução visual não foi testada.",
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 6,
-              "end_line": 23,
-              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+              "start_line": 7,
+              "end_line": 25,
+              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
             }
           ],
           "confidence": "observed"
@@ -106627,28 +106638,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 6,
-              "end_line": 23,
-              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+              "start_line": 7,
+              "end_line": 25,
+              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 6,
-      "end_line": 23,
+      "start_line": 7,
+      "end_line": 25,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 6,
-          "end_line": 23,
-          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+          "start_line": 7,
+          "end_line": 25,
+          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -106658,6 +106669,7 @@
       "callbacks": [],
       "children": [
         "Page",
+        "RoutineGlow",
         "StudentPageHeader",
         "WorkoutPlans"
       ],
@@ -106672,7 +106684,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "b25435655f06dde051e4acd40896b4742bf17a7dc4ab33cfb240d8919596753e"
+      "sha256": "43f407ded8f5b90e9053db45d302c29f4a002f6efa62950822e8d69fed665f40"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fcallback%3Aback",
@@ -106711,6 +106723,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -106739,28 +106757,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 19,
-              "end_line": 19,
+              "start_line": 21,
+              "end_line": 21,
               "snippet": "() => routineDetails ? navigate() : router.replace(\"/\")"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 19,
-      "end_line": 19,
+      "start_line": 21,
+      "end_line": 21,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 19,
-          "end_line": 19,
+          "start_line": 21,
+          "end_line": 21,
           "snippet": "() => routineDetails ? navigate() : router.replace(\"/\")"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -106776,7 +106794,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "55b3273e09ea935d985a2cf31f4cc30f0880e470f8c9928cef9e5b7997808549"
+      "sha256": "033916f23ebbddc8cd1eb28579ed9ef236a79be015e2dc7b47d746f4b04eb78a"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fcallback%3Aroute",
@@ -106815,6 +106833,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -106845,28 +106869,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 20,
-              "end_line": 20,
+              "start_line": 22,
+              "end_line": 22,
               "snippet": "plan => navigate(plan)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 20,
-      "end_line": 20,
+      "start_line": 22,
+      "end_line": 22,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 20,
-          "end_line": 20,
+          "start_line": 22,
+          "end_line": 22,
           "snippet": "plan => navigate(plan)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -106881,7 +106905,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "36c183b6a87156d4fe25c37ae6c8c853514cd77200f89196e67d60320d1afcfb"
+      "sha256": "b8bb5711502a607323ea57c49980410d4aa1a7c1858afc4095f1a74b2ca0fc1d"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fcallback%3Aroute%3A2",
@@ -106920,6 +106944,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -106950,28 +106980,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 20,
-              "end_line": 20,
+              "start_line": 22,
+              "end_line": 22,
               "snippet": "workout => navigate(planId, workout)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 20,
-      "end_line": 20,
+      "start_line": 22,
+      "end_line": 22,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 20,
-          "end_line": 20,
+          "start_line": 22,
+          "end_line": 22,
           "snippet": "workout => navigate(planId, workout)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -106986,7 +107016,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "531d1daff286539f8554d1d91e4ca4c9c70a14093887e5277d9bf5cf8e5f4f79"
+      "sha256": "2b1d1bd7ec8e33a1019dde4ebe9d209634c662583fc6df2ef71d184e61ac2e96"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fnavigate",
@@ -107023,6 +107053,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -107054,28 +107090,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 11,
-              "end_line": 14,
+              "start_line": 12,
+              "end_line": 15,
               "snippet": "(plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  }"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 11,
-      "end_line": 14,
+      "start_line": 12,
+      "end_line": 15,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 11,
-          "end_line": 14,
+          "start_line": 12,
+          "end_line": 15,
           "snippet": "(plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  }"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107095,7 +107131,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "b3356f3171dfbdd9f496cda2ae0afbf365d45e41a0da93083876664934e936d2"
+      "sha256": "57b4884b7345cfe7030d73effc8516e5f1bc46ae72e0c247dd31168cbc23b6d4"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:interface-behavior:%2Ftreinos",
@@ -107126,28 +107162,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 6,
-              "end_line": 23,
-              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+              "start_line": 7,
+              "end_line": 25,
+              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 6,
-      "end_line": 23,
+      "start_line": 7,
+      "end_line": 25,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 6,
-          "end_line": 23,
-          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+          "start_line": 7,
+          "end_line": 25,
+          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107162,7 +107198,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "9a1e9b304577de5249f8c35521b128c8eca00374ef3c23f038262ed0f97f1fd3"
+      "sha256": "ceab3a9634d43b19680c550d97d08bcff170b9ca80d96c62cf810b9e806f12d6"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:interface-behavior:MyWorkoutsPage",
@@ -107183,6 +107219,7 @@
         "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fnavigate",
         "ta-pago.code:src/components/personal/shell.tsx:component:Page",
         "ta-pago.code:src/components/student/page-header.tsx:component:StudentPageHeader",
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
         "ta-pago.code:src/components/workouts/plans.tsx:component:WorkoutPlans",
         "ta-pago.code:src/constants/focus.ts:constant:Focus"
       ],
@@ -107203,6 +107240,12 @@
           "source": "@/components/student/page-header",
           "imported": "StudentPageHeader",
           "local": "StudentPageHeader",
+          "type_only": false
+        },
+        {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
           "type_only": false
         },
         {
@@ -107230,13 +107273,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Contém JSX que referencia Page, StudentPageHeader, WorkoutPlans; a execução visual não foi testada.",
+          "description": "Contém JSX que referencia Page, RoutineGlow, StudentPageHeader, WorkoutPlans; a execução visual não foi testada.",
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 6,
-              "end_line": 23,
-              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+              "start_line": 7,
+              "end_line": 25,
+              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
             }
           ],
           "confidence": "observed"
@@ -107246,28 +107289,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 6,
-              "end_line": 23,
-              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+              "start_line": 7,
+              "end_line": 25,
+              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 6,
-      "end_line": 23,
+      "start_line": 7,
+      "end_line": 25,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 6,
-          "end_line": 23,
-          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+          "start_line": 7,
+          "end_line": 25,
+          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107277,6 +107320,7 @@
       "callbacks": [],
       "children": [
         "Page",
+        "RoutineGlow",
         "StudentPageHeader",
         "WorkoutPlans"
       ],
@@ -107291,7 +107335,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "467176db7e37b7dbda57128a9fb1d72ed774a4b24fbd7728e847509ac6f3992c"
+      "sha256": "9a73ca114f0e30662358e5a882b16d4ba5db4c6effec340f73ebc9ee7ef3c1d5"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:interface-behavior:MyWorkoutsPage%2Fcallback%3Aback",
@@ -107331,6 +107375,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -107359,28 +107409,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 19,
-              "end_line": 19,
+              "start_line": 21,
+              "end_line": 21,
               "snippet": "() => routineDetails ? navigate() : router.replace(\"/\")"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 19,
-      "end_line": 19,
+      "start_line": 21,
+      "end_line": 21,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 19,
-          "end_line": 19,
+          "start_line": 21,
+          "end_line": 21,
           "snippet": "() => routineDetails ? navigate() : router.replace(\"/\")"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107396,7 +107446,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "b997c711b68a7186e83f5a8b19b1c65dbc041646e92cdb6daabc98b7b060dce0"
+      "sha256": "8e73cfb83579c77ec9f6a7325a8bbd614624a1f096674d1b686f2c579116e211"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:interface-behavior:MyWorkoutsPage%2Fcallback%3Aroute",
@@ -107436,6 +107486,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -107464,28 +107520,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 20,
-              "end_line": 20,
+              "start_line": 22,
+              "end_line": 22,
               "snippet": "plan => navigate(plan)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 20,
-      "end_line": 20,
+      "start_line": 22,
+      "end_line": 22,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 20,
-          "end_line": 20,
+          "start_line": 22,
+          "end_line": 22,
           "snippet": "plan => navigate(plan)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107500,7 +107556,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "deb9668972ca3795a44d83402e942ca11fac4664b8699897efa363863dd69550"
+      "sha256": "861434b2380210de04810fca4be5da9f815c6526210a30932a0532d80c0334d9"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:interface-behavior:MyWorkoutsPage%2Fcallback%3Aroute%3A2",
@@ -107540,6 +107596,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -107568,28 +107630,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 20,
-              "end_line": 20,
+              "start_line": 22,
+              "end_line": 22,
               "snippet": "workout => navigate(planId, workout)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 20,
-      "end_line": 20,
+      "start_line": 22,
+      "end_line": 22,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 20,
-          "end_line": 20,
+          "start_line": 22,
+          "end_line": 22,
           "snippet": "workout => navigate(planId, workout)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107604,7 +107666,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "63a0ed800b04705bf56a7494a430ca30313a10f2ed04bd016fd5dcd1aeb83d97"
+      "sha256": "57deefa57c075f2e62c2562bd57d82668af451c493226ac633ee79481c8bbb39"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:interface-behavior:MyWorkoutsPage%2Fnavigate",
@@ -107643,6 +107705,12 @@
           "type_only": false
         },
         {
+          "source": "@/components/student/routine-glow",
+          "imported": "RoutineGlow",
+          "local": "RoutineGlow",
+          "type_only": false
+        },
+        {
           "source": "@/constants/focus",
           "imported": "Focus",
           "local": "Focus",
@@ -107671,28 +107739,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 11,
-              "end_line": 14,
+              "start_line": 12,
+              "end_line": 15,
               "snippet": "(plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  }"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 11,
-      "end_line": 14,
+      "start_line": 12,
+      "end_line": 15,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 11,
-          "end_line": 14,
+          "start_line": 12,
+          "end_line": 15,
           "snippet": "(plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  }"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107712,7 +107780,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "2521044d1ca08d7f37ab0697ade64683aa6f0e89bed5b124e31ef33826471f69"
+      "sha256": "c0ec58be73778f0e2ac83b1b0495c7212531a35f24ee7fc08d80114dd74a93cd"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:route:%2Ftreinos",
@@ -107742,6 +107810,7 @@
         "layout": "ta-pago.code:src/app/_layout.tsx:component:RootLayout",
         "components": [
           "Page",
+          "RoutineGlow",
           "StudentPageHeader",
           "WorkoutPlans"
         ],
@@ -107753,28 +107822,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 6,
-              "end_line": 23,
-              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+              "start_line": 7,
+              "end_line": 25,
+              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 6,
-      "end_line": 23,
+      "start_line": 7,
+      "end_line": 25,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 6,
-          "end_line": 23,
-          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+          "start_line": 7,
+          "end_line": 25,
+          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -107789,7 +107858,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "34212161279c004f953efa93659882cdb919d457f311fee3909bd432bbfceec0"
+      "sha256": "89e8afd542075c65fe22ff2af696c83e3f38b53046d257ada1b518342fe5c228"
     },
     {
       "id": "ta-pago.code:src/components/animated-icon.tsx:component:AnimatedIcon",
@@ -314731,6 +314800,385 @@
       "uses_theme": false,
       "native_components": [],
       "sha256": "5b2c4fc6cae287207d890cb8a9dcb804394a07e16680a909ab011114b875e889"
+    },
+    {
+      "id": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+      "entity_type": "component",
+      "name": "RoutineGlow",
+      "source_path": "src/components/student/routine-glow.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": true,
+      "export_kind": "named",
+      "parent": null,
+      "references": [
+        "ta-pago.code:src/constants/theme.ts:constant:Colors",
+        "ta-pago.code:src/hooks/theme-preference.tsx:hook:useAppColorScheme",
+        "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme"
+      ],
+      "imports": [
+        {
+          "source": "react-native",
+          "imported": "View",
+          "local": "View",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "default",
+          "local": "Svg",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Defs",
+          "local": "Defs",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "G",
+          "local": "G",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "LinearGradient",
+          "local": "LinearGradient",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Mask",
+          "local": "Mask",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Path",
+          "local": "Path",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "RadialGradient",
+          "local": "RadialGradient",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Rect",
+          "local": "Rect",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Stop",
+          "local": "Stop",
+          "type_only": false
+        },
+        {
+          "source": "@/constants/theme",
+          "imported": "Colors",
+          "local": "Colors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "useTheme",
+          "local": "useTheme",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/theme-preference",
+          "imported": "useAppColorScheme",
+          "local": "useAppColorScheme",
+          "type_only": false
+        }
+      ],
+      "props": {
+        "signature": null,
+        "bindings": [],
+        "definitions": []
+      },
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "Contém JSX que referencia Defs, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Svg, View; a execução visual não foi testada.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 7,
+              "end_line": 38,
+              "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+            }
+          ],
+          "confidence": "observed"
+        },
+        {
+          "description": "Consulta tema/esquema de cores pelas chamadas useTheme; não implica controle manual de tema.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 7,
+              "end_line": 38,
+              "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+            }
+          ],
+          "confidence": "observed"
+        },
+        {
+          "description": "Condiciona execução/renderização a: dark.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 7,
+              "end_line": 38,
+              "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 7,
+      "end_line": 38,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/components/student/routine-glow.tsx",
+          "start_line": 7,
+          "end_line": 38,
+          "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "9567db11818076970fcc6ee4ad2da3d0d7926cb9c926990e467d523d448c8c2d",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [
+        "ta-pago.code:src/app/treinos.tsx:component:MyWorkoutsPage"
+      ],
+      "callbacks": [],
+      "children": [
+        "Defs",
+        "G",
+        "LinearGradient",
+        "Mask",
+        "Path",
+        "RadialGradient",
+        "Rect",
+        "Stop",
+        "Svg",
+        "View"
+      ],
+      "calls": [
+        "useAppColorScheme",
+        "useTheme"
+      ],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": true,
+      "native_components": [
+        "View"
+      ],
+      "sha256": "f23ac7ed74ae2ac7a72b876680f165fb28e425f6c2eff66c7eb02721595f5c6a"
+    },
+    {
+      "id": "ta-pago.code:src/components/student/routine-glow.tsx:interface-behavior:RoutineGlow",
+      "entity_type": "interface-behavior",
+      "name": "Comportamento de RoutineGlow",
+      "source_path": "src/components/student/routine-glow.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+      "references": [
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "ta-pago.code:src/constants/theme.ts:constant:Colors",
+        "ta-pago.code:src/hooks/theme-preference.tsx:hook:useAppColorScheme",
+        "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme"
+      ],
+      "imports": [
+        {
+          "source": "react-native",
+          "imported": "View",
+          "local": "View",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "default",
+          "local": "Svg",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Defs",
+          "local": "Defs",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "G",
+          "local": "G",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "LinearGradient",
+          "local": "LinearGradient",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Mask",
+          "local": "Mask",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Path",
+          "local": "Path",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "RadialGradient",
+          "local": "RadialGradient",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Rect",
+          "local": "Rect",
+          "type_only": false
+        },
+        {
+          "source": "react-native-svg",
+          "imported": "Stop",
+          "local": "Stop",
+          "type_only": false
+        },
+        {
+          "source": "@/constants/theme",
+          "imported": "Colors",
+          "local": "Colors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "useTheme",
+          "local": "useTheme",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/theme-preference",
+          "imported": "useAppColorScheme",
+          "local": "useAppColorScheme",
+          "type_only": false
+        }
+      ],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "Contém JSX que referencia Defs, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Svg, View; a execução visual não foi testada.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 7,
+              "end_line": 38,
+              "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+            }
+          ],
+          "confidence": "observed"
+        },
+        {
+          "description": "Consulta tema/esquema de cores pelas chamadas useTheme; não implica controle manual de tema.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 7,
+              "end_line": 38,
+              "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+            }
+          ],
+          "confidence": "observed"
+        },
+        {
+          "description": "Condiciona execução/renderização a: dark.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 7,
+              "end_line": 38,
+              "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 7,
+      "end_line": 38,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/components/student/routine-glow.tsx",
+          "start_line": 7,
+          "end_line": 38,
+          "snippet": "export function RoutineGlow() {\n  const t = useTheme();\n  const dark = useAppColorScheme() === \"dark\";\n  return <View pointerEvents=\"none\" accessible={false} testID=\"student-routine-glow\"\n    style={{ position: \"absolute\", top: 0, left: 0, right: 0, height: 260, overflow: \"hidden\" }}>\n    <Svg width=\"100%\" height=\"100%\" viewBox=\"0 0 480 260\" preserveAspectRatio=\"none\" accessible={false}>\n      <Defs>\n        <LinearGradient id=\"routine-fade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor=\"white\" stopOpacity=\"0\" />\n          <Stop offset=\"0.22\" stopColor=\"white\" stopOpacity=\"1\" />\n          <Stop offset=\"1\" stopColor=\"white\" stopOpacity=\"0\" />\n        </LinearGradient>\n        <Mask id=\"routine-glow-mask\"><Rect width=\"480\" height=\"260\" fill=\"url(#routine-fade)\" /></Mask>\n        <RadialGradient id=\"routine-halo\" cx=\"96%\" cy=\"22%\" r=\"72%\">\n          <Stop offset=\"0\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />\n          <Stop offset=\"0.4\" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />\n          <Stop offset=\"1\" stopColor={Colors.light.accent} stopOpacity=\"0\" />\n        </RadialGradient>\n        <LinearGradient id=\"routine-arc\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\">\n          <Stop offset=\"0\" stopColor={t.accent} stopOpacity=\"0\" />\n          <Stop offset=\"0.5\" stopColor={t.accent} stopOpacity={dark ? 0.75 : 0.55} />\n          <Stop offset=\"1\" stopColor={t.accent} stopOpacity=\"0\" />\n        </LinearGradient>\n      </Defs>\n      <G mask=\"url(#routine-glow-mask)\">\n      <Rect width=\"480\" height=\"260\" fill=\"url(#routine-halo)\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"10\" opacity=\"0.08\" />\n      <Path d=\"M 510 12 C 398 13 324 43 260 116 S 185 213 128 248\" fill=\"none\" stroke=\"url(#routine-arc)\" strokeWidth=\"1.3\" />\n      </G>\n    </Svg>\n  </View>;\n}"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "9567db11818076970fcc6ee4ad2da3d0d7926cb9c926990e467d523d448c8c2d",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [
+        "ta-pago.code:src/app/treinos.tsx:component:MyWorkoutsPage"
+      ],
+      "callbacks": [],
+      "children": [
+        "Defs",
+        "G",
+        "LinearGradient",
+        "Mask",
+        "Path",
+        "RadialGradient",
+        "Rect",
+        "Stop",
+        "Svg",
+        "View"
+      ],
+      "calls": [
+        "useAppColorScheme",
+        "useTheme"
+      ],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": true,
+      "native_components": [
+        "View"
+      ],
+      "sha256": "f49de2561ec5f5b02b0bbbbfd73bf7e5c121a74f41f57ace3237beb5dd48e01d"
     },
     {
       "id": "ta-pago.code:src/components/studio/controls.tsx:component:IconButton",
@@ -623728,6 +624176,7 @@
       "variant": "shared",
       "consumers": [
         "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
         "ta-pago.code:src/constants/studio.ts:constant:StudioColors",
         "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme"
       ],
@@ -623740,7 +624189,7 @@
       "uses_theme": false,
       "native_components": [],
       "value": "{\n  light: {\n    text: '#000000',\n    background: '#ffffff',\n    backgroundElement: '#F0F0F3',\n    backgroundSelected: '#E0E1E6',\n    textSecondary: '#60646C',\n    accent: '#D4142C',\n    accentSoft: '#FFF0F2',\n    border: '#E4E4E9',\n    success: '#18794E',\n    danger: '#B91C1C',\n  },\n  dark: {\n    text: '#ffffff',\n    background: '#000000',\n    backgroundElement: '#212225',\n    backgroundSelected: '#2E3135',\n    textSecondary: '#B0B4BA',\n    accent: '#FF425B',\n    accentSoft: '#39161D',\n    border: '#34363B',\n    success: '#6CD6A2',\n    danger: '#FF9C9C',\n  },\n} as const",
-      "sha256": "76ece73f3364366da0d52bf0b3bba9f7ebfacecf3a8c10d61d4f927c9d479c69"
+      "sha256": "c90a850f6cf159c733ab07426c0e3e0a06bdeef13376b1bc169b6a982c6b08d8"
     },
     {
       "id": "ta-pago.code:src/constants/theme.ts:constant:Fonts",
@@ -642807,6 +643256,7 @@
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
       "consumers": [
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
         "ta-pago.code:src/hooks/use-color-scheme.ts:hook:useColorScheme",
         "ta-pago.code:src/hooks/use-color-scheme.web.ts:hook:useColorScheme"
       ],
@@ -642821,7 +643271,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "84a9356383231ded48909cb0965cccd3ef9e818cb035655a3598ecd319cbfb38"
+      "sha256": "6904167f1fab53d5d65c9ee298ca9d9955fd55f8fe6f77d523c864081669b2a2"
     },
     {
       "id": "ta-pago.code:src/hooks/theme-preference.tsx:hook:useThemePreference",
@@ -644298,6 +644748,7 @@
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
       "consumers": [
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
         "ta-pago.code:src/hooks/use-color-scheme.ts:hook:useColorScheme",
         "ta-pago.code:src/hooks/use-color-scheme.web.ts:hook:useColorScheme"
       ],
@@ -644312,7 +644763,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "cbe4e9c981eb83aafeaad43f409e20056d6120fec92a2984367417e95d54bb07"
+      "sha256": "6cf3ca0fba505615683a1e09d55adc8c5a92f9a364b555708c9c474ab8e24104"
     },
     {
       "id": "ta-pago.code:src/hooks/theme-preference.tsx:interface-behavior:useThemePreference",
@@ -644993,6 +645444,7 @@
         "ta-pago.code:src/components/student/program-list.tsx:component:WorkoutProgramListSkeleton",
         "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
         "ta-pago.code:src/components/studio/controls.tsx:component:IconButton",
         "ta-pago.code:src/components/studio/controls.tsx:component:StudioAction",
         "ta-pago.code:src/components/studio/dropdown-menu.tsx:component:DropdownMenu",
@@ -645039,7 +645491,7 @@
       "uses_effect": false,
       "uses_theme": true,
       "native_components": [],
-      "sha256": "6213b3321ce20f9866ee7909c83ea2ddffe2e0bb33851fa985002807a39df272"
+      "sha256": "1da0ed337d0711d6f3dd65b0323a9706cd8b05c42077ef6cefea3d7b1d6de233"
     },
     {
       "id": "ta-pago.code:src/hooks/use-theme.ts:interface-behavior:useTheme",
@@ -645174,6 +645626,7 @@
         "ta-pago.code:src/components/student/program-list.tsx:component:WorkoutProgramListSkeleton",
         "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
         "ta-pago.code:src/components/studio/controls.tsx:component:IconButton",
         "ta-pago.code:src/components/studio/controls.tsx:component:StudioAction",
         "ta-pago.code:src/components/studio/dropdown-menu.tsx:component:DropdownMenu",
@@ -645220,7 +645673,7 @@
       "uses_effect": false,
       "uses_theme": true,
       "native_components": [],
-      "sha256": "c472b226003a835482f0d17d67017afd05b814a4f9ebaf309f9de8f784b7de8f"
+      "sha256": "a2a0e03a5ebf80ffe3537230c0ae264a51a27cd80538f8e37723cf1b0a8f4014"
     }
   ],
   "symbol_relations": [
@@ -682303,28 +682756,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 19,
-              "end_line": 19,
+              "start_line": 21,
+              "end_line": 21,
               "snippet": "navigate"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 19,
-      "end_line": 19,
+      "start_line": 21,
+      "end_line": 21,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 19,
-          "end_line": 19,
+          "start_line": 21,
+          "end_line": 21,
           "snippet": "navigate"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682342,7 +682795,7 @@
         "to": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fnavigate",
         "kind": "calls"
       },
-      "sha256": "6a34cee365ac61751d68726518f3aa6f995d4e176a11155ab0dfb239b53211ba"
+      "sha256": "42b7f111d084cebbc0654e4d0a26ba8916b83dd7956d01070628892a61d28fa0"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fshell.tsx%3Acomponent%3APage",
@@ -682373,28 +682826,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 21,
-              "end_line": 21,
+              "start_line": 23,
+              "end_line": 23,
               "snippet": "Page"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 21,
-      "end_line": 21,
+      "start_line": 23,
+      "end_line": 23,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 21,
-          "end_line": 21,
+          "start_line": 23,
+          "end_line": 23,
           "snippet": "Page"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682412,7 +682865,7 @@
         "to": "ta-pago.code:src/components/personal/shell.tsx:component:Page",
         "kind": "references"
       },
-      "sha256": "6abfd973c30ab1c034ae8904f9750c03c6b3f52eb763b00cb61f5105551aca72"
+      "sha256": "6e48a3e9ff07e56008e173da330f66c05ab83d1e43a29e018619f69fad2aadbb"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fshell.tsx%3Acomponent%3APage",
@@ -682443,28 +682896,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 16,
-              "end_line": 16,
+              "start_line": 17,
+              "end_line": 17,
               "snippet": "Page"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 16,
-      "end_line": 16,
+      "start_line": 17,
+      "end_line": 17,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 16,
-          "end_line": 16,
+          "start_line": 17,
+          "end_line": 17,
           "snippet": "Page"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682482,7 +682935,7 @@
         "to": "ta-pago.code:src/components/personal/shell.tsx:component:Page",
         "kind": "renders"
       },
-      "sha256": "5d7ac7aa78b05181ebbcc38138b8761404992e81dfe74ac3867414e6a8398a7d"
+      "sha256": "d40b38973df8ab6db2123748292f645e52b50e78d599d4cb596f19c19d16c2a2"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fpage-header.tsx%3Acomponent%3AStudentPageHeader",
@@ -682513,28 +682966,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 17,
-              "end_line": 17,
+              "start_line": 19,
+              "end_line": 19,
               "snippet": "StudentPageHeader"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 17,
-      "end_line": 17,
+      "start_line": 19,
+      "end_line": 19,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 17,
-          "end_line": 17,
+          "start_line": 19,
+          "end_line": 19,
           "snippet": "StudentPageHeader"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682552,7 +683005,77 @@
         "to": "ta-pago.code:src/components/student/page-header.tsx:component:StudentPageHeader",
         "kind": "renders"
       },
-      "sha256": "33fc5f78dfe265e85aa6e32718006b4b9967b83f83d7dbdd01cb52b28b171e13"
+      "sha256": "6e422da6af8a0a00fc6fb004bc5557f67e47668969924c4d59175aed2d37329e"
+    },
+    {
+      "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow",
+      "entity_type": "symbol-relation",
+      "name": "MyWorkoutsPage renders RoutineGlow",
+      "source_path": "src/app/treinos.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/app/treinos.tsx:component:MyWorkoutsPage",
+      "references": [
+        "ta-pago.code:src/app/treinos.tsx:component:MyWorkoutsPage",
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "MyWorkoutsPage renders RoutineGlow.",
+          "evidence": [
+            {
+              "source_path": "src/app/treinos.tsx",
+              "start_line": 18,
+              "end_line": 18,
+              "snippet": "RoutineGlow"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 18,
+      "end_line": 18,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/app/treinos.tsx",
+          "start_line": 18,
+          "end_line": 18,
+          "snippet": "RoutineGlow"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "relation": {
+        "from": "ta-pago.code:src/app/treinos.tsx:component:MyWorkoutsPage",
+        "to": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "kind": "renders"
+      },
+      "sha256": "cf693484fb54f0034730eb732bf0ba0bcbbaea643a9b88bbd1dcfbb92c558515"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fworkouts%2Fplans.tsx%3Acomponent%3AWorkoutPlans",
@@ -682583,28 +683106,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 20,
-              "end_line": 20,
+              "start_line": 22,
+              "end_line": 22,
               "snippet": "WorkoutPlans"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 20,
-      "end_line": 20,
+      "start_line": 22,
+      "end_line": 22,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 20,
-          "end_line": 20,
+          "start_line": 22,
+          "end_line": 22,
           "snippet": "WorkoutPlans"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682622,7 +683145,7 @@
         "to": "ta-pago.code:src/components/workouts/plans.tsx:component:WorkoutPlans",
         "kind": "renders"
       },
-      "sha256": "8eeb75103d1514db66574ea8993ed0dc291e432c77ae52646cde562fac6ed930"
+      "sha256": "6728c16bfa4b26951835f826541d34648fd27f4282d7392e3dbbeb7c70c21404"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ffocus.ts%3Aconstant%3AFocus",
@@ -682653,28 +683176,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 16,
-              "end_line": 16,
+              "start_line": 17,
+              "end_line": 17,
               "snippet": "Focus"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 16,
-      "end_line": 16,
+      "start_line": 17,
+      "end_line": 17,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 16,
-          "end_line": 16,
+          "start_line": 17,
+          "end_line": 17,
           "snippet": "Focus"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682692,7 +683215,7 @@
         "to": "ta-pago.code:src/constants/focus.ts:constant:Focus",
         "kind": "uses-constant"
       },
-      "sha256": "8c61d90d5f6ff309499d97a3f313f8fc143f6368306396a9871b4198d6f150f7"
+      "sha256": "9e99cfeb7b9b27744e13543655941a4fa0b30195f1e0e51fd5a80da42a83b962"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fcallback%253Aback%7Ccalls%7Cta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fnavigate",
@@ -682723,28 +683246,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 19,
-              "end_line": 19,
+              "start_line": 21,
+              "end_line": 21,
               "snippet": "navigate"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 19,
-      "end_line": 19,
+      "start_line": 21,
+      "end_line": 21,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 19,
-          "end_line": 19,
+          "start_line": 21,
+          "end_line": 21,
           "snippet": "navigate"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682762,7 +683285,7 @@
         "to": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fnavigate",
         "kind": "calls"
       },
-      "sha256": "31b768e86322ad8dab7439bebf911f438ee1135bdafcb3409b39da6cbde45076"
+      "sha256": "84768f605e3d764c7f673bae469ec131dc664154101a543ad7b62914da974fd6"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fcallback%253Aroute%253A2%7Ccalls%7Cta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fnavigate",
@@ -682793,28 +683316,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 20,
-              "end_line": 20,
+              "start_line": 22,
+              "end_line": 22,
               "snippet": "navigate"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 20,
-      "end_line": 20,
+      "start_line": 22,
+      "end_line": 22,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 20,
-          "end_line": 20,
+          "start_line": 22,
+          "end_line": 22,
           "snippet": "navigate"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682832,7 +683355,7 @@
         "to": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fnavigate",
         "kind": "calls"
       },
-      "sha256": "c90d300895ff6b862fb8ee8eb9b069b8f21c565bd1f3ae5c0eee254b461b6610"
+      "sha256": "68ce235f6ac0a4f83245aac6d60c3abb6d8ab166608e69a02416a9430b70e26b"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fcallback%253Aroute%7Ccalls%7Cta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fnavigate",
@@ -682863,28 +683386,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 20,
-              "end_line": 20,
+              "start_line": 22,
+              "end_line": 22,
               "snippet": "navigate"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 20,
-      "end_line": 20,
+      "start_line": 22,
+      "end_line": 22,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 20,
-          "end_line": 20,
+          "start_line": 22,
+          "end_line": 22,
           "snippet": "navigate"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682902,7 +683425,7 @@
         "to": "ta-pago.code:src/app/treinos.tsx:function:MyWorkoutsPage%2Fnavigate",
         "kind": "calls"
       },
-      "sha256": "7ee3961b711d4753f8f9b156eced74f2f02034edbbb4527a1a4b520a802ce55a"
+      "sha256": "d40d86df582524229c54395c210e3dc45b97d2b4dfec8ea1d7ba3c2f8d48ab8a"
     },
     {
       "id": "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Aroute%3A%252Ftreinos%7Crenders%7Cta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage",
@@ -682933,28 +683456,28 @@
           "evidence": [
             {
               "source_path": "src/app/treinos.tsx",
-              "start_line": 6,
-              "end_line": 23,
-              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+              "start_line": 7,
+              "end_line": 25,
+              "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 6,
-      "end_line": 23,
+      "start_line": 7,
+      "end_line": 25,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/app/treinos.tsx",
-          "start_line": 6,
-          "end_line": 23,
-          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
+          "start_line": 7,
+          "end_line": 25,
+          "snippet": "export default function MyWorkoutsPage() {\n  const params = useLocalSearchParams<{ rotina?: string; treino?: string }>();\n  const planId = typeof params.rotina === \"string\" ? params.rotina : undefined;\n  const workoutId = typeof params.treino === \"string\" ? params.treino : undefined;\n  const routineDetails = !!planId && !workoutId;\n  const navigate = (plan?: string, workout?: string) => {\n    if (plan === planId && workout === workoutId) return;\n    router.push({ pathname: \"/treinos\", params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}) } });\n  };\n  return (\n    <Page resetKey={`${planId ?? \"\"}/${workoutId ?? \"\"}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>\n      {routineDetails && <RoutineGlow />}\n      <StudentPageHeader title={routineDetails ? \"Minha rotina\" : \"Meus treinos\"}\n        backLabel={routineDetails ? \"Voltar às rotinas\" : \"Voltar ao meu início\"}\n        back={() => routineDetails ? navigate() : router.replace(\"/\")} />\n      <WorkoutPlans studentView hideRoutineBack={routineDetails} route={{ planId, workoutId, selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />\n    </Page>\n  );\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "e0d144b8bdb281318552db1e91c3a299563105d894354b1c25f54072599901f3",
+      "source_sha256": "6f67c1d6dc4f0257b23ede7510ed01529718a6625252a12b6db5c51f94bf66f6",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -682972,7 +683495,7 @@
         "to": "ta-pago.code:src/app/treinos.tsx:component:MyWorkoutsPage",
         "kind": "renders"
       },
-      "sha256": "0a2c8787a7f1489f96a2ead06669d8056f254bb580ca3586db0b7fe3f0570147"
+      "sha256": "4e3d7c03b6f67427c7ed2d9b25f94cd89cfd3542281bb59b19c72d8451562b10"
     },
     {
       "id": "ta-pago.code:src/components/animated-icon.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fanimated-icon.tsx%3Acomponent%3AAnimatedIcon%7Chas-web-variant%7Cta-pago.code%3Asrc%2Fcomponents%2Fanimated-icon.web.tsx%3Acomponent%3AAnimatedIcon",
@@ -740399,6 +740922,222 @@
         "kind": "renders"
       },
       "sha256": "c202bd32c021a933fa0bddffdbb979ba2c077896acc1f68940d3f178109a13db"
+    },
+    {
+      "id": "ta-pago.code:src/components/student/routine-glow.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ftheme.ts%3Aconstant%3AColors",
+      "entity_type": "symbol-relation",
+      "name": "RoutineGlow uses-constant Colors",
+      "source_path": "src/components/student/routine-glow.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+      "references": [
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "ta-pago.code:src/constants/theme.ts:constant:Colors"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "RoutineGlow uses-constant Colors.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 21,
+              "end_line": 21,
+              "snippet": "Colors"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 21,
+      "end_line": 21,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/components/student/routine-glow.tsx",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Colors"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "9567db11818076970fcc6ee4ad2da3d0d7926cb9c926990e467d523d448c8c2d",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": true,
+      "native_components": [
+        "View"
+      ],
+      "relation": {
+        "from": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "to": "ta-pago.code:src/constants/theme.ts:constant:Colors",
+        "kind": "uses-constant"
+      },
+      "sha256": "e719382523a2397ec431c3cef597844ec35eedf5516f65bb8c62e9c43e992c7b"
+    },
+    {
+      "id": "ta-pago.code:src/components/student/routine-glow.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Ahook%3AuseAppColorScheme",
+      "entity_type": "symbol-relation",
+      "name": "RoutineGlow uses-hook useAppColorScheme",
+      "source_path": "src/components/student/routine-glow.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+      "references": [
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "ta-pago.code:src/hooks/theme-preference.tsx:hook:useAppColorScheme"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "RoutineGlow uses-hook useAppColorScheme.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 9,
+              "end_line": 9,
+              "snippet": "useAppColorScheme"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 9,
+      "end_line": 9,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/components/student/routine-glow.tsx",
+          "start_line": 9,
+          "end_line": 9,
+          "snippet": "useAppColorScheme"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "9567db11818076970fcc6ee4ad2da3d0d7926cb9c926990e467d523d448c8c2d",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": true,
+      "native_components": [
+        "View"
+      ],
+      "relation": {
+        "from": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "to": "ta-pago.code:src/hooks/theme-preference.tsx:hook:useAppColorScheme",
+        "kind": "uses-hook"
+      },
+      "sha256": "2d9f32d4957ab92ad83cad6290de0b4fe7f3935ddd1ff09e54443cdc0b48611f"
+    },
+    {
+      "id": "ta-pago.code:src/components/student/routine-glow.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Ahook%3AuseTheme",
+      "entity_type": "symbol-relation",
+      "name": "RoutineGlow uses-hook useTheme",
+      "source_path": "src/components/student/routine-glow.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+      "references": [
+        "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "RoutineGlow uses-hook useTheme.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-glow.tsx",
+              "start_line": 8,
+              "end_line": 8,
+              "snippet": "useTheme"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 8,
+      "end_line": 8,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/components/student/routine-glow.tsx",
+          "start_line": 8,
+          "end_line": 8,
+          "snippet": "useTheme"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "9567db11818076970fcc6ee4ad2da3d0d7926cb9c926990e467d523d448c8c2d",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": true,
+      "native_components": [
+        "View"
+      ],
+      "relation": {
+        "from": "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
+        "to": "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme",
+        "kind": "uses-hook"
+      },
+      "sha256": "815d8d3438187dba4583a23c078b50477b3c07364f7b7559531fd40e2fad1b01"
     },
     {
       "id": "ta-pago.code:src/components/studio/controls.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Acomponent%3AIconButton%7Cuses-constant%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Aconstant%3AstudioWebProps",
@@ -822363,13 +823102,13 @@
     "ta-pago.code:src/app/_layout.tsx:component:RootLayout"
   ],
   "counts": {
-    "component": 150,
+    "component": 151,
     "hook": 9,
     "route": 21,
     "function": 1289,
     "constant": 57,
-    "interface-behavior": 1469,
-    "symbol-relation": 2478
+    "interface-behavior": 1470,
+    "symbol-relation": 2482
   },
   "groups": {
     "component": [
@@ -822462,6 +823201,7 @@
       "ta-pago.code:src/components/student/program-list.tsx:component:WorkoutProgramListSkeleton",
       "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
       "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+      "ta-pago.code:src/components/student/routine-glow.tsx:component:RoutineGlow",
       "ta-pago.code:src/components/studio/controls.tsx:component:IconButton",
       "ta-pago.code:src/components/studio/controls.tsx:component:StudioAction",
       "ta-pago.code:src/components/studio/dropdown-menu.tsx:component:DropdownMenu",
@@ -824598,6 +825338,7 @@
       "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3AonPress",
       "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3AonPress%3A2",
       "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3Astyle",
+      "ta-pago.code:src/components/student/routine-glow.tsx:interface-behavior:RoutineGlow",
       "ta-pago.code:src/components/studio/controls.tsx:interface-behavior:IconButton",
       "ta-pago.code:src/components/studio/controls.tsx:interface-behavior:IconButton%2Fcallback%3AonBlur",
       "ta-pago.code:src/components/studio/controls.tsx:interface-behavior:IconButton%2Fcallback%3AonFocus",
@@ -825905,6 +826646,7 @@
       "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fshell.tsx%3Acomponent%3APage",
       "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fshell.tsx%3Acomponent%3APage",
       "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fpage-header.tsx%3Acomponent%3AStudentPageHeader",
+      "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow",
       "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fworkouts%2Fplans.tsx%3Acomponent%3AWorkoutPlans",
       "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Acomponent%3AMyWorkoutsPage%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ffocus.ts%3Aconstant%3AFocus",
       "ta-pago.code:src/app/treinos.tsx:symbol-relation:ta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fcallback%253Aback%7Ccalls%7Cta-pago.code%3Asrc%2Fapp%2Ftreinos.tsx%3Afunction%3AMyWorkoutsPage%252Fnavigate",
@@ -826712,6 +827454,9 @@
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-action.tsx%3Acomponent%3ARoutineAction",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fworkouts%2Ffeedbacks.tsx%3Acomponent%3AWorkoutFeedbacks",
+      "ta-pago.code:src/components/student/routine-glow.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ftheme.ts%3Aconstant%3AColors",
+      "ta-pago.code:src/components/student/routine-glow.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Ahook%3AuseAppColorScheme",
+      "ta-pago.code:src/components/student/routine-glow.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-glow.tsx%3Acomponent%3ARoutineGlow%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Ahook%3AuseTheme",
       "ta-pago.code:src/components/studio/controls.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Acomponent%3AIconButton%7Cuses-constant%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Aconstant%3AstudioWebProps",
       "ta-pago.code:src/components/studio/controls.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Acomponent%3AIconButton%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Ahook%3AuseTheme",
       "ta-pago.code:src/components/studio/controls.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Acomponent%3AStudioAction%7Cuses-constant%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Aconstant%3AstudioWebProps",

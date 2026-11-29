@@ -11,6 +11,7 @@
   ],
   "indexable": true,
   "sources": [
+    "src/components/student/routine-glow.tsx",
     "src/components/student/routine-details.tsx",
     "src/components/student/routine-action.tsx",
     "src/components/workouts/feedbacks.tsx",
@@ -97,7 +98,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.20.1",
+  "version": "4.20.2",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -252,6 +253,8 @@ O administrador mantém o perfil personal e recebe uma capacidade adicional pelo
 A implementação não oferece edição de perfis nem exibição ou recuperação da senha original. Os backends filtram e paginam em memória a projeção mínima dos cadastros; consultas SQL paginadas serão necessárias se o volume tornar isso insuficiente. A configuração de contas reais e a publicação são operações separadas, não comprovadas pelos testes sintéticos.
 
 ## Início do aluno no layout Focus
+
+A tela de detalhes da rotina inclui um halo vermelho difuso e uma curva luminosa atrás do título e do banner. A decoração usa SVG e tokens existentes, adapta a intensidade aos dois temas, não recebe eventos e fica restrita aos detalhes, sem aparecer na lista ou na execução dos exercícios.
 
 O banner de identificação da rotina mantém a paleta escura Focus nos dois temas, com título claro, imagem de halteres e transição escura. No tema claro, o restante da página continua claro; a fotografia não recebe uma camada branca que reduza seu contraste.
 

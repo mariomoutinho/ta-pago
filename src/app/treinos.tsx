@@ -1,6 +1,7 @@
 import { Page } from "@/components/personal/shell";
 import { WorkoutPlans } from "@/components/workouts/plans";
 import { StudentPageHeader } from "@/components/student/page-header";
+import { RoutineGlow } from "@/components/student/routine-glow";
 import { Focus } from "@/constants/focus";
 import { router, useLocalSearchParams } from "expo-router";
 export default function MyWorkoutsPage() {
@@ -14,6 +15,7 @@ export default function MyWorkoutsPage() {
   };
   return (
     <Page resetKey={`${planId ?? ""}/${workoutId ?? ""}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>
+      {routineDetails && <RoutineGlow />}
       <StudentPageHeader title={routineDetails ? "Minha rotina" : "Meus treinos"}
         backLabel={routineDetails ? "Voltar às rotinas" : "Voltar ao meu início"}
         back={() => routineDetails ? navigate() : router.replace("/")} />
