@@ -52,9 +52,10 @@ beforeAll(async () => {
 });
 afterAll(async () => { await db.$disconnect(); rmSync(folder, { recursive: true, force: true }); });
 it('API persiste pausa, congela carga da marcação, isola contas e impede duplicações e edição histórica', async () => {
+  const session = (await pupil.post(`/api/me/workouts/${workout.id}/start`).set(headers).send({ requestId: 'rest-test-session-start' })).body;
   let progress: ExecutionProgress | null = null;
   const send = async (action: ExecutionCommand['action'], operationId = `${action}-${now}-${progress?.version ?? 0}`) => {
-    const response = await pupil.post(`/api/me/workout-exercises/${prescription.id}/execution`).set(headers).send({ revision: 1, version: progress?.version ?? 0, action, operationId, ...(progress?.pending ? { pendingId: progress.pending.id } : {}) });
+    const response = await pupil.post(`/api/me/workout-exercises/${prescription.id}/execution`).set(headers).send({ sessionId: session.id, revision: 1, version: progress?.version ?? 0, action, operationId, ...(progress?.pending ? { pendingId: progress.pending.id } : {}) });
     expect(response.status, JSON.stringify(response.body)).toBe(200); progress = response.body.progress; return response;
   };
   await pupil.put(`/api/me/workout-exercises/${prescription.id}/loads`).set(headers).send({ revision: 1, loads: [8] });
@@ -66,11 +67,11 @@ it('API persiste pausa, congela carga da marcação, isola contas e impede dupli
   now += 60000; await send('resume'); expect(progress!.pending!.deadline).toBe(now + 43000);
   await pupil.put(`/api/me/workout-exercises/${prescription.id}/loads`).set(headers).send({ revision: 1, loads: [50] });
   const old = { ...progress! }, id = 'finish-the-first-set'; await send('finish', id); expect(progress!.loadSamples).toEqual([[8]]);
-  const duplicate = await pupil.post(`/api/me/workout-exercises/${prescription.id}/execution`).set(headers).send({ action: 'finish', version: old.version, revision: 1, operationId: id, pendingId: old.pending!.id }); expect(duplicate.body.progress).toEqual(progress);
+  const duplicate = await pupil.post(`/api/me/workout-exercises/${prescription.id}/execution`).set(headers).send({ sessionId: session.id, action: 'finish', version: old.version, revision: 1, operationId: id, pendingId: old.pending!.id }); expect(duplicate.body.progress).toEqual(progress);
   await send('undo'); expect(progress!.loadSamples).toEqual([[]]);
   await send('start'); await send('cancel'); expect(progress!.completedSets).toEqual([0]);
   await send('start'); await send('finish'); await send('start'); expect(progress!.pending).toBeNull(); expect(progress!.completedSets).toEqual([2]);
-  const completion = await pupil.post(`/api/me/workouts/${workout.id}/completion`).set(headers).send({}); expect(completion.status).toBe(201); expect(completion.body.loads[0].load).toBe(50);
+  const completion = await pupil.post(`/api/me/training-sessions/${session.id}/finalize`).set(headers).send({}); expect(completion.status).toBe(200); expect((await db.workoutCompletion.findFirstOrThrow({ where: { sessionId: session.id } })).loads).toMatchObject([{ load: 50 }]);
   expect((await pupil.post(`/api/me/workout-exercises/${prescription.id}/execution`).set(headers).send({ action: 'undo', version: progress!.version, revision: 1, operationId: 'undo-historical' })).status).toBe(409);
   expect((await stranger.get(`/api/me/workouts/${workout.id}/execution`)).status).toBe(404); expect((await teacher.get(`/api/me/workouts/${workout.id}/execution`)).status).toBe(403); expect((await request(app).get(`/api/me/workouts/${workout.id}/execution`)).status).toBe(401);
 });

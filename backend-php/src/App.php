@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace TaPago;
 
 final class App {
-    use Auth, Students, Evaluations, Workouts, Enrollment, Media, Groups, Admin;
+    use Auth, Students, Evaluations, Workouts, TrainingSessions, Enrollment, Media, Groups, Admin;
     public int $status=200;
     public ?array $user=null;
     public array $deferredNotifications=[];
@@ -22,7 +22,7 @@ final class App {
         if (in_array($path,['/auth/login','/auth/register','/me/claim'],true)) $this->rate('auth');
         if (str_starts_with($path,'/public/enrollment/')) $this->rate('enrollment',30);
         if (str_starts_with($path,'/public/student-access/')) $this->rate('student-access');
-        $this->writing=!in_array($method,['GET','HEAD'],true) || ($method==='GET' && $path==='/exercises');
+        $this->writing=!in_array($method,['GET','HEAD'],true) || ($method==='GET' && (in_array($path,['/exercises','/me/workout-recommendation'],true)||preg_match('~^/me/workouts/[^/]+/execution$~D',$path)));
         if ($this->writing) $this->db->pdo->beginTransaction();
         try {
             $result=$this->dispatch($method,$path,$body);
@@ -42,6 +42,8 @@ final class App {
         if (preg_match('~^/public/enrollment/([^/]+)$~D',$path,$m)) return $this->publicEnrollment($method,$m[1],$body);
         if (preg_match('~^/public/student-access/([^/]+)$~D',$path,$m)) return $this->studentAccess($method,$m[1],$body);
         ensure($this->user!==null,'Entre na sua conta para continuar',401);
+        [$sessionHandled,$sessionResult]=$this->trainingRoute($method,$path,$body);
+        if($sessionHandled)return $sessionResult;
         if($method==='GET'&&$path==='/admin/profiles')return $this->adminProfiles();
         if(str_starts_with($path,'/admin/'))return $this->adminAction($method,$path,$body);
         if ($path==='/exercise-videos' && $method==='PUT') return $this->uploadVideo();

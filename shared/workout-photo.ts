@@ -11,3 +11,14 @@ export function validWorkoutJpeg(bytes:Uint8Array):boolean {
     }i+=size;
   }return false;
 }
+export function workoutJpegDimensions(bytes: Uint8Array): { width: number; height: number } | null {
+  if (!validWorkoutJpeg(bytes)) return null;
+  for (let i=2;i+3<bytes.length;) {
+    i++; while (bytes[i]===255) i++; const marker=bytes[i++];
+    if (marker===1 || marker>=0xd0&&marker<=0xd7) continue;
+    const size=bytes[i]*256+bytes[i+1];
+    if ([0xc0,0xc1,0xc2].includes(marker)) return { height: bytes[i+3]*256+bytes[i+4],width: bytes[i+5]*256+bytes[i+6] };
+    i+=size;
+  }
+  return null;
+}

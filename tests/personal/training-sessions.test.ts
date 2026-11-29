@@ -1,0 +1,104 @@
+import { beforeAll, afterAll, it, expect } from 'vitest';
+import request from 'supertest';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createDb } from '../../server/db';
+import { createTestApp, provisionPersonal } from './fixtures';
+import { localTrainingDate, recommendWorkout } from '../../shared/training-session';
+import { calendarCells } from '../../shared/student-calendar';
+
+const folder = mkdtempSync(path.join(tmpdir(),'tapago-sessions-')), url = `file:${folder}/test.db`, db = createDb(url);
+let now = +new Date('2026-11-30T02:30:00Z'), plans: any[], pupil: ReturnType<typeof request.agent>, other: ReturnType<typeof request.agent>, teacher: ReturnType<typeof request.agent>;
+const app = createTestApp(db,() => now), headers = { 'X-Requested-With': 'TaPago' };
+beforeAll(async () => {
+  writeFileSync(path.join(folder,'test.db'),''); execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{ env: { ...process.env,PERSONAL_DATABASE_URL: url },stdio: 'pipe' });
+  const owner = await provisionPersonal(db,{ name: 'Professor sessões',email: 'sessions-owner@example.test',password: 'teste123' });
+  pupil = request.agent(app); other = request.agent(app); teacher = request.agent(app);
+  const account = (await pupil.post('/api/auth/register').set(headers).send({ name: 'Aluno sessões',email: 'sessions-student@example.test',password: 'teste123',role: 'student' })).body.user;
+  await other.post('/api/auth/register').set(headers).send({ name: 'Outro',email: 'sessions-other@example.test',password: 'teste123',role: 'student' });
+  await teacher.post('/api/auth/login').set(headers).send({ email: owner.email,password: 'teste123' });
+  const student = await db.student.create({ data: { personalId: owner.id,accountId: account.id,name: 'Aluno',startDate: '2026-06-01',mainGoal: '',linkStatus: 'active' } });
+  const exercise = await db.exercise.create({ data: { ownerId: owner.id,name: 'Supino registrado',category: 'Musculação',muscleGroup: 'Peito' } });
+  plans = [];
+  for (const title of ['ABC','Outro plano']) plans.push(await db.workoutPlan.create({ data: { studentId: student.id,title,objective: '',difficulty: '',startsAt: '2026-06-01',status: 'ativo',publishedAt: new Date(),workouts: { create: ['A','B','C'].map((name,orderIndex) => ({ name: title+' '+name,orderIndex,exercises: { create: { exerciseId: exercise.id,orderIndex: 0,series: [{ sets: 2,repetitions: '8-12',restSeconds: 60 }],restSeconds: 0 } } })) } },include: { workouts: { orderBy: { orderIndex: 'asc' },include: { exercises: true } } } }));
+});
+afterAll(async () => { await db.$disconnect(); rmSync(folder,{ recursive: true,force: true }); });
+const post = (url: string,data = {}) => pupil.post('/api'+url).set(headers).send(data);
+const recommendation = async () => (await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((p: any) => p.planId === plans[0].id).workout.id;
+const start = async (workout: any,requestId = `start-${now}-${Math.random()}`) => { const r = await post(`/me/workouts/${workout.id}/start`,{ requestId }); expect(r.status,JSON.stringify(r.body)).toBe(200); return r.body; };
+async function series(workout: any, session: any, action: string, progress: any = null, id = `series-${Math.random()}`, extra = {}) {
+  const r = await post(`/me/workout-exercises/${workout.exercises[0].id}/execution`,{ sessionId: session.id,revision: 1,version: progress?.version ?? 0,action,operationId: id,...(progress?.pending ? { pendingId: progress.pending.id } : {}),...extra }); expect(r.status,JSON.stringify(r.body)).toBe(200); return r.body.progress;
+}
+async function complete(workout: any) { const s = await start(workout); let p = await series(workout,s,'start',null,undefined,{ repetitions: 10 }); p = await series(workout,s,'finish',p); await series(workout,s,'start',p,undefined,{ repetitions: 12 }); const r = await post(`/me/training-sessions/${s.id}/finalize`,{ comment: 'Registro desta sessão' }); expect(r.status,JSON.stringify(r.body)).toBe(200); return s; }
+
+it('domínio: A–N, ausência, duplicação, treino único, ordem arbitrária e mês bissexto',() => {
+  const ids = ['first','second','third'];
+  const event = (id: string,workoutId: string,completedOn = '2026-11-01') => ({ id,workoutId,completedOn,createdAt: completedOn+'T12:00:00Z' });
+  expect(recommendWorkout(ids,[])?.workoutId).toBe('first');
+  const events = [event('1','first'),event('2','first','2026-11-10'),event('3','complementary','2026-11-30')];
+  expect(recommendWorkout(ids,events)?.workoutId).toBe('second');
+  expect(recommendWorkout(ids,[...events,event('4','second','2026-12-01'),event('4','second','2026-12-01')])?.workoutId).toBe('third');
+  expect(recommendWorkout(ids,[event('1','first'),event('2','second'),event('3','third')])).toEqual({ workoutId: 'first',cycles: 1 });
+  expect(recommendWorkout(['only'],[event('1','only')])).toEqual({ workoutId: 'only',cycles: 1 });
+  expect(recommendWorkout([],[])).toBeNull(); expect(calendarCells('2028-02').filter(Boolean)).toHaveLength(29);
+  expect(localTrainingDate(new Date('2026-11-30T02:30:00Z'))).toBe('2026-11-29');
+});
+it('sessão explícita, idempotência, pausa independente, meia-noite, snapshots e múltiplas execuções',async () => {
+  const [a,b,c] = plans[0].workouts;
+  expect(await recommendation()).toBe(a.id);
+  expect((await post(`/me/workout-exercises/${a.exercises[0].id}/execution`,{ revision: 1,version: 0,action: 'start',operationId: 'before-start' })).status).toBe(409);
+  const s = await start(a,'same-start-request'); expect((await start(a,'same-start-request')).id).toBe(s.id);
+  expect((await post(`/me/workouts/${b.id}/start`,{ requestId: 'other-start-request' })).status).toBe(409);
+  expect((await post(`/me/training-sessions/${s.id}/finalize`)).status).toBe(409);
+  await pupil.put(`/api/me/workout-exercises/${a.exercises[0].id}/loads`).set(headers).send({ revision: 1,loads: [12.5] });
+  let p = await series(a,s,'start',null,undefined,{ repetitions: 10 }); expect(p.completedSets).toEqual([0]);
+  now += 17000; expect((await post(`/me/training-sessions/${s.id}/pause`)).status).toBe(200);
+  let read = (await pupil.get(`/api/me/workouts/${a.id}/execution`)).body; expect(read.session.status).toBe('PAUSED'); expect(read.active.pending.pausedMs).toBe(43000);
+  now += 3600000; await post(`/me/training-sessions/${s.id}/resume`);
+  read = (await pupil.get(`/api/me/workouts/${a.id}/execution`)).body; p = read.progress[a.exercises[0].id]; expect(p.pending.deadline).toBe(now+43000);
+  p = await series(a,s,'finish',p,'finish-confirmed'); expect(p.completedSets).toEqual([1]); expect(p.loadSamples).toEqual([[12.5]]);
+  p = await series(a,s,'start',p,'final-set-command',{ repetitions: 12 }); expect(p.completedSets).toEqual([2]);
+  expect((await pupil.get(`/api/me/workouts/${a.id}/execution`)).body.session.status).toBe('AWAITING_FINALIZATION');
+  expect(await db.workoutCompletion.count()).toBe(0); expect(await recommendation()).toBe(a.id);
+  await series(a,s,'start',{ version: p.version-1 },'final-set-command',{ repetitions: 12 });
+  const final = await post(`/me/training-sessions/${s.id}/finalize`,{ comment: 'Concluído' }); expect(final.status,JSON.stringify(final.body)).toBe(200);
+  expect((await post(`/me/training-sessions/${s.id}/finalize`,{ comment: 'Não sobrescrever' })).status).toBe(200);
+  expect(await db.workoutCompletion.count()).toBe(1); expect(await recommendation()).toBe(b.id);
+  const saved = await db.workoutCompletion.findFirstOrThrow(); expect(saved.completedOn).toBe('2026-11-29'); expect((saved.sessionSnapshot as any).exercises[0].sets.map((set: any) => set.repetitions)).toEqual([10,12]); expect(final.body.durationSeconds).toBe(17);
+  expect((await pupil.get(`/api/me/workouts/${a.id}/execution`)).body.progress).toEqual({});
+  await complete(a); expect(await recommendation()).toBe(b.id); // repetição fora da sequência
+  const abandoned = await start(b); await post(`/me/training-sessions/${abandoned.id}/abandon`); expect(await recommendation()).toBe(b.id);
+  const activity = await post('/me/training-sessions',{ requestId: 'complementary-run',name: 'Corrida fictícia de teste',modality: 'Corrida',startedAt: '2026-11-29T18:00:00-03:00',durationSeconds: 1800 }); expect(activity.status).toBe(200); expect(await recommendation()).toBe(b.id);
+  const calendar = await pupil.get('/api/me/workout-calendar?month=2026-11'); expect(calendar.body.total).toBe(3); expect(calendar.body.days.find((d: any) => d.date === '2026-11-29').count).toBe(2);
+  const details = await pupil.get('/api/me/workout-calendar/day?date=2026-11-29'); expect(details.body).toHaveLength(2);
+  expect((await other.get(`/api/me/training-sessions/${s.id}`)).status).toBe(404); expect((await teacher.get(`/api/me/training-sessions/${s.id}`)).status).toBe(403);
+  await complete(b); expect(await recommendation()).toBe(c.id); await complete(c); expect(await recommendation()).toBe(a.id);
+  now += 4*86400000; expect(await recommendation()).toBe(a.id);
+  const independent = (await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((p: any) => p.planId === plans[1].id); expect(independent.workout.id).toBe(plans[1].workouts[0].id);
+});
+it('reconciliação preserva ID após reordenação e escolhe primeiro disponível após remoção; legado inicializa em ordem',async () => {
+  const [a,b,c] = plans[0].workouts;
+  await db.workout.update({ where: { id: c.id },data: { orderIndex: -1 } }); expect(await recommendation()).toBe(a.id);
+  await db.workout.update({ where: { id: a.id },data: { deletedAt: new Date() } }); expect(await recommendation()).toBe(c.id);
+  const legacy = plans[1]; await db.workoutCompletion.create({ data: { workoutId: legacy.workouts[0].id,completedOn: '2026-06-01' } });
+  await db.workoutPlan.update({ where: { id: legacy.id },data: { sequenceState: { nextWorkoutId: legacy.workouts[0].id,processed: [],cycles: 0 } } });
+  const values = (await pupil.get('/api/me/workout-recommendation')).body.recommendations; expect(values.find((p: any) => p.planId === legacy.id).workout.id).toBe(legacy.workouts[1].id);
+});
+it('adota progresso anterior sem perder descanso e protege início e finalização simultâneos',async () => {
+  const workout = plans[1].workouts[2], item = workout.exercises[0], date = localTrainingDate(now);
+  await db.workoutExercise.update({ where: { id: item.id },data: { studentProgress: { prescription: createHash('sha256').update(JSON.stringify([item.series,item.sets,item.exerciseId])).digest('hex'),date,completedSets: [1],version: 3,loadSamples: [[8]],pending: { id: 'legacy-pending',row: 0,next: [2],load: 9,repetitions: 10,durationMs: 60000,deadline: now+30000,pausedMs: 30000,kind: 'series' } } } });
+  const value = (await pupil.get(`/api/me/workouts/${workout.id}/execution`)).body;
+  expect(value.session.startedAt).toBeNull(); expect(value.progress[item.id].completedSets).toEqual([1]); expect(value.active.pending.pausedMs).toBe(30000);
+  await series(workout,value.session,'finish',value.progress[item.id]);
+  const finals = await Promise.all([post(`/me/training-sessions/${value.session.id}/finalize`),post(`/me/training-sessions/${value.session.id}/finalize`)]); expect(finals.map(r => r.status)).toEqual([200,200]);
+  expect(await db.workoutCompletion.count({ where: { sessionId: value.session.id } })).toBe(1);
+  const starts = await Promise.all([post(`/me/workouts/${workout.id}/start`,{ requestId: 'concurrent-start-1' }),post(`/me/workouts/${workout.id}/start`,{ requestId: 'concurrent-start-2' })]); expect(starts.map(r => r.status)).toEqual([200,200]); expect(starts[0].body.id).toBe(starts[1].body.id);
+  await post(`/me/training-sessions/${starts[0].body.id}/abandon`);
+  const longPause = await start(workout);
+  await post(`/me/training-sessions/${longPause.id}/pause`); now += 35*86400000;
+  const resumed = await post(`/me/training-sessions/${longPause.id}/resume`); expect(resumed.status).toBe(200); expect(resumed.body.pausedSeconds).toBe(35*86400);
+  await post(`/me/training-sessions/${longPause.id}/abandon`);
+});

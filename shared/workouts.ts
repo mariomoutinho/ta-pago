@@ -149,7 +149,7 @@ export type ExerciseData = z.infer<typeof exerciseSchema>;
 export type Exercise = ExerciseData & { id: string; favorite?: boolean };
 export type Prescription = z.infer<typeof prescriptionSchema> & {
   studentLoads?: { prescription: string; date?: string; loads: (number | null)[] } | null;
-  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number; loadSamples?: (number | null)[][]; pending?: PendingSet | null; lastOperation?: string } | null;
+  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number; loadSamples?: (number | null)[][]; repetitionSamples?: (number | null)[][]; pending?: PendingSet | null; lastOperation?: string } | null;
   exercise?: Exercise;
   alternativeExercise?: Exercise | null;
 };
@@ -189,8 +189,10 @@ export const studentProgressSchema = z.object({
   completedSets: z.array(z.number().int().min(0).max(100)).min(1).max(50),
 }).strict();
 
-export type PendingSet = { id: string; row: number; next: number[]; load: number | null; durationMs: number; deadline: number; pausedMs: number | null; kind: 'series' | 'exercise' };
+export type PendingSet = { id: string; row: number; next: number[]; load: number | null; repetitions?: number | null; durationMs: number; deadline: number; pausedMs: number | null; kind: 'series' | 'exercise' };
 export const executionCommandSchema = z.object({
+  sessionId: z.string().min(8).max(100).optional(),
+  repetitions: z.number().int().min(0).max(10000).nullable().optional(),
   revision: z.number().int().positive(), version: z.number().int().min(0),
   operationId: z.string().min(8).max(100),
   action: z.enum(['start', 'pause', 'resume', 'finish', 'cancel', 'undo']),

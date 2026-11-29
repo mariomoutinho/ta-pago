@@ -6,6 +6,7 @@ datasource db {
   provider = "sqlite"
 }
 model User {
+  trainingSessions TrainingSession[]
   id String @id @default(cuid())
   name String
   email String @unique
@@ -228,6 +229,7 @@ model EnrollmentEvent {
 
 // A atribuição usa o vínculo Student existente; não cria outro cadastro de aluno.
 model WorkoutPlan {
+  sequenceState Json?
   id String @id @default(cuid())
   studentId String
   student Student @relation(fields:[studentId], references:[id], onDelete:Cascade)
@@ -246,6 +248,7 @@ model WorkoutPlan {
   @@index([studentId,status])
 }
 model Workout {
+  trainingSessions TrainingSession[]
   id String @id @default(cuid())
   planId String
   plan WorkoutPlan @relation(fields:[planId], references:[id], onDelete:Cascade)
@@ -358,6 +361,8 @@ model FitnessChallenge {
 }
 
 model WorkoutCompletion {
+  sessionId String? @unique
+  trainingSession TrainingSession? @relation(fields:[sessionId], references:[id], onDelete:SetNull)
   sessionSnapshot Json?
   loads Json @default("[]")
   feedbacks WorkoutFeedback[]
@@ -366,8 +371,48 @@ model WorkoutCompletion {
   workout Workout @relation(fields:[workoutId], references:[id], onDelete:Cascade)
   completedOn String
   createdAt DateTime @default(now())
-  @@unique([workoutId,completedOn])
+  @@index([workoutId,completedOn])
   @@index([createdAt])
+}
+
+model TrainingSession {
+  id String @id @default(cuid())
+  accountId String
+  account User @relation(fields:[accountId], references:[id], onDelete:Cascade)
+  workoutId String?
+  workout Workout? @relation(fields:[workoutId], references:[id], onDelete:SetNull)
+  planId String?
+  activeKey String? @unique
+  requestId String
+  status String @default("IN_PROGRESS")
+  name String
+  modality String @default("Musculação")
+  localDate String
+  startedAt DateTime
+  endedAt DateTime?
+  pausedAt DateTime?
+  pausedMs Int @default(0)
+  pausedSeconds Int @default(0)
+  durationSeconds Int?
+  revision Int @default(1)
+  prescription Json
+  progress Json @default("{}")
+  comment String @default("")
+  completion WorkoutCompletion?
+  photos TrainingSessionPhoto[]
+  @@unique([accountId,requestId])
+  @@index([accountId,localDate,status])
+}
+
+model TrainingSessionPhoto {
+  id String @id @default(cuid())
+  sessionId String
+  session TrainingSession @relation(fields:[sessionId], references:[id], onDelete:Cascade)
+  requestId String
+  image Bytes
+  thumbnail Bytes
+  createdAt DateTime @default(now())
+  @@unique([sessionId,requestId])
 }
 
 model PrescriptionPreset {

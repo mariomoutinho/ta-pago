@@ -192,6 +192,7 @@ CREATE TABLE `EnrollmentEvent` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `WorkoutPlan` (
+  `sequenceState` JSON NULL,
   `id` VARCHAR(191) NOT NULL PRIMARY KEY,
   `studentId` VARCHAR(191) NOT NULL,
   `title` LONGTEXT NOT NULL,
@@ -306,14 +307,52 @@ CREATE TABLE `FitnessChallenge` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `WorkoutCompletion` (
+  `sessionId` VARCHAR(191) NULL,
   `sessionSnapshot` JSON NULL,
   `loads` JSON NOT NULL,
   `id` VARCHAR(191) NOT NULL PRIMARY KEY,
   `workoutId` VARCHAR(191) NOT NULL,
   `completedOn` VARCHAR(191) NOT NULL,
   `createdAt` VARCHAR(24) NOT NULL,
-  UNIQUE KEY `uq_WorkoutCompletion_0` (`workoutId`,`completedOn`),
-  KEY `ix_WorkoutCompletion_0` (`createdAt`)
+  UNIQUE KEY `uq_WorkoutCompletion_0` (`sessionId`),
+  KEY `ix_WorkoutCompletion_0` (`workoutId`,`completedOn`),
+  KEY `ix_WorkoutCompletion_1` (`createdAt`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE `TrainingSession` (
+  `id` VARCHAR(191) NOT NULL PRIMARY KEY,
+  `accountId` VARCHAR(191) NOT NULL,
+  `workoutId` VARCHAR(191) NULL,
+  `planId` LONGTEXT NULL,
+  `activeKey` VARCHAR(191) NULL,
+  `requestId` VARCHAR(191) NOT NULL,
+  `status` VARCHAR(191) NOT NULL,
+  `name` LONGTEXT NOT NULL,
+  `modality` LONGTEXT NOT NULL,
+  `localDate` VARCHAR(191) NOT NULL,
+  `startedAt` VARCHAR(24) NOT NULL,
+  `endedAt` VARCHAR(24) NULL,
+  `pausedAt` VARCHAR(24) NULL,
+  `pausedMs` INT NOT NULL,
+  `pausedSeconds` INT NOT NULL,
+  `durationSeconds` INT NULL,
+  `revision` INT NOT NULL,
+  `prescription` JSON NOT NULL,
+  `progress` JSON NOT NULL,
+  `comment` LONGTEXT NOT NULL,
+  UNIQUE KEY `uq_TrainingSession_0` (`activeKey`),
+  UNIQUE KEY `uq_TrainingSession_1` (`accountId`,`requestId`),
+  KEY `ix_TrainingSession_0` (`accountId`,`localDate`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE `TrainingSessionPhoto` (
+  `id` VARCHAR(191) NOT NULL PRIMARY KEY,
+  `sessionId` VARCHAR(191) NOT NULL,
+  `requestId` VARCHAR(191) NOT NULL,
+  `image` MEDIUMBLOB NOT NULL,
+  `thumbnail` MEDIUMBLOB NOT NULL,
+  `createdAt` VARCHAR(24) NOT NULL,
+  UNIQUE KEY `uq_TrainingSessionPhoto_0` (`sessionId`,`requestId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `PrescriptionPreset` (
@@ -418,7 +457,15 @@ ALTER TABLE `FitnessGroupMember` ADD CONSTRAINT `fk_FitnessGroupMember_accountId
 
 ALTER TABLE `FitnessChallenge` ADD CONSTRAINT `fk_FitnessChallenge_groupId` FOREIGN KEY (`groupId`) REFERENCES `FitnessGroup` (`id`) ON DELETE CASCADE;
 
+ALTER TABLE `WorkoutCompletion` ADD CONSTRAINT `fk_WorkoutCompletion_sessionId` FOREIGN KEY (`sessionId`) REFERENCES `TrainingSession` (`id`) ON DELETE SET NULL;
+
 ALTER TABLE `WorkoutCompletion` ADD CONSTRAINT `fk_WorkoutCompletion_workoutId` FOREIGN KEY (`workoutId`) REFERENCES `Workout` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `TrainingSession` ADD CONSTRAINT `fk_TrainingSession_accountId` FOREIGN KEY (`accountId`) REFERENCES `User` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `TrainingSession` ADD CONSTRAINT `fk_TrainingSession_workoutId` FOREIGN KEY (`workoutId`) REFERENCES `Workout` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `TrainingSessionPhoto` ADD CONSTRAINT `fk_TrainingSessionPhoto_sessionId` FOREIGN KEY (`sessionId`) REFERENCES `TrainingSession` (`id`) ON DELETE CASCADE;
 
 ALTER TABLE `PrescriptionPreset` ADD CONSTRAINT `fk_PrescriptionPreset_ownerId` FOREIGN KEY (`ownerId`) REFERENCES `User` (`id`) ON DELETE CASCADE;
 

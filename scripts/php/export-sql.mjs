@@ -19,6 +19,7 @@ while(ordered.length<expected.length){
 const literal=(v,type)=>{
   if(v===null)return 'NULL';
   if(type==='Boolean')return v?'1':'0';
+  if(type==='Bytes'){if(typeof v!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(v))throw new Error('Imagem inválida');return `X'${Buffer.from(v,'base64').toString('hex')}'`;}
   if(['Int','Float'].includes(type)){if(typeof v!=='number'||!Number.isFinite(v))throw new Error('Número inválido');return String(v);}
   const text=type==='Json'?JSON.stringify(v):v;
   if(typeof text!=='string')throw new Error('Texto inválido');

@@ -15,6 +15,7 @@ export function transitionExecution(item: Prescription, previous: ExecutionProgr
   const confirm = (pending: PendingSet) => {
     const captured = next.completedSets.map((_, i) => i === pending.row ? pending.load : null);
     next.loadSamples = captureLoadSamples(next.completedSets, pending.next, next.loadSamples ?? [], captured);
+    next.repetitionSamples = captureLoadSamples(next.completedSets, pending.next, next.repetitionSamples ?? [], next.completedSets.map((_,i) => i === pending.row ? pending.repetitions ?? null : null));
     next.completedSets = pending.next; next.pending = null;
   };
   if (command.action === 'start') {
@@ -22,11 +23,13 @@ export function transitionExecution(item: Prescription, previous: ExecutionProgr
     const action = nextSet(item, next.completedSets, hasOtherExercise);
     if (!action) throw new Error('Exercício já concluído.');
     const pending: PendingSet = { id: command.operationId, row: action.row, next: action.next, load: validLoad(loads[action.row]) ? loads[action.row] : null, durationMs: action.restSeconds * 1000, deadline: now + action.restSeconds * 1000, pausedMs: null, kind: action.next.reduce((n, count) => n + count, 0) === (item.series.length ? item.series.reduce((n, row) => n + row.sets, 0) : item.sets ?? 1) ? 'exercise' : 'series' };
+    pending.repetitions = command.repetitions ?? null;
     if (action.restSeconds === 0) confirm(pending); else next.pending = pending;
   } else if (command.action === 'undo') {
     if (next.pending) throw new Error('Cancele primeiro a marcação pendente.');
     const counts = undoSet(item, next.completedSets);
     if (!counts) throw new Error('Nenhuma série confirmada para desfazer.');
+    next.repetitionSamples = captureLoadSamples(next.completedSets, counts, next.repetitionSamples ?? [], []);
     next.loadSamples = captureLoadSamples(next.completedSets, counts, next.loadSamples ?? [], []); next.completedSets = counts;
   } else {
     const pending = next.pending;

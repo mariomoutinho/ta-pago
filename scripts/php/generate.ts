@@ -6,13 +6,14 @@ import * as validation from '../../shared/validation';
 import * as workouts from '../../shared/workouts';
 import * as groups from '../../shared/groups';
 import * as admin from '../../shared/admin';
+import * as training from '../../shared/training-session';
 import { programRoutineSchema } from '../../shared/programs';
 import { enrollmentSchema, policyVersion } from '../../shared/enrollment';
 import { initialQuestions, technicalCriteria } from '../../shared/questionnaire';
 import exerciseCatalog from '../../shared/exercise-catalog.json';
 
 mkdirSync('backend-php/generated', { recursive: true });
-const schemas = { ...validation, ...workouts, ...groups, ...admin, programRoutineSchema, enrollmentSchema };
+const schemas = { ...validation, ...workouts, ...groups, ...admin, ...training, programRoutineSchema, enrollmentSchema };
 const contracts = Object.fromEntries(Object.entries(schemas).filter(([name, value]) => name.endsWith('Schema') && value instanceof z.ZodType)
   .map(([name, value]) => [name, z.toJSONSchema(value as z.ZodType, { io: 'input', unrepresentable: 'any', override: ({ zodSchema, jsonSchema }) => {
     const def = (zodSchema as any)._zod.def;
@@ -31,7 +32,7 @@ for (const [, name, body] of source.matchAll(/model (\w+) \{([\s\S]*?)\n\}/g)) {
     const field = line.match(/^(\w+)\s+(\w+)(\?|\[\])?(.*)$/);
     if (!field) continue;
     const [, key, type, modifier, attributes] = field;
-    if (!['String','Int','Float','Boolean','DateTime','Json'].includes(type)) {
+    if (!['String','Int','Float','Boolean','DateTime','Json','Bytes'].includes(type)) {
       const rel = attributes.match(/fields:\s*\[([^\]]+)\],\s*references:\s*\[([^\]]+)\],\s*onDelete:\s*(\w+)/);
       if (rel) relations.push({ field: rel[1].trim(), target: type, reference: rel[2].trim(), onDelete: rel[3] });
       continue;
@@ -48,7 +49,7 @@ for (const [name, model] of Object.entries(models)) {
   const indexed = new Set([...model.unique.flat(), ...model.indexes.flat(), ...model.relations.map((r: any) => r.field), 'id']);
   const columns = Object.entries(model.fields).map(([key, f]: [string, any]) => {
     const type = f.type === 'String' ? (name === 'User' && key === 'email' ? 'VARCHAR(254)' : indexed.has(key) ? 'VARCHAR(191)' : 'LONGTEXT') :
-      ({ Int:'INT', Float:'DOUBLE', Boolean:'TINYINT(1)', DateTime:'VARCHAR(24)', Json:'JSON' } as any)[f.type];
+      ({ Int:'INT', Float:'DOUBLE', Boolean:'TINYINT(1)', DateTime:'VARCHAR(24)', Json:'JSON', Bytes:'MEDIUMBLOB' } as any)[f.type];
     return `  \`${key}\` ${type} ${f.nullable ? 'NULL' : 'NOT NULL'}${f.id ? ' PRIMARY KEY' : ''}`;
   });
   model.unique.forEach((keys: string[], i: number) => columns.push(`  UNIQUE KEY \`uq_${name}_${i}\` (${keys.map(k=>`\`${k}\``).join(',')})`));

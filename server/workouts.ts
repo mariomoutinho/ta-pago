@@ -3,8 +3,7 @@ import { validateVideoOwner } from "./exercise-media";
 import { validExerciseGroups } from "../shared/workout-groups";
 import { Router } from "express";
 import { createHash } from "node:crypto";
-import { studentLoadsSchema, studentProgressSchema, executionCommandSchema } from "../shared/workouts";
-import { prescribedSets } from '../shared/workout-progress';
+import { studentLoadsSchema } from "../shared/workouts";
 import { validateGroupPost } from './groups';
 import { validWorkoutJpeg } from '../shared/workout-photo';
 import type { Db } from "./db";
@@ -13,12 +12,8 @@ import { HttpError } from "./evaluations";
 import { exerciseSchema, exerciseFavoriteSchema, planSchema, workoutFeedbackSchema, prescriptionPresetSchema } from "../shared/workouts";
 import { brazilToday } from "../shared/notifications";
 import exerciseCatalog from "../shared/exercise-catalog.json";
-import { calendarMonthSchema, monthRange } from "../shared/student-calendar";
-import { buildLoadHistory, captureLoadSamples, completionLoads } from '../shared/load-evolution';
+import { buildLoadHistory } from '../shared/load-evolution';
 import type { Prescription, WorkoutData } from '../shared/workouts';
-import { completionSnapshot } from '../shared/workout-sessions';
-import { transitionExecution } from '../shared/student-execution';
-import { exerciseFinished } from '../shared/workout-progress';
 
 export const planInclude = {
   workouts: {
@@ -36,72 +31,10 @@ export const planInclude = {
     },
   },
 };
-export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>, executionNow = Date.now) {
+export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>) {
   const router = Router();
-  router.get('/me/workout-calendar', async (req,res) => {
-    if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
-    const month=calendarMonthSchema.parse(req.query.month),range=monthRange(month);
-    const records=await db.workoutCompletion.groupBy({by:['completedOn'],where:{completedOn:{gte:range.start,lte:range.end},workout:{plan:{student:{accountId:res.locals.user.id}}}},_count:{id:true},orderBy:{completedOn:'asc'}});
-    const days=records.map(record=>({date:record.completedOn,count:record._count.id}));
-    res.json({month,days,total:days.reduce((sum,day)=>sum+day.count,0)});
-  });
   const loadPrescription = (item: { series: unknown; load: number | null }) => createHash('sha256').update(JSON.stringify([item.series,item.load])).digest('hex');
   const progressPrescription=(item:{series:unknown;sets:number|null;exerciseId:string})=>createHash('sha256').update(JSON.stringify([item.series,item.sets,item.exerciseId])).digest('hex');
-  const currentProgress = (item: { studentProgress: unknown; series: unknown; sets: number | null; exerciseId: string }) => {
-    const value = item.studentProgress as Prescription['studentProgress'];
-    return value?.date === brazilToday() && value.prescription === progressPrescription(item) ? value : null;
-  };
-  router.get('/me/workouts/:id/execution', async(req,res)=>{
-    if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
-    const workout = await db.workout.findFirst({where:{id:String(req.params.id),deletedAt:null,plan:{publishedAt:{not:null},status:{in:['ativo','arquivado']},student:{accountId:res.locals.user.id}}}});
-    if(!workout)throw new HttpError(404,'Treino não encontrado');
-    const items = await db.workoutExercise.findMany({where:{deletedAt:null,workout:{deletedAt:null,plan:{student:{accountId:res.locals.user.id}}}},include:{workout:{select:{planId:true,plan:{select:{status:true,publishedAt:true,student:{select:{linkStatus:true}}}}}}}});
-    const active = items.find(item=>item.workout.plan.status==='ativo'&&!!item.workout.plan.publishedAt&&item.workout.plan.student.linkStatus==='active'&&!!currentProgress(item)?.pending);
-    const completed = !!await db.workoutCompletion.findUnique({where:{workoutId_completedOn:{workoutId:workout.id,completedOn:brazilToday()}}});
-    res.json({serverNow:executionNow(),completed,progress:Object.fromEntries(items.filter(item=>item.workoutId===workout.id).map(item=>[item.id,currentProgress(item)])),active:active?{workoutId:active.workoutId,planId:active.workout.planId,itemId:active.id,pending:currentProgress(active)!.pending}:null});
-  });
-  router.post('/me/workout-exercises/:id/execution', async(req,res)=>{
-    if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
-    const command=executionCommandSchema.parse(req.body);
-    res.json(await db.$transaction(async tx=>{
-      const item=await tx.workoutExercise.findFirst({where:{id:String(req.params.id),deletedAt:null,workout:{deletedAt:null,plan:{status:'ativo',publishedAt:{not:null},student:{accountId:res.locals.user.id,linkStatus:'active'}}}},include:{workout:{include:{plan:true}}}});
-      if(!item)throw new HttpError(404,'Prescrição não encontrada');
-      if(item.workout.plan.revision!==command.revision)throw new HttpError(409,'Treino atualizado. Abra novamente.');
-      if(await tx.workoutCompletion.findUnique({where:{workoutId_completedOn:{workoutId:item.workoutId,completedOn:brazilToday()}}}))throw new HttpError(409,'Sessão já finalizada. O histórico foi preservado.');
-      const all=await tx.workoutExercise.findMany({where:{deletedAt:null,workout:{deletedAt:null,plan:{status:'ativo',publishedAt:{not:null},student:{accountId:res.locals.user.id,linkStatus:'active'}}}}});
-      if(command.action==='start' && all.some(other=>other.id!==item.id && currentProgress(other)?.pending))throw new HttpError(409,'Há um descanso em outro exercício. Encerre ou cancele essa marcação primeiro.');
-      const previous=currentProgress(item)??{date:brazilToday(),prescription:progressPrescription(item),completedSets:prescribedSets(item as any).map(()=>0),loadSamples:[],version:0};
-      const saved=item.studentLoads as Prescription['studentLoads'];
-      const loads=saved?.date===brazilToday()&&saved.prescription===loadPrescription(item)?saved.loads:[];
-      const hasOther=all.some(other=>other.workoutId===item.workoutId&&other.id!==item.id&&!exerciseFinished(prescribedSets(other as any),currentProgress(other)?.completedSets??[]));
-      try {
-        const serverNow=executionNow(), progress=transitionExecution(item as unknown as Prescription,previous,command,serverNow,loads,hasOther);
-        await tx.workoutExercise.update({where:{id:item.id},data:{studentProgress:progress}});
-        return {progress,serverNow};
-      } catch(error) { throw new HttpError(409,(error as Error).message); }
-    }));
-  });
-  router.put('/me/workout-exercises/:id/progress',async(req,res)=>{
-    if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
-    const data=studentProgressSchema.parse(req.body);
-    res.json(await db.$transaction(async tx=>{
-      const item=await tx.workoutExercise.findFirst({where:{id:String(req.params.id),deletedAt:null,workout:{deletedAt:null,plan:{status:'ativo',publishedAt:{not:null},student:{accountId:res.locals.user.id,linkStatus:'active'}}}},include:{workout:{include:{plan:true}}}});
-      if(!item)throw new HttpError(404,'Prescrição não encontrada');
-      if(item.workout.plan.revision!==data.revision)throw new HttpError(409,'Treino atualizado. Abra novamente.');
-      const prescription=progressPrescription(item),date=brazilToday();const stored=item.studentProgress as NonNullable<Prescription['studentProgress']>|null;
-      const old=stored?.date===date&&stored.prescription===prescription?stored:null;
-      if(old?.pending)throw new HttpError(409,'Encerre ou cancele o descanso pendente primeiro.');
-      if(await tx.workoutCompletion.findUnique({where:{workoutId_completedOn:{workoutId:item.workoutId,completedOn:date}}}))throw new HttpError(409,'Sessão já finalizada. O histórico foi preservado.');
-      if((old?.version??0)!==data.version)throw new HttpError(409,'Progresso atualizado em outra sessão. Reabra o treino.');
-      const sets=prescribedSets(item as any);
-      if(sets.length!==data.completedSets.length||sets.some((total,i)=>data.completedSets[i]>total))throw new HttpError(400,'Quantidade de séries inválida');
-      const saved=item.studentLoads as Prescription['studentLoads'];
-      const loads=saved?.date===date && saved.prescription===loadPrescription(item) ? saved.loads : [];
-      const value={prescription,date,completedSets:data.completedSets,version:data.version+1,
-        loadSamples:captureLoadSamples(old?.completedSets??[],data.completedSets,old?.loadSamples??[],loads)};
-      await tx.workoutExercise.update({where:{id:item.id},data:{studentProgress:value}});return value;
-    }));
-  });
   router.put('/me/workout-exercises/:id/loads', async (req,res) => {
     if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
     const data=studentLoadsSchema.parse(req.body);
@@ -143,14 +76,15 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>,
     if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
     const workout=await db.workout.findFirst({where:{id:String(req.params.id),deletedAt:null,plan:{publishedAt:{not:null},status:{in:['ativo','arquivado']},student:{accountId:res.locals.user.id}}},include:{exercises:{where:{deletedAt:null},orderBy:{orderIndex:'asc'},include:{exercise:true}}}});
     if(!workout)throw new HttpError(404,'Treino não encontrado');
-    const sessions=await db.workoutCompletion.findMany({where:{workoutId:workout.id},select:{id:true,completedOn:true,loads:true},orderBy:{completedOn:'asc'}});
+    const sessions=await db.workoutCompletion.findMany({where:{workoutId:workout.id},select:{id:true,completedOn:true,loads:true},orderBy:[{completedOn:'asc'},{createdAt:'asc'},{id:'asc'}]});
     res.json(buildLoadHistory(workout as unknown as WorkoutData,sessions));
   });
   router.get('/me/workouts/:id/sessions',async(req,res)=>{
     if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
     const workout=await db.workout.findFirst({where:{id:String(req.params.id),deletedAt:null,plan:{publishedAt:{not:null},status:{in:['ativo','arquivado']},student:{accountId:res.locals.user.id}}},select:{id:true}});
     if(!workout)throw new HttpError(404,'Treino não encontrado');
-    res.json(await db.workoutCompletion.findMany({where:{workoutId:workout.id},orderBy:{completedOn:'desc'},select:{id:true,completedOn:true,createdAt:true,loads:true,sessionSnapshot:true,feedbacks:{orderBy:{createdAt:'asc'},select:{id:true,comment:true,createdAt:true}}}}));
+    const records = await db.workoutCompletion.findMany({where:{workoutId:workout.id},orderBy:[{completedOn:'desc'},{createdAt:'desc'},{id:'desc'}],select:{id:true,completedOn:true,createdAt:true,loads:true,sessionSnapshot:true,trainingSession:{select:{id:true,name:true,modality:true,startedAt:true,endedAt:true,durationSeconds:true,prescription:true,photos:{select:{id:true}}}},feedbacks:{orderBy:{createdAt:'asc'},select:{id:true,comment:true,createdAt:true}}}});
+    res.json(records.map(record => ({ ...record, trainingSession: record.trainingSession ? { ...record.trainingSession,prescription:undefined,startedAt:(record.trainingSession.prescription as any)?.legacyStartUnknown ? null : record.trainingSession.startedAt,photos: record.trainingSession.photos.map(p => ({ id: p.id,url: `/api/me/session-photos/${p.id}`,thumbnail: `/api/me/session-photos/${p.id}?thumbnail=1` })) } : null })));
   });
   router.post("/me/workouts/:id/feedbacks", async (req, res) => {
     if (res.locals.user.role !== "student")
@@ -180,24 +114,6 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>,
       return {feedback,owner:workout.plan.student.personalId,created:!existing};
     });
     res.status(201).json(result.feedback);
-    if(result.created&&notify)void notify(result.owner).catch(()=>console.error("Falha ao enviar novidade"));
-  });
-  router.post("/me/workouts/:id/completion",async(req,res)=>{
-    if(res.locals.user.role!=="student")throw new HttpError(403,"Acesso exclusivo do aluno");
-    const result=await db.$transaction(async tx=>{
-      const workout=await tx.workout.findFirst({where:{id:String(req.params.id),deletedAt:null,plan:{publishedAt:{not:null},status:"ativo",student:{accountId:res.locals.user.id,linkStatus:"active"}}},select:{id:true,plan:{select:{student:{select:{personalId:true}}}}}});
-      if(!workout)throw new HttpError(404,"Treino indisponível");
-      const completedOn=brazilToday();
-      const existing=await tx.workoutCompletion.findUnique({where:{workoutId_completedOn:{workoutId:workout.id,completedOn}}});
-      const items=await tx.workoutExercise.findMany({where:{workoutId:workout.id,deletedAt:null},include:{exercise:true}});
-      const valid=items.map(item=>({...item,studentProgress:(item.studentProgress as Prescription['studentProgress'])?.prescription===progressPrescription(item)?item.studentProgress:null}));
-      if(valid.some(item=>(item.studentProgress as Prescription['studentProgress'])?.date===completedOn&&(item.studentProgress as Prescription['studentProgress'])?.pending))throw new HttpError(409,'Há uma série pendente de confirmação.');
-      const loads=completionLoads(valid as unknown as Prescription[],completedOn);
-      const sessionSnapshot=completionSnapshot(valid as unknown as Prescription[],completedOn);
-      const completion=await tx.workoutCompletion.upsert({where:{workoutId_completedOn:{workoutId:workout.id,completedOn}},create:{workoutId:workout.id,completedOn,loads,sessionSnapshot},update:{}});
-      return {completion,owner:workout.plan.student.personalId,created:!existing};
-    });
-    res.status(201).json(result.completion);
     if(result.created&&notify)void notify(result.owner).catch(()=>console.error("Falha ao enviar novidade"));
   });
   // Aplicar o guard apenas às rotas deste módulo, sem interceptar as demais APIs.

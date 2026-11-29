@@ -30,8 +30,8 @@ it("importa sem alterar a origem e recusa sobrescrever o destino", async () => {
   writeFileSync(target, "");
   const url = `file:${target}`;
   execFileSync(
-    path.resolve("node_modules/.bin/prisma"),
-    ["migrate", "deploy"],
+    process.execPath,
+    [path.resolve("node_modules/prisma/build/index.js"), "migrate", "deploy"],
     { env: { ...process.env, PERSONAL_DATABASE_URL: url }, stdio: "pipe" },
   );
   const db = createDb(url);

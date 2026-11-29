@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import request from 'supertest';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -11,6 +11,7 @@ import { completionSnapshot } from '../../shared/workout-sessions';
 import { nextSet } from '../../shared/workout-execution';
 import { newToken, sessionKey } from '../../server/security';
 import type { Prescription } from '../../shared/workouts';
+import { seedRonaldoSessions } from '../../server/scenarios/ronaldo-sessions';
 
 it('separa descanso entre séries/transição e não inclui descanso após o último exercício', () => {
   const item = { series: [{ sets: 3, repetitions: '8-12', restSeconds: 60 }], restSeconds: 90 } as Prescription;
@@ -66,6 +67,23 @@ it('seed é idempotente, completo e removível sem alterar outros perfis ou regi
     const foreign = await db.user.create({ data: { name: 'Outro', email: 'foreign@example.test', passwordHash: 'unused', role: 'student' } });
     const foreignToken = newToken(); await db.session.create({ data: { id: sessionKey(foreignToken), userId: foreign.id, expiresAt: new Date(Date.now() + 60000) } });
     expect((await pupil.get(endpoint).set('Cookie', `tapago_session=${foreignToken}`)).status).toBe(404);
+    const original = await db.workoutCompletion.findMany({ select: { id:true,workoutId:true,completedOn:true,loads:true,sessionSnapshot:true,createdAt:true },orderBy:{id:'asc'} });
+    const extendedOptions = { ...options,photo: readFileSync('tests/fixtures/training-session-photo.jpg') };
+    const extended = await seedRonaldoSessions(db,extendedOptions);
+    expect(await seedRonaldoSessions(db,extendedOptions)).toEqual(extended);
+    expect(extended.preservedCompletions).toBe(67); expect(extended.days.map(d => d.photos)).toEqual([0,1,2,3,5]);
+    expect(await db.trainingSessionPhoto.count()).toBe(11);
+    expect(await db.workoutCompletion.findMany({ select: { id:true,workoutId:true,completedOn:true,loads:true,sessionSnapshot:true,createdAt:true },orderBy:{id:'asc'} })).toEqual(original);
+    const calendar = await pupil.get('/api/me/workout-calendar?month=2026-11').set('Cookie',`tapago_session=${token}`);
+    expect(calendar.body.total).toBe(13);
+    const photograph = await db.trainingSessionPhoto.findFirstOrThrow();
+    expect((await pupil.get(`/api/me/session-photos/${photograph.id}?thumbnail=1`).set('Cookie',`tapago_session=${token}`)).status).toBe(200);
+    expect((await pupil.get(`/api/me/session-photos/${photograph.id}`).set('Cookie',`tapago_session=${foreignToken}`)).status).toBe(404);
+    const activeFixture = await seedRonaldoSessions(db,{...extendedOptions,withActive:true});
+    expect(activeFixture.activeFixtureId).toBeTruthy();
+    expect((await db.trainingSession.findUniqueOrThrow({where:{id:activeFixture.activeFixtureId!}})).status).toBe('PAUSED');
+    expect((await seedRonaldoSessions(db,{...extendedOptions,withActive:true})).activeFixtureId).toBe(activeFixture.activeFixtureId);
+    await db.trainingSession.deleteMany({where:{accountId:account.id,id:{startsWith:'session_fixture_'}}});
     await seedRonaldo(db, { ...options, remove: true });
     expect(await db.workoutPlan.findUnique({ where: { id: before.id } })).not.toBeNull();
     expect(await db.student.findUnique({ where: { id: other.id } })).toMatchObject({ name: 'Outro aluno' });

@@ -34,6 +34,7 @@ import {androidNotificationRoutes,dispatchAndroidPush} from './android-push';
 import {passwordHasMinimum,PASSWORD_MINIMUM_MESSAGE} from '../shared/password';
 import { studentAccessRoutes } from "./student-access";
 import { adminRoutes } from "./admin";
+import { trainingSessionRoutes } from './training-sessions';
 
 type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean };
 const identity = (res: express.Response) => res.locals.user as Identity;
@@ -223,7 +224,8 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
   app.use('/api/notifications/android',androidNotificationRoutes());
   app.use("/api/admin", adminRoutes(db, authorizedAdminIds));
   app.use("/api", exerciseMediaRoutes(db));
-  app.use("/api", workoutRoutes(db,notify,options.executionNow));
+  app.use('/api', trainingSessionRoutes(db, options.executionNow, notify));
+  app.use("/api", workoutRoutes(db,notify));
   app.use('/api',groupRoutes(db));
   app.use("/api/workout-templates", workoutTemplateRoutes(db));
 

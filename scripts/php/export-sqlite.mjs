@@ -20,6 +20,7 @@ try {
         if (!(key in row)) throw new Error(`Campo ausente: ${table}.${key}`);
         if (row[key] === null) continue;
         if (field.type === 'DateTime') row[key] = new Date(row[key]).toISOString();
+        if (field.type === 'Bytes') row[key] = Buffer.from(row[key]).toString('base64');
         if (field.type === 'Boolean') row[key] = Boolean(row[key]);
         if (field.type === 'Json' && typeof row[key] === 'string') row[key] = JSON.parse(row[key]);
       }

@@ -69,13 +69,15 @@ beforeAll(async () => {
 afterAll(async () => { await db.$disconnect(); rmSync(folder, { recursive: true, force: true }); });
 it('salva cargas executadas com undo, preserva snapshot e isola aluno/treino/sessão', async () => {
   const loads = (value: number) => pupil.put(`/api/me/workout-exercises/${prescription.id}/loads`).set(headers).send({ revision: 1, loads: [value] });
-  const progress = (version: number, count: number) => pupil.put(`/api/me/workout-exercises/${prescription.id}/progress`).set(headers).send({ revision: 1, version, completedSets: [count] });
+  const session = (await pupil.post(`/api/me/workouts/${workout.id}/start`).set(headers).send({ requestId: 'load-evolution-session' })).body;
+  let previousCount = 0;
+  const progress = (version: number, count: number) => { const action = count > previousCount ? 'start' : 'undo'; previousCount = count; return pupil.post(`/api/me/workout-exercises/${prescription.id}/execution`).set(headers).send({ sessionId: session.id, revision: 1, version, action, operationId: `load-operation-${version}` }); };
   expect((await loads(8)).status).toBe(200); expect((await progress(0, 1)).status).toBe(200);
   await loads(10); await progress(1, 2); await progress(2, 1); await loads(9); await progress(3, 2);
-  const completion = await pupil.post(`/api/me/workouts/${workout.id}/completion`).set(headers).send({});
-  expect(completion.status).toBe(201); expect(completion.body.loads[0].load).toBe(9);
+  const completion = await pupil.post(`/api/me/training-sessions/${session.id}/finalize`).set(headers).send({});
+  expect(completion.status).toBe(200); expect((await db.workoutCompletion.findFirstOrThrow({ where: { sessionId: session.id } })).loads).toMatchObject([{ load: 9 }]);
   await loads(50);
-  expect((await pupil.post(`/api/me/workouts/${workout.id}/completion`).set(headers).send({})).body.id).toBe(completion.body.id);
+  expect((await pupil.post(`/api/me/training-sessions/${session.id}/finalize`).set(headers).send({})).body.id).toBe(completion.body.id);
   expect(await db.workoutCompletion.count()).toBe(1);
   const endpoint = `/api/me/workouts/${workout.id}/load-history`;
   expect((await pupil.get(endpoint)).body.exercises[0].points[0]).toMatchObject({ date: brazilToday(), load: 9 });
@@ -83,7 +85,7 @@ it('salva cargas executadas com undo, preserva snapshot e isola aluno/treino/ses
   expect((await teacher.get(endpoint)).status).toBe(403);
   expect((await request(app).get(endpoint)).status).toBe(401);
   expect((await pupil.get('/api/me/workouts/missing/load-history')).status).toBe(404);
-  expect((await pupil.put(`/api/me/workout-exercises/${prescription.id}/progress`).set(headers).send({ revision: 1, version: 4, completedSets: [2], loadSamples: [[1000]] })).status).toBe(400);
+  expect((await pupil.put(`/api/me/workout-exercises/${prescription.id}/progress`).set(headers).send({ revision: 1, version: 4, completedSets: [2], loadSamples: [[1000]] })).status).toBe(409);
   const plans = (await pupil.get('/api/me/workout-plans')).body;
   expect(plans[0].workouts[0].executionSummary).toEqual({ count: 1, lastDate: brazilToday() });
 });

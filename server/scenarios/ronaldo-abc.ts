@@ -46,7 +46,7 @@ export async function seedRonaldo(db: Db, options: Options) {
           await tx.workoutCompletion.deleteMany({ where: { id: { in: ids }, workoutId } });
         }
         // Execuções posteriores pelo aplicativo não pertencem ao seed.
-        const remaining = await tx.workout.count({ where: { planId, OR: [{ completions: { some: {} } }, { feedbacks: { some: {} } }] } });
+        const remaining = await tx.workout.count({ where: { planId, OR: [{ completions: { some: {} } }, { feedbacks: { some: {} } }, { trainingSessions: { some: {} } }] } });
         if (!remaining) await tx.workoutPlan.delete({ where: { id: planId } });
       }
       const ids = [...mobility.flat(), ...main.flat().map(row => row[0])].map(name => key(student.id, 'exercise', name));

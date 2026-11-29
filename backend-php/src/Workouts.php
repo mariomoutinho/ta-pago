@@ -263,8 +263,10 @@ trait Workouts {
         $plan=$this->db->required('WorkoutPlan',"id=? AND publishedAt IS NOT NULL AND status IN ('ativo','arquivado')",[$workout['planId']]);
         $this->student($plan['studentId'],true);
         return array_map(function($session){
+            $training=!empty($session['sessionId'])?$this->db->one('TrainingSession','id=?',[$session['sessionId']]):null;
+            $session['trainingSession']=$training?array_intersect_key($this->sessionView($training),array_flip(['id','name','modality','startedAt','endedAt','durationSeconds','photos'])):null;
             $session['feedbacks']=array_map(fn($f)=>array_intersect_key($f,array_flip(['id','comment','createdAt'])),$this->db->rows('WorkoutFeedback','completionId=?',[$session['id']],'createdAt ASC'));
-            return array_intersect_key($session,array_flip(['id','completedOn','createdAt','loads','sessionSnapshot','feedbacks']));
+            return array_intersect_key($session,array_flip(['id','completedOn','createdAt','loads','sessionSnapshot','feedbacks','trainingSession']));
         },$this->db->rows('WorkoutCompletion','workoutId=?',[$id],'completedOn DESC'));
     }
     private function loadRows(array $item): array {

@@ -1152,6 +1152,12 @@
   },
   "WorkoutPlan": {
     "fields": {
+      "sequenceState": {
+        "type": "Json",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "id": {
         "type": "String",
         "nullable": false,
@@ -1859,6 +1865,12 @@
   },
   "WorkoutCompletion": {
     "fields": {
+      "sessionId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "sessionSnapshot": {
         "type": "Json",
         "nullable": true,
@@ -1901,6 +1913,12 @@
     },
     "relations": [
       {
+        "field": "sessionId",
+        "target": "TrainingSession",
+        "reference": "id",
+        "onDelete": "SetNull"
+      },
+      {
         "field": "workoutId",
         "target": "Workout",
         "reference": "id",
@@ -1909,15 +1927,237 @@
     ],
     "unique": [
       [
-        "workoutId",
-        "completedOn"
+        "sessionId"
       ]
     ],
     "indexes": [
       [
+        "workoutId",
+        "completedOn"
+      ],
+      [
         "createdAt"
       ]
     ]
+  },
+  "TrainingSession": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "accountId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "workoutId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "planId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "activeKey": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "requestId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "status": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "IN_PROGRESS"
+      },
+      "name": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "modality": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "Musculação"
+      },
+      "localDate": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "startedAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "endedAt": {
+        "type": "DateTime",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "pausedAt": {
+        "type": "DateTime",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "pausedMs": {
+        "type": "Int",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": 0
+      },
+      "pausedSeconds": {
+        "type": "Int",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": 0
+      },
+      "durationSeconds": {
+        "type": "Int",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "revision": {
+        "type": "Int",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": 1
+      },
+      "prescription": {
+        "type": "Json",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "progress": {
+        "type": "Json",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "{}"
+      },
+      "comment": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": ""
+      }
+    },
+    "relations": [
+      {
+        "field": "accountId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "workoutId",
+        "target": "Workout",
+        "reference": "id",
+        "onDelete": "SetNull"
+      }
+    ],
+    "unique": [
+      [
+        "activeKey"
+      ],
+      [
+        "accountId",
+        "requestId"
+      ]
+    ],
+    "indexes": [
+      [
+        "accountId",
+        "localDate",
+        "status"
+      ]
+    ]
+  },
+  "TrainingSessionPhoto": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "sessionId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "requestId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "image": {
+        "type": "Bytes",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "thumbnail": {
+        "type": "Bytes",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      }
+    },
+    "relations": [
+      {
+        "field": "sessionId",
+        "target": "TrainingSession",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "sessionId",
+        "requestId"
+      ]
+    ],
+    "indexes": []
   },
   "PrescriptionPreset": {
     "fields": {

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createDb } from "../../server/db";
-import { createTestApp as createApp, provisionPersonal } from "./fixtures";
+import { createTestApp as createApp, provisionPersonal, completeFixtureWorkout } from "./fixtures";
 const folder = mkdtempSync(path.join(tmpdir(), "tapago-workouts-"));
 process.env.PERSONAL_MEDIA_DIRECTORY = path.join(folder, "media");
 process.env.PERSONAL_PUSH_DIRECTORY = path.join(folder, "push");
@@ -43,7 +43,7 @@ it("calendário do aluno agrega o mês completo e isola contas", async () => {
   await db.workoutCompletion.create({data:{workoutId:own.workouts[0].id,completedOn:'2027-01-01'}});
   const result=await student.get('/api/me/workout-calendar?month=2026-12');
   expect(result.status).toBe(200);expect(result.body.total).toBe(32);expect(result.body.days).toHaveLength(31);
-  expect(result.body.days[0]).toEqual({date:'2026-12-01',count:2});
+  expect(result.body.days[0]).toMatchObject({date:'2026-12-01',count:2,photos:[],totalPhotos:0});
   expect((await stranger.get('/api/me/workout-calendar?month=2026-12')).body.total).toBe(0);
   expect((await personal.get('/api/me/workout-calendar?month=2026-12')).status).toBe(403);
   expect((await request(app).get('/api/me/workout-calendar?month=2026-12')).status).toBe(401);
@@ -165,8 +165,8 @@ it("personal cria e edita exercício; biblioteca privada e URLs validadas", asyn
   exercise = edited.body;
   expect(
     (await personal.get("/api/exercises?q=reto&category=Musculação")).body,
-  ).toHaveLength(1);
-  expect((await other.get("/api/exercises")).body).toEqual([]);
+  ).toEqual(expect.arrayContaining([expect.objectContaining({id:exercise.id,name:'Supino reto'})]));
+  expect((await other.get("/api/exercises")).body.some((item:any)=>item.id===exercise.id)).toBe(false);
   expect((await student.get("/api/exercises")).status).toBe(403);
   expect(
     (
@@ -290,12 +290,15 @@ it("adiciona treinos e prescrições flexíveis, publica e persiste ordem", asyn
       .workoutPlans[0].id,
   ).toBe(plan.id);
 });
-it("conclusão diária é exclusiva do aluno, persiste e gera novidade só para seu personal", async () => {
+it("conclusão da sessão é exclusiva do aluno, persiste e gera novidade só para seu personal", async () => {
   const id=plan.workouts[0].id,endpoint=`/api/me/workouts/${id}/completion`;
   expect((await personal.post(endpoint).set(header).send({})).status).toBe(403);
   expect((await stranger.post(endpoint).set(header).send({})).status).toBe(404);
-  const first=await student.post(endpoint).set(header).send({});expect(first.status).toBe(201);
-  expect((await student.post(endpoint).set(header).send({})).body.id).toBe(first.body.id);
+  expect((await student.post(endpoint).set(header).send({})).status).toBe(409);
+  const session = await completeFixtureWorkout(student,id);
+  const completion = await db.workoutCompletion.findFirstOrThrow({ where: { sessionId: session.id } });
+  const first = { body: completion };
+  expect((await student.post(`/api/me/training-sessions/${session.id}/finalize`).set(header).send({})).status).toBe(200);
   expect(await db.workoutCompletion.count({where:{workoutId:id}})).toBe(1);
   const read=(await student.get('/api/me/workout-plans')).body.find((p:any)=>p.id===plan.id);
   expect(read.workouts[0].completions[0].id).toBe(first.body.id);
@@ -624,8 +627,8 @@ it("aluno salva cargas isoladas, preserva prescrição e respeita vínculo e rev
  const progressEndpoint='/api/me/workout-exercises/'+item.id+'/progress';
  expect((await outsider.put(progressEndpoint).set(header).send({revision:1,version:0,completedSets:[1,0]})).status).toBe(404);
  expect((await owner.put(progressEndpoint).set(header).send({revision:1,version:0,completedSets:[1,0]})).status).toBe(403);
- expect((await viewer.put(progressEndpoint).set(header).send({revision:1,version:0,completedSets:[4,0]})).status).toBe(400);
- expect((await viewer.put(progressEndpoint).set(header).send({revision:1,version:0,completedSets:[1,0]})).status).toBe(200);
+ expect((await viewer.put(progressEndpoint).set(header).send({revision:1,version:0,completedSets:[4,0]})).status).toBe(409);
+ expect((await viewer.put(progressEndpoint).set(header).send({revision:1,version:0,completedSets:[1,0]})).status).toBe(409);
  expect((await viewer.put(progressEndpoint).set(header).send({revision:1,version:0,completedSets:[1,0]})).status).toBe(409);
  const group=(await owner.post('/api/fitness-groups').set(header).send({name:'Grupo de testes'})).body;
  const inviteCode=group.inviteUrl.split('/').pop();
@@ -635,8 +638,8 @@ it("aluno salva cargas isoladas, preserva prescrição e respeita vínculo e rev
  expect((await viewer.post('/api/fitness-groups/invite/'+inviteCode).set(header).send({})).status).toBe(200);
  expect((await owner.post('/api/fitness-groups/'+group.id+'/challenges').set(header).send({title:'Constância',startsAt:'2026-01-01',endsAt:'2026-12-31',goal:1})).status).toBe(201);
  expect((await outsider.get('/api/fitness-groups/'+group.id)).status).toBe(404);
- await viewer.post('/api/me/workouts/'+created.workouts[0].id+'/completion').set(header).send({});
- await viewer.post('/api/me/workouts/'+created.workouts[0].id+'/completion').set(header).send({});
+ const completedSession = await completeFixtureWorkout(viewer,created.workouts[0].id);
+ await viewer.post('/api/me/training-sessions/'+completedSession.id+'/finalize').set(header).send({});
  expect((await viewer.post('/api/me/workouts/'+created.workouts[0].id+'/feedbacks').set(header).send({requestId:'group-test-12345',comment:'Concluído',groupId:group.id})).status).toBe(201);
  const groupRead=(await owner.get('/api/fitness-groups/'+group.id)).body;
  expect(groupRead.members).toBe(1);expect(groupRead.posts).toHaveLength(1);expect(groupRead.challenges[0].ranking[0].count).toBe(1);

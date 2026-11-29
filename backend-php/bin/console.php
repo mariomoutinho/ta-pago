@@ -48,6 +48,7 @@ try {
         if ($command==='verify') {
             foreach ($ordered as $table) {
                 $actual=$db->rows($table,'1=1',[],'id ASC'); $expectedRows=$bundle['tables'][$table];
+                foreach($actual as &$actualRow)foreach($db->models[$table]['fields'] as $field=>$definition)if($definition['type']==='Bytes'&&$actualRow[$field]!==null)$actualRow[$field]=base64_encode($actualRow[$field]);unset($actualRow);
                 usort($expectedRows,fn($a,$b)=>strcmp($a['id'],$b['id']));
                 if ($actual!=$expectedRows) throw new RuntimeException('Divergência: '.$table);
                 echo $table.': '.count($actual)." registros conferidos\n";
@@ -60,6 +61,7 @@ try {
         $objects=json_decode($envelope['payload'],false,512,JSON_THROW_ON_ERROR)->tables;
         foreach ($ordered as $table) foreach ($bundle['tables'][$table] as $i=>$row) {
             foreach ($db->models[$table]['fields'] as $field=>$definition) if ($definition['type']==='Json') $row[$field]=$objects->{$table}[$i]->{$field};
+            foreach ($db->models[$table]['fields'] as $field=>$definition) if ($definition['type']==='Bytes'&&$row[$field]!==null) { $decoded=base64_decode($row[$field],true);if($decoded===false)throw new RuntimeException('Imagem inválida');$row[$field]=$decoded; }
             $db->create($table,$row);
         }
         $db->query('INSERT INTO MigrationReceipt(id,createdAt) VALUES (?,?)',[$envelope['sha256'],\TaPago\now()]);
