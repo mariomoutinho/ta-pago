@@ -21,7 +21,7 @@ export type LoadTab = 'graficos' | 'planilha';
 export function LoadEvolution({ workout, tab, changeTab }: { workout: WorkoutData; tab: LoadTab; changeTab: (tab: LoadTab) => void }) {
   const t = useTheme(), resource = useResource<LoadHistory>(`/me/workouts/${workout.id}/load-history`);
   const [exerciseId, setExerciseId] = useState<string | null>(null), [period, setPeriod] = useState<LoadPeriod>('30'), [picker, setPicker] = useState(false), [expanded, setExpanded] = useState<string | null>(null);
-  const exercises = resource.data?.exercises ?? [], exercise = exercises.find(item => item.id === exerciseId) ?? exercises[0];
+  const exercises = resource.data?.exercises ?? [], chartExercises = exercises.filter(item => item.mode !== 'none'), exercise = chartExercises.find(item => item.id === exerciseId) ?? chartExercises[0];
   const points = exercise ? periodPoints(exercise.points, period, brazilToday()) : [], summary = loadSummary(points);
   const lastDate = exercises.flatMap(item => item.points.map(point => point.date)).sort().at(-1);
   const gradient = `linear-gradient(110deg, ${t.accent}, ${Colors.light.accent})`;
@@ -35,7 +35,7 @@ export function LoadEvolution({ workout, tab, changeTab }: { workout: WorkoutDat
           <Icon size={18} color={tab === value ? '#FFFFFF' : t.textSecondary} strokeWidth={1.7} /><Text style={{ fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: tab === value ? '#FFFFFF' : t.text }}>{label}</Text>
         </Pressable>)}
       </View>
-      {resource.loading ? <Notice>Carregando histórico de cargas…</Notice> : resource.error ? <><Notice error>{resource.error}</Notice><Button onPress={() => void resource.reload()}>Tentar carregar cargas</Button></> : !exercises.length ? <Notice>Este treino ainda não possui exercícios.</Notice> : tab === 'graficos' ? <>
+      {resource.loading ? <Notice>Carregando histórico de cargas…</Notice> : resource.error ? <><Notice error>{resource.error}</Notice><Button onPress={() => void resource.reload()}>Tentar carregar cargas</Button></> : !exercises.length ? <Notice>Este treino ainda não possui exercícios.</Notice> : tab === 'graficos' && !chartExercises.length ? <Notice>Este treino não possui exercícios com carga aplicável.</Notice> : tab === 'graficos' ? <>
         <View style={{ gap: 5 }}><Label size={12} muted>Exercício</Label><Pressable accessibilityRole="button" accessibilityLabel="Selecionar exercício" onPress={() => setPicker(true)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8, borderWidth: 1, borderColor: t.border, borderRadius: 8, backgroundColor: t.backgroundElement, paddingHorizontal: 10, paddingVertical: 8 }}>
           <View style={{ flex: 1 }}><Label size={13}>{exercise?.name}</Label></View><ChevronDown size={16} color={t.textSecondary} />
         </Pressable></View>
@@ -54,7 +54,7 @@ export function LoadEvolution({ workout, tab, changeTab }: { workout: WorkoutDat
         <View style={{ gap: 7 }}>{exercises.map(item => <LoadRow key={item.id} item={item} expanded={expanded === item.id} toggle={() => setExpanded(value => value === item.id ? null : item.id)} />)}</View>
       </>}
     </View>
-    {picker && <Dialog title="Selecionar exercício" onClose={() => setPicker(false)}><View style={{ gap: 8 }}>{exercises.map(item => <Pressable key={item.id} accessibilityRole="radio" accessibilityLabel={item.name} accessibilityState={{ checked: exercise?.id === item.id }} onPress={() => { setExerciseId(item.id); setPicker(false); }} style={{ minHeight: 48, padding: 12, borderWidth: 1, borderColor: exercise?.id === item.id ? t.accent : t.border, borderRadius: 10 }}><Label>{item.name}</Label></Pressable>)}</View></Dialog>}
+    {picker && <Dialog title="Selecionar exercício" onClose={() => setPicker(false)}><View style={{ gap: 8 }}>{chartExercises.map(item => <Pressable key={item.id} accessibilityRole="radio" accessibilityLabel={item.name} accessibilityState={{ checked: exercise?.id === item.id }} onPress={() => { setExerciseId(item.id); setPicker(false); }} style={{ minHeight: 48, padding: 12, borderWidth: 1, borderColor: exercise?.id === item.id ? t.accent : t.border, borderRadius: 10 }}><Label>{item.name}</Label></Pressable>)}</View></Dialog>}
   </View>;
 }
 function TableCell({ children, flex = 0.85, muted = false, bold = false }: { children: string; flex?: number; muted?: boolean; bold?: boolean }) {

@@ -358,6 +358,7 @@ model FitnessChallenge {
 }
 
 model WorkoutCompletion {
+  sessionSnapshot Json?
   loads Json @default("[]")
   feedbacks WorkoutFeedback[]
   id String @id @default(cuid())

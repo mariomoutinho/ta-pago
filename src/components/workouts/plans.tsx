@@ -21,7 +21,8 @@ import { WorkoutProgramList } from "@/components/student/program-list";
 import { StudentRoutineDetails } from "@/components/student/routine-details";
 import { StudentPageHeader } from "@/components/student/page-header";
 import { LoadEvolution, type LoadTab } from '@/components/student/load-evolution';
-export type WorkoutRoute = { planId?: string; workoutId?: string; loadTab?: LoadTab; selectHistory?: (id: string, tab: LoadTab) => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
+import { WorkoutSessions } from '@/components/student/workout-sessions';
+export type WorkoutRoute = { planId?: string; workoutId?: string; loadTab?: LoadTab; feedbacks?: boolean; selectHistory?: (id: string, tab: 'graficos' | 'feedbacks') => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
 function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkout, route }: {
   route?: WorkoutRoute;
   plan: Plan; edit?: () => void; archive?: () => void; add?: () => void;
@@ -31,6 +32,7 @@ function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkou
   const t = useTheme();
   const [localOpen, setLocalOpen] = useState<string | number | null>(null);
   const [localLoadTab, setLocalLoadTab] = useState<LoadTab | undefined>();
+  const [localFeedbacks, setLocalFeedbacks] = useState(false);
   const open = route ? route.workoutId ?? null : localOpen;
   const setOpen = (id: string | number | null) => route ? route.selectWorkout(id === null ? undefined : String(id)) : setLocalOpen(id);
   const [menu, setMenu] = useState(false);
@@ -39,6 +41,7 @@ function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkou
   if (workoutIndex >= 0) {
     const i = workoutIndex, w = plan.workouts[i];
     const loadTab = route ? route.loadTab : localLoadTab;
+    if (studentView && (route ? route.feedbacks : localFeedbacks)) return <WorkoutSessions key={w.id ?? i} workout={w} />;
     if (studentView && loadTab) return <LoadEvolution key={w.id ?? i} workout={w} tab={loadTab} changeTab={tab => route?.changeLoadTab ? route.changeLoadTab(tab) : setLocalLoadTab(tab)} />;
     return <WorkoutWindow workout={w} close={() => setOpen(null)}
           student={studentView ? { revision: plan.revision!, editable: plan.status === 'ativo' && plan.student?.linkStatus === 'active', reload } : undefined}
@@ -64,7 +67,7 @@ function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkou
           edit={editWorkout ? () => { editWorkout(i, false); } : undefined}
           add={editWorkout ? () => { editWorkout(i, true); } : undefined} />;
   }
-  if (studentView) return <StudentRoutineDetails plan={plan} openWorkout={id => { setLocalLoadTab(undefined); setOpen(id); }} openHistory={(id, tab) => { if (route?.selectHistory) route.selectHistory(String(id), tab); else { setLocalLoadTab(tab); setOpen(id); } }} />;
+  if (studentView) return <StudentRoutineDetails plan={plan} openWorkout={id => { setLocalLoadTab(undefined); setLocalFeedbacks(false); setOpen(id); }} openHistory={(id, tab) => { if (route?.selectHistory) route.selectHistory(String(id), tab); else { setLocalFeedbacks(tab === 'feedbacks'); setLocalLoadTab(tab === 'graficos' ? tab : undefined); setOpen(id); } }} />;
   return <View style={{ gap: 14 }}>
     <Card style={card}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 14, marginBottom: 14, borderBottomWidth: 1, borderBottomColor: t.border }}>

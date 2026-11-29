@@ -102,7 +102,13 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
     await page.reload(); await expect(page.getByRole('heading', { name: 'Evolução de cargas', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Voltar à rotina', exact: true }).click();
     await expect(page).toHaveURL(routineUrl); await capture('routine-light');
-    await page.getByRole('button', { name: 'Planilha de ' + workout.name, exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Planilha de ' + workout.name, exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Feedbacks de ' + workout.name, exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Feedbacks do treino', exact: true })).toBeVisible();
+    await expect(page.getByText('O aluno não deixou um comentário.', { exact: true })).toHaveCount(6);
+    await page.getByRole('button', { name: 'Voltar à rotina', exact: true }).click();
+    await page.getByRole('button', { name: 'Evolução de ' + workout.name, exact: true }).click();
+    await page.getByRole('tab', { name: 'Planilha', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Planilha', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('button', { name: 'Voltar à rotina', exact: true }).click();
     await page.getByRole('button', { name: 'Ver exercícios', exact: true }).click();

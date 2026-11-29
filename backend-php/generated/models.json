@@ -1859,6 +1859,12 @@
   },
   "WorkoutCompletion": {
     "fields": {
+      "sessionSnapshot": {
+        "type": "Json",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "loads": {
         "type": "Json",
         "nullable": false,

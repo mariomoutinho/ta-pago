@@ -12,6 +12,7 @@ $db->query('ALTER TABLE WorkoutFeedback DROP FOREIGN KEY fk_WorkoutFeedback_comp
 $db->query('DROP TABLE WorkoutCompletion');
 $db->pdo->exec(file_get_contents(dirname(__DIR__).'/migrations/20261101_workout_completion.sql'));
 $db->pdo->exec(file_get_contents(dirname(__DIR__).'/migrations/20261129_workout_load_history.sql'));
+$db->pdo->exec(file_get_contents(dirname(__DIR__).'/migrations/20261129_workout_session_snapshot.sql'));
 $db->query('ALTER TABLE WorkoutFeedback ADD CONSTRAINT fk_WorkoutFeedback_completionId FOREIGN KEY (completionId) REFERENCES WorkoutCompletion(id) ON DELETE SET NULL');
 if ($before!==$db->query('SELECT * FROM Workout ORDER BY id')->fetchAll(PDO::FETCH_ASSOC)) throw new RuntimeException('Treinos alterados');
 if ((int)$db->query('SELECT COUNT(*) FROM WorkoutCompletion')->fetchColumn()!==0) throw new RuntimeException('Conclusões inesperadas');

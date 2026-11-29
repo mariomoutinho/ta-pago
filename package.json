@@ -107,6 +107,7 @@
     "personal:test": "vitest run",
     "personal:e2e": "playwright test",
     "personal:import": "tsx server/import-compasso.ts",
+    "personal:seed:ronaldo": "tsx server/scenarios/ronaldo-abc.ts",
     "personal:typecheck": "tsc --noEmit -p tsconfig.server.json",
     "personal:purge-enrollments": "tsx server/purge-enrollments.ts",
     "production:build": "prisma generate && expo export --platform web",

@@ -9,7 +9,12 @@ export function nextSet(item: Prescription, completed: number[], hasPendingExerc
   const next = totals.map((total, i) => Math.min(total, Math.max(0, completed[i] ?? 0)));
   next[row]++;
   const remaining = totals.reduce((sum, total, i) => sum + total - next[i], 0);
-  return { row, next, restSeconds: remaining || hasPendingExercise ? Math.max(0, initialSeries(item)[row]?.restSeconds ?? 0) : 0 };
+  // Em prescrições com linhas, o intervalo do item define a transição;
+  // o intervalo da linha continua sendo o descanso entre séries.
+  const seconds = !remaining && hasPendingExercise && item.series.length
+    ? item.restSeconds ?? initialSeries(item)[row]?.restSeconds
+    : initialSeries(item)[row]?.restSeconds;
+  return { row, next, restSeconds: remaining || hasPendingExercise ? Math.max(0, seconds ?? 0) : 0 };
 }
 export function undoSet(item: Prescription, completed: number[]) {
   const next = prescribedSets(item).map((total, i) => Math.min(total, Math.max(0, completed[i] ?? 0)));

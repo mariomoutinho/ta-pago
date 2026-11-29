@@ -182,11 +182,33 @@ trait Workouts {
         $s=$this->student($p['studentId'],true);ensure($s['linkStatus']==='active','Vínculo encerrado',403);
         $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
         $completion=$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=?',[$id,$date]);
-        if(!$completion){$completion=$this->db->create('WorkoutCompletion',['workoutId'=>$id,'completedOn'=>$date,'loads'=>$this->completionLoads($id)]);$this->deferredNotifications[]=$s['personalId'];}
+        if(!$completion){$completion=$this->db->create('WorkoutCompletion',['workoutId'=>$id,'completedOn'=>$date,'loads'=>$this->completionLoads($id),'sessionSnapshot'=>$this->completionSnapshot($id)]);$this->deferredNotifications[]=$s['personalId'];}
         $this->status=201;return $completion;
     }
     private function loadMode(?string $type): ?string {
         return $type===null||$type==='repetitions-load'?'repetitions-load':($type==='repetitions-load-time'?$type:null);
+    }
+    private function completionSnapshot(string $workoutId): array {
+        $exercises=[];
+        foreach($this->hydrateItems($this->db->rows('WorkoutExercise','workoutId=? AND deletedAt IS NULL',[$workoutId],'orderIndex ASC')) as $item){
+            if(!$this->validProgress($item))continue;
+            $rows=$item['series']?:[['sets'=>$item['sets']??1,'repetitions'=>$item['repetitions'],'type'=>$this->loadRows($item)[0]['type']]];$sets=[];
+            foreach($rows as $i=>$row)for($j=0;$j<min($row['sets'],$item['studentProgress']['completedSets'][$i]??0);$j++){
+                $load=$item['studentProgress']['loadSamples'][$i][$j]??null;
+                $sets[]=['repetitions'=>null,'prescribedRepetitions'=>$row['repetitions']??'','load'=>$this->loadMode($row['type']??null)&&is_numeric($load)?$load:null];
+            }
+            if($sets)$exercises[]=['prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'],'sets'=>$sets];
+        }
+        return ['version'=>1,'exercises'=>$exercises];
+    }
+    private function workoutSessions(string $id): array {
+        $this->pupil();$workout=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$id]);
+        $plan=$this->db->required('WorkoutPlan',"id=? AND publishedAt IS NOT NULL AND status IN ('ativo','arquivado')",[$workout['planId']]);
+        $this->student($plan['studentId'],true);
+        return array_map(function($session){
+            $session['feedbacks']=array_map(fn($f)=>array_intersect_key($f,array_flip(['id','comment','createdAt'])),$this->db->rows('WorkoutFeedback','completionId=?',[$session['id']],'createdAt ASC'));
+            return array_intersect_key($session,array_flip(['id','completedOn','createdAt','loads','sessionSnapshot','feedbacks']));
+        },$this->db->rows('WorkoutCompletion','workoutId=?',[$id],'completedOn DESC'));
     }
     private function loadRows(array $item): array {
         if($item['series'])return $item['series'];

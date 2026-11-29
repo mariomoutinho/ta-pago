@@ -26,6 +26,7 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
   }
   return <View style={{gap:8}}>
     <PrescriptionView item={item} hideSeries />
+    {item.series.length > 0 && item.restSeconds != null && <Label size={12} muted>Descanso após exercício: {item.restSeconds} s</Label>}
     {rows.some(row=>seriesFields(row.type??'repetitions-load').some(field=>field.key==='load'))&&<Label size={11} muted>Informe ou confirme a carga usada antes de registrar a série. O histórico é atualizado ao concluir o treino.</Label>}
     {rows.map((row,i)=>{
       const left=Math.max(0,row.sets-(completedSets[i]??0));
@@ -34,9 +35,9 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
           <View><Label size={12} bold>Séries restantes</Label><Label size={20} bold>{left} / {row.sets}</Label></View>
           {!!row.repetitions&&<View><Label size={12} bold>Repetições</Label><Label size={20}>{row.repetitions}</Label></View>}
         </View>
-        <Field label={`Carga ${i+1} (kg)`} value={values[i]??''} keyboardType="decimal-pad" editable={editable}
+        {seriesFields(row.type??'repetitions-load').some(field=>field.key==='load') && <Field label={`Carga ${i+1} (kg)`} value={values[i]??''} keyboardType="decimal-pad" editable={editable}
           onFocus={()=>{focused.current=true;if(item.studentLoads?.date!==brazilToday())saved.current='';}} onBlur={save}
-          onChangeText={value=>{const next=latest.current.map((v,j)=>j===i?value:v);latest.current=next;setValues(next);setStatus('');}} />
+          onChangeText={value=>{const next=latest.current.map((v,j)=>j===i?value:v);latest.current=next;setValues(next);setStatus('');}} />}
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
           {seriesFields(row.type??'repetitions-load').filter(f=>!['combined','load','restSeconds'].includes(f.key)).map(f=><View key={f.key}><Label size={12} bold>{f.label}</Label><Label>{seriesValue(row,f.key)||'—'}</Label></View>)}
           {row.restSeconds!=null&&<Label size={12} muted>Descanso prescrito: {row.restSeconds} s</Label>}

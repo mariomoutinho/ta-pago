@@ -16,6 +16,7 @@ import exerciseCatalog from "../shared/exercise-catalog.json";
 import { calendarMonthSchema, monthRange } from "../shared/student-calendar";
 import { buildLoadHistory, captureLoadSamples, completionLoads } from '../shared/load-evolution';
 import type { Prescription, WorkoutData } from '../shared/workouts';
+import { completionSnapshot } from '../shared/workout-sessions';
 
 export const planInclude = {
   workouts: {
@@ -107,6 +108,12 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
     const sessions=await db.workoutCompletion.findMany({where:{workoutId:workout.id},select:{id:true,completedOn:true,loads:true},orderBy:{completedOn:'asc'}});
     res.json(buildLoadHistory(workout as unknown as WorkoutData,sessions));
   });
+  router.get('/me/workouts/:id/sessions',async(req,res)=>{
+    if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
+    const workout=await db.workout.findFirst({where:{id:String(req.params.id),deletedAt:null,plan:{publishedAt:{not:null},status:{in:['ativo','arquivado']},student:{accountId:res.locals.user.id}}},select:{id:true}});
+    if(!workout)throw new HttpError(404,'Treino não encontrado');
+    res.json(await db.workoutCompletion.findMany({where:{workoutId:workout.id},orderBy:{completedOn:'desc'},select:{id:true,completedOn:true,createdAt:true,loads:true,sessionSnapshot:true,feedbacks:{orderBy:{createdAt:'asc'},select:{id:true,comment:true,createdAt:true}}}}));
+  });
   router.post("/me/workouts/:id/feedbacks", async (req, res) => {
     if (res.locals.user.role !== "student")
       throw new HttpError(403, "Somente o aluno pode enviar feedback");
@@ -147,7 +154,8 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
       const items=await tx.workoutExercise.findMany({where:{workoutId:workout.id,deletedAt:null},include:{exercise:true}});
       const valid=items.map(item=>({...item,studentProgress:(item.studentProgress as Prescription['studentProgress'])?.prescription===progressPrescription(item)?item.studentProgress:null}));
       const loads=completionLoads(valid as unknown as Prescription[],completedOn);
-      const completion=await tx.workoutCompletion.upsert({where:{workoutId_completedOn:{workoutId:workout.id,completedOn}},create:{workoutId:workout.id,completedOn,loads},update:{}});
+      const sessionSnapshot=completionSnapshot(valid as unknown as Prescription[],completedOn);
+      const completion=await tx.workoutCompletion.upsert({where:{workoutId_completedOn:{workoutId:workout.id,completedOn}},create:{workoutId:workout.id,completedOn,loads,sessionSnapshot},update:{}});
       return {completion,owner:workout.plan.student.personalId,created:!existing};
     });
     res.status(201).json(result.completion);

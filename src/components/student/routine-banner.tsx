@@ -8,7 +8,7 @@ import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppColorScheme } from '@/hooks/theme-preference';
 
-export function RoutineBanner({ title, detail, period, compact = false, photo = true, brand = true }: {
+export function RoutineBanner({ title, detail, period, compact = false, photo = true, brand = false }: {
   title: string; detail: string; period?: string; compact?: boolean; photo?: boolean; brand?: boolean;
 }) {
   const theme = useTheme(), dark = useAppColorScheme() === 'dark' || brand;

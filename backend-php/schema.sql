@@ -306,6 +306,7 @@ CREATE TABLE `FitnessChallenge` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `WorkoutCompletion` (
+  `sessionSnapshot` JSON NULL,
   `loads` JSON NOT NULL,
   `id` VARCHAR(191) NOT NULL PRIMARY KEY,
   `workoutId` VARCHAR(191) NOT NULL,
