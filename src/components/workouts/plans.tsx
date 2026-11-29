@@ -18,6 +18,8 @@ import { PlanForm } from "./plan-form";
 import { WorkoutWindow } from "./workout-window";
 import { WorkoutScreen } from "./workout-screen";
 import { WorkoutProgramList } from "@/components/student/program-list";
+import { StudentRoutineDetails } from "@/components/student/routine-details";
+import { StudentPageHeader } from "@/components/student/page-header";
 export type WorkoutRoute = { planId?: string; workoutId?: string; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
 function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkout, route }: {
   route?: WorkoutRoute;
@@ -58,6 +60,7 @@ function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkou
           edit={editWorkout ? () => { editWorkout(i, false); } : undefined}
           add={editWorkout ? () => { editWorkout(i, true); } : undefined} />;
   }
+  if (studentView) return <StudentRoutineDetails plan={plan} openWorkout={setOpen} reload={reload} />;
   return <View style={{ gap: 14 }}>
     <Card style={card}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 14, marginBottom: 14, borderBottomWidth: 1, borderBottomColor: t.border }}>
@@ -236,7 +239,9 @@ export function WorkoutPlans({
       {loading && <Notice>Carregando rotinas…</Notice>}
       {error && <Button onPress={() => void reload()}>Tentar novamente</Button>}
       {selectedPlan ? <>
-        {!hideRoutineBack && !route?.workoutId && <View style={{ alignSelf: "flex-start" }}><Button variant="secondary" onPress={() => setSelected(null)}>‹ Todas as rotinas</Button></View>}
+        {!hideRoutineBack && !route?.workoutId && (studentView
+          ? <StudentPageHeader title="Minha rotina" backLabel="Voltar às rotinas" back={() => setSelected(null)} />
+          : <View style={{ alignSelf: "flex-start" }}><Button variant="secondary" onPress={() => setSelected(null)}>‹ Todas as rotinas</Button></View>)}
         <PlanDetails key={selectedPlan.id} route={route} plan={selectedPlan} studentView={studentView} reload={reload}
           editWorkout={studentView ? undefined : (index, picker, groupId) => {
             setInitialGroup(groupId);

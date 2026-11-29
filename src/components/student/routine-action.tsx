@@ -1,0 +1,30 @@
+import { Platform, Pressable, Text, type AccessibilityRole, type AccessibilityState, type ViewStyle } from "react-native";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import type { LucideIcon } from "lucide-react-native";
+import { Colors, Fonts } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+
+export function RoutineAction({ children, icon: Icon, onPress, primary = false, completion = false, completed = false, disabled = false, role = "button", state }: {
+  children: string; icon: LucideIcon; onPress: () => void; primary?: boolean; completion?: boolean;
+  completed?: boolean; disabled?: boolean; role?: AccessibilityRole; state?: AccessibilityState;
+}) {
+  const t = useTheme();
+  const color = primary ? "#FFFFFF" : completed ? t.success : t.text;
+  const gradient = `linear-gradient(110deg, ${t.accent}, ${Colors.light.accent})`;
+  const fill: ViewStyle & { backgroundImage?: string } = primary
+    ? Platform.OS === "web" ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient }
+    : {};
+  return <Pressable accessibilityRole={role} accessibilityLabel={children} accessibilityState={{ ...state, disabled }}
+    disabled={disabled} onPress={onPress} style={({ pressed }) => [{
+      minHeight: primary ? 52 : 48, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 14,
+      flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1,
+      borderColor: primary ? t.accent : completed ? t.success : completion ? t.textSecondary : t.border,
+      backgroundColor: primary ? t.accent : completion ? t.background : t.backgroundElement,
+      opacity: pressed ? 0.72 : disabled && !completed ? 0.55 : 1,
+      ...(primary ? { boxShadow: `0px 4px 18px ${t.accent}30` } : {}),
+    }, fill]}>
+    <Icon size={22} strokeWidth={1.8} color={color} />
+    <Text style={{ flex: 1, minWidth: 0, fontFamily: Fonts.sans, fontSize: 14, lineHeight: 20, fontWeight: "700", color }}>{children}</Text>
+    {!completion && <ChevronRight size={21} strokeWidth={1.8} color={primary ? color : t.textSecondary} />}
+  </Pressable>;
+}

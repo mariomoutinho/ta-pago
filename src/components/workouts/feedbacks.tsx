@@ -5,9 +5,13 @@ import { Button, Card, Field, Label, Notice } from "@/components/personal/ui";
 import { WorkoutScreen } from "./workout-screen";
 import { workoutFeedbackSchema, type WorkoutData } from "../../../shared/workouts";
 import { brazilToday } from "../../../shared/notifications";
+import MessageCircle from "lucide-react-native/icons/message-circle";
+import SquareCheck from "lucide-react-native/icons/square-check";
+import CircleCheck from "lucide-react-native/icons/circle-check";
+import { RoutineAction } from "@/components/student/routine-action";
 
-export function WorkoutFeedbacks({ workout, canSend, reload }: {
-  workout: WorkoutData; canSend: boolean; reload: () => Promise<void>;
+export function WorkoutFeedbacks({ workout, canSend, reload, routineStyle = false }: {
+  workout: WorkoutData; canSend: boolean; reload: () => Promise<void>; routineStyle?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [comment, setComment] = useState("");
@@ -55,6 +59,17 @@ export function WorkoutFeedbacks({ workout, canSend, reload }: {
         </Card>)}
       </View>
     </WorkoutScreen>;
+  if (routineStyle) return <>
+    <RoutineAction icon={MessageCircle} onPress={() => { setOpen(true); setSuccess(""); }}>{`Feedbacks (${feedbacks.length})`}</RoutineAction>
+    {canSend && <>
+      <RoutineAction icon={completed ? CircleCheck : SquareCheck} completion completed={completed} disabled={busy || completed}
+        role="checkbox" state={{ checked: completed }} onPress={() => void complete()}>
+        {completed ? "Treino de hoje concluído" : busy ? "Registrando…" : "Concluir treino de hoje"}
+      </RoutineAction>
+      {!!error && <Notice error>{error}</Notice>}{!!success && <Notice>{success}</Notice>}
+      <RoutineAction icon={CircleCheck} onPress={() => { setOpen(true); setSuccess(""); }}>Terminei: enviar feedback</RoutineAction>
+    </>}
+  </>;
   return <>
     <Button variant="secondary" onPress={() => { setOpen(true); setSuccess(""); }}>
       Feedbacks ({feedbacks.length})

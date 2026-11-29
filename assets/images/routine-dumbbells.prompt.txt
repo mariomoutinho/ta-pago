@@ -1,0 +1,3 @@
+Imagem decorativa gerada com a ferramenta integrada image_gen para o banner de rotina.
+Prompt utilizado:
+Create a photorealistic decorative gym banner asset, wide landscape 3:2 composition. Close up black steel adjustable dumbbells on the RIGHT half, cropped at the right edge, polished realistic metal with subtle vivid crimson red rim lighting. LEFT half empty pure near black fading smoothly toward the weights. Dark sophisticated sports photography, restrained red glow, no text, no logos, no UI, no people. This is a small background decoration behind routine details in a fitness app. Save output image.

@@ -11,6 +11,9 @@
   ],
   "indexable": true,
   "sources": [
+    "src/components/student/routine-details.tsx",
+    "src/components/student/routine-action.tsx",
+    "src/components/workouts/feedbacks.tsx",
     "shared/workout-execution.ts",
     "src/features/personal/rest-sound.ts",
     "scripts/generate-rest-sound.mjs",
@@ -94,7 +97,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.19.1",
+  "version": "4.20.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -249,6 +252,12 @@ O administrador mantém o perfil personal e recebe uma capacidade adicional pelo
 A implementação não oferece edição de perfis nem exibição ou recuperação da senha original. Os backends filtram e paginam em memória a projeção mínima dos cadastros; consultas SQL paginadas serão necessárias se o volume tornar isso insuficiente. A configuração de contas reais e a publicação são operações separadas, não comprovadas pelos testes sintéticos.
 
 ## Início do aluno no layout Focus
+
+Os detalhes em `/treinos?rotina=...` usam o título Minha rotina e uma seta de retorno à listagem. O banner apresenta nome, período, objetivo e nível com uma imagem decorativa de halteres. Status, visibilidade e personal responsável ficam fora da apresentação desta página do aluno; dados, contratos e apresentação profissional permanecem preservados. Orientações existentes continuam disponíveis abaixo do banner.
+
+Cada treino mostra nome, classificação opcional, quantidade real de exercícios e ações com ícones. Ver exercícios é a ação principal; consulta de feedbacks, conclusão diária e envio de feedback reutilizam `WorkoutFeedbacks`, incluindo permissões, persistência e estados de processamento/conclusão. A seção aceita zero, um ou vários treinos. Cores, bordas e textos acompanham os temas claro e escuro. A página de execução, séries, descanso, cabeçalho institucional e navegação inferior mantêm seus componentes anteriores.
+
+Validação em 29/11/2026: o cenário de navegador do redesign verificou as larguras 320, 390, 430, 768 e 1440, ambos os temas, nomes extensos, múltiplos treinos, imagem carregada, retorno, exercícios, consulta/envio de feedback, conclusão diária sem duplicação e atualização do calendário. O estado vazio foi simulado apenas no teste, pois a API impede publicar uma rotina vazia; erro e nova tentativa também foram verificados. Build web, tipos e lint dos cinco arquivos de interface alterados passaram. A suíte Personal teve 160 testes aprovados e duas falhas fora desta alteração (execução de Prisma na importação no Windows e contagem na busca de exercícios). O lint global apresentou 30 erros e 23 avisos fora dos arquivos alterados; as suítes documentais/de inventário mantiveram cinco falhas de links simbólicos/proveniência. Nenhum aparelho físico foi validado.
 
 Observado: a área do aluno tem cabeçalho com a logo local, identificação ALUNO, tema e acesso às publicações reais de planos. A navegação inferior oferece Início, Treinos e Perfil. O início apresenta a saudação Olá, {nome do aluno}!, usando o nome da conta autenticada, ação Meus treinos, calendário mensal, legenda e resumo do mês. Os convites, vínculos, acompanhamento, grupos e saída da conta ficam no Perfil, preservando os recursos anteriores.
 
