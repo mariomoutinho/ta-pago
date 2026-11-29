@@ -1,0 +1,125 @@
+---
+{
+  "id": "ta-pago.docs.03-features.student-training-sessions",
+  "title": "Sessões, sequência de treinos e calendário particular do aluno",
+  "status": "current",
+  "owner": "mariomoutinho",
+  "updated_at": "2026-11-29",
+  "language": "pt-BR",
+  "tags": ["03-features", "student", "workout"],
+  "indexable": true,
+  "sources": [
+    "prisma/schema.prisma",
+    "prisma/migrations/20261129210000_training_sessions/migration.sql",
+    "prisma/migrations/20261129220000_session_pause_duration/migration.sql",
+    "server/training-sessions.ts",
+    "server/workouts.ts",
+    "shared/training-session.ts",
+    "shared/student-execution.ts",
+    "shared/workout-sessions.ts",
+    "shared/workout-photo.ts",
+    "src/app/treinos.tsx",
+    "src/components/workouts/student-progress.tsx",
+    "src/components/student/session-finalization.tsx",
+    "src/components/student/home.tsx",
+    "src/components/student/daily-sessions.tsx",
+    "src/components/student/register-activity.tsx",
+    "src/features/personal/session-photo.ts",
+    "src/features/personal/session-photo.web.ts",
+    "backend-php/src/TrainingSessions.php",
+    "backend-php/migrations/20261129_training_sessions.sql",
+    "backend-php/migrations/20261129_session_pause_duration.sql",
+    "server/scenarios/ronaldo-sessions.ts",
+    "tests/personal/training-sessions.test.ts",
+    "tests/personal/ronaldo-scenario.test.ts",
+    "tests/personal/browser/training-session-calendar.spec.ts",
+    "tests/personal/browser/session-ronaldo-local.spec.ts"
+  ],
+  "repository": "mariomoutinho/ta-pago",
+  "branch": "main",
+  "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+  "version": "1.0.0",
+  "authority": "code",
+  "audience": ["developer", "student", "reviewer"],
+  "sensitivity": "internal",
+  "supersedes": [],
+  "related_documents": ["ta-pago.docs.03-features.student-rest-controls", "ta-pago.docs.03-features.student-load-evolution", "ta-pago.docs.03-features.personal-integration"],
+  "framework_version": "Expo 57",
+  "domain": "teacher-student"
+}
+---
+
+# Sessões, sequência de treinos e calendário particular do aluno
+
+## Persistência e invariantes observadas
+
+TrainingSession representa uma ocorrência da prescrição reutilizável Workout. Tem ID próprio, conta proprietária, treino/rotina de origem, revisão, prescrição congelada, progresso por exercício, data local de início, instantes UTC, pausas, comentário e estado. Atividades complementares usam a mesma entidade com workoutId/planId nulos e uma modalidade validada; não precisam de séries ou cargas.
+
+activeKey é único e recebe a conta somente enquanto a sessão permanece aberta. Isso impede duas sessões ativas da mesma conta. requestId é único por conta para repetir o início ou registro de atividade sem duplicar a ocorrência. Abrir uma prescrição sem progresso anterior não cria uma sessão. Iniciar treino é obrigatório antes dos comandos de série. Sessões em andamento podem atravessar dias sem zerar o progresso.
+
+| Estado | Comportamento |
+| --- | --- |
+| Sem sessão | Prescrição consultável, progresso zero, Iniciar treino; contadores desabilitados |
+| IN_PROGRESS | Contadores e intervalos habilitados; Pausar treino e Encerrar treino |
+| PAUSED | Progresso preservado, cronômetros da sessão suspensos, Continuar treino |
+| AWAITING_FINALIZATION | Séries confirmadas em 100%; ainda não conta no calendário ou sequência |
+| COMPLETED | Finalização persistida; fotografia continua opcional e pode ser reenviada separadamente |
+| ABANDONED | Preserva o registro da ocorrência; não conta como conclusão nem avança a sequência |
+
+Pausar a sessão preserva também o restante do intervalo, distinguindo intervalos já pausados manualmente daqueles suspensos pela sessão. Retomar a sessão só reativa os intervalos suspensos por ela. Pausar um intervalo isolado não pausa a duração da sessão. O tempo acumulado das pausas da sessão usa segundos, permitindo pausas de semanas/meses sem exceder o limite de milissegundos em Int32; os intervalos individuais mantêm precisão em milissegundos.
+
+Finalizar valida todas as séries e a ausência de pending, calcula duração sem pausas da sessão, cria WorkoutCompletion com sessionId único, cargas e snapshot, associa feedback por completionId e atualiza a sequência na mesma transação. A finalização repetida devolve a mesma sessão sem incrementar históricos. Uma nova execução da mesma prescrição, inclusive no mesmo dia, recebe outro ID e progresso zero.
+
+Os comandos trazem sessionId, revisão, versão e operationId. A conta autenticada e os relacionamentos são validados no servidor. Contagens e amostras não são aceitas diretamente do cliente. A prescrição congelada preserva nomes, séries e orientações da ocorrência; alterações do professor durante uma sessão impedem novos comandos com revisão antiga e permitem encerrá-la explicitamente. Uma sessão pendente não é descartada silenciosamente.
+
+O progresso diário anterior, quando válido e ainda não concluído, pode ser adotado numa sessão individual sem perder séries ou intervalo. Como o início real não era registrado, a adoção marca legacyStartUnknown e não inventa horário inicial ou duração. Registros históricos anteriores continuam disponíveis; não são reconstruídos a partir da prescrição atual.
+
+## Sequência inteligente
+
+Workout já possui orderIndex. A sequência usa IDs estáveis nessa ordem, com ID como desempate, sem interpretar letras ou dias da semana. Cada WorkoutPlan pertence a um único Student: sequenceState nesse plano já está isolado por vínculo e rotina, inclusive entre professores da mesma conta.
+
+sequenceState guarda nextWorkoutId, ciclos, IDs de conclusões processadas e última data de avanço. Na primeira leitura/início, reconcileSequence processa conclusões antigas em ordem de data local, horário de registro e ID. Cada conclusão é marcada como processada uma única vez. Somente uma conclusão do ID atualmente recomendado avança circularmente. Repetições de outro treino permanecem válidas no histórico, sem pular a etapa esperada. Atividades complementares não produzem WorkoutCompletion e não avançam essa sequência.
+
+Passagem de dias, ausências, mudança de mês e abandono não alteram o ponteiro. Ao reordenar/adicionar treinos, preserva o ID recomendado se ainda estiver disponível. Se ele desaparecer, escolhe o primeiro disponível na ordenação atual. Plano novo começa no primeiro treino, sem misturar eventos de outras rotinas. Rotinas simultâneas são apresentadas com seu contexto na página inicial. Após avanço no dia atual, o rótulo passa para Próximo treino, com confirmação discreta.
+
+A conclusão e reconciliação usam a mesma transação. SQLite serializa as escritas locais, com unicidade na sessão/conclusão; PHP bloqueia a conta e o plano com FOR UPDATE. A lista persistente de IDs processados evita reaplicar eventos após novas leituras ou falhas de rede. O custo dessa lista cresce com as conclusões da rotina; uma futura compactação deverá preservar a deduplicação e não poderá inferir eventos ausentes.
+
+## Datas, calendário e histórico
+
+A referência diária é a data local de início em America/Sao_Paulo. Instantes são UTC. Uma sessão iniciada às 23h30 continua no mesmo dia do calendário após terminar de madrugada. Conclusões antigas preservam completedOn e horários desconhecidos continuam explicitamente ausentes. Atividades complementares informam início e duração; o servidor rejeita término futuro.
+
+GET workout-calendar delimita o mês e retorna contagem de sessões por data, até três links de miniatura e total de fotos. Soma sessões COMPLETED e conclusões legadas sem sessionId, sem contar duas vezes as ocorrências convertidas. O total mensal conta sessões, e o número complementar conta dias. Fotos, abandonos e sessões incompletas não são conclusões.
+
+As consultas mensais não recuperam bytes de imagens ou todo o histórico. TrainingSession possui índice por conta/data/estado; WorkoutCompletion por treino/data. GET workout-calendar/day recebe uma data e busca apenas suas sessões concluídas, ordenadas por horário. A seleção expande os detalhes abaixo do mês. A navegação entre meses limpa a seleção. Células vazias, futuras, dia atual e seleção têm estados distintos. Fotografias não substituem o fundo vermelho dos dias treinados.
+
+GET training-sessions/{id} recupera a ocorrência pelo proprietário e usa o snapshot da conclusão. A página de Feedbacks conserva a mesma fonte WorkoutCompletion e agora apresenta metadados/fotografias da sessão quando existem. O gráfico e a planilha continuam lendo suas cargas confirmadas, em ordem de data e conclusão, incluindo execuções repetidas no mesmo dia. Repetições realizadas são opcionais, capturadas antes da marcação e congeladas por série; ausência permanece null, distinta da prescrição.
+
+## Fotografias e privacidade
+
+TrainingSessionPhoto guarda imagem JPEG reduzida e miniatura como bytes, vinculados à sessão, com exclusão em cascata. Não há base64 no calendário nem arquivos públicos. Base64 é usado apenas no transporte JSON existente; o servidor decodifica para BLOB. A escolha por BLOB mantém autorização, integridade e remoção transacional no SQLite e MySQL, sem um segundo serviço de armazenamento.
+
+Na web, a galeria reutiliza DocumentPicker e a otimização já existente; a câmera usa ImagePicker quando suportada pelo navegador. No nativo, ImagePicker oferece galeria/câmera e ImageManipulator gera JPEG reduzido e miniatura central de 128 px. São módulos oficiais do SDK 57. A câmera pede permissão somente na ação correspondente. A configuração não solicita áudio.
+
+O servidor verifica MIME/estrutura JPEG, tamanho, dimensões e limite de 12 imagens por sessão. Miniaturas têm limite de 256 px e 35 mil caracteres de transporte; imagens, 350 mil. O endpoint privado exige a sessão autenticada e não entrega bytes a outras contas. O calendário usa apenas a miniatura, com recorte circular e sobreposição contida na célula. O indicador adicional é omitido em telas estreitas; todas as imagens permanecem acessíveis no histórico.
+
+Fotografias são privadas para a conta do aluno. Não se tornam publicações sociais ou anexos de grupo automaticamente. O mecanismo voluntário de compartilhamento de feedback com grupos permanece separado. Excluir a fotografia remove seus bytes e a miniatura, e atualiza o calendário. Uma falha no upload não reverte a conclusão: a tela mantém a tentativa com requestId estável, e o histórico permite novo envio sem finalizar a sessão outra vez.
+
+## Migrações e cenário local
+
+Aplicar 20261129210000_training_sessions e 20261129220000_session_pause_duration no SQLite após backup. As migrações acrescentam tabelas/colunas e substituem a unicidade diária de WorkoutCompletion por sessionId opcional único, preservando todas as linhas. Para MySQL, aplicar em ordem 20261129_training_sessions.sql e 20261129_session_pause_duration.sql; php:generate prepara instalações novas e não migra bases existentes. Nenhum ambiente remoto foi alterado por esta tarefa.
+
+O complemento personal:seed:sessions exige confirmação do perfil local de testes, IDs explícitos, SQLite em data/ e NODE_ENV diferente de production. Faz backup antes da escrita. Reutiliza a rotina ABC e conclusões existentes, acrescentando vínculos opcionais sem mudar seus snapshots, cargas, datas ou IDs. Produz dias com 0/1/2/3/5 fotos, duas/três atividades, modalidades complementares e abandono. A opção --with-active prepara uma sessão fictícia pausada para continuar, somente quando não existe outra sessão ativa. IDs determinísticos impedem duplicação. A imagem tests/fixtures/training-session-photo.jpg é identificada visualmente como FICTÍCIO/FOTO DE TESTE; não representa fotografia enviada pelo aluno. Os demais estados de execução, repetição e ausência são exercitados nos testes isolados. A remoção do cenário ABC preserva planos que passaram a ter sessões individuais do aplicativo.
+
+## Validação e capturas
+
+training-sessions.test.ts cobre inicialização, sequência circular, ausência, abandono, fora de ordem, complemento, múltiplas sessões, deduplicação, reconciliação, legado, fuso, pausa e concorrência real de início/finalização. ronaldo-scenario.test.ts verifica a preservação dos registros anteriores e a idempotência das fotos e atividades complementares. As regressões de cargas e intervalos usam o ciclo explícito da sessão.
+
+training-session-calendar.spec.ts executa os fluxos reais nos temas claro e escuro, com 390 × 844 e conferência de largura em 320, 360, 390, 430, 768 e 1440 px. Produz capturas em data/student-session-{estado}-{tema}.png: home, calendar-no-photo, calendar-one-photo, calendar-two-photos, calendar-three-photos, selected-day, day-strength, day-multiple, routine-collapsed, routine-expanded, before-start, in-progress, rest, finalization, finalization-photo, home-updated e restart. As cinco capturas do calendário mostram os estados simultaneamente, sem simular fotos ausentes. O teste local adicional é somente leitura de execuções e remove a sessão temporária de autenticação ao terminar.
+
+Logo, cabeçalho ALUNO, tipografia, ícones, temas, iluminação existente da rotina e navegação inferior foram preservados. Fotos fictícias são explicitamente identificadas. Controles de pelo menos 44 px e conteúdo variável podem exigir rolagem vertical; o rodapé permanece fora da área rolável. Feedback é expansível na finalização para manter a ação principal visível sem um formulário obrigatório extenso. As mensagens de conclusão aparecem somente depois da persistência.
+
+A suíte Personal passou com 180 testes; a revisão funcional também aprovou 12 cenários de navegador, incluindo os dois temas e Ronaldo local. Tipos do aplicativo/servidor, build web, lint dos componentes alterados e 65 documentos passaram. O lint global permanece com 21 erros e 18 avisos fora dos componentes alterados; a inicialização da animação do diálogo reutilizado foi corrigida. docs:test aprovou 31/33 e code:test, 17/20; as falhas anteriores são permissões de symlink no Windows e um teste de proveniência. php:lint aprovou 31 arquivos, mas php:test para antes da integração porque o PHP 8.0.30 local não possui array_is_list. Lint sintático PHP não substitui ensaio em PHP 8.3+/MySQL. Câmera em aparelhos físicos, compilação nativa e CI remota não foram verificadas.
+
+## Próximas verificações operacionais
+
+Os fluxos descritos estão implementados nas fontes citadas. Permanecem para os ambientes correspondentes: ensaio integrado PHP 8.3+/MySQL, teste de câmera/galeria em aparelho físico, geração de novo binário nativo para incluir os módulos e implantação remota com backup/migração. Nenhum desses passos é presumido como concluído pelo build web local.

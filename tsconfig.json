@@ -21,6 +21,7 @@
     "expo-env.d.ts"
   ],
   "exclude": [
+    "data",
     "node_modules",
     "server",
     "tests/personal",

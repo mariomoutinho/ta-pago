@@ -12,6 +12,7 @@ import { RoutineBanner } from './routine-banner';
 import { ExecutionHistory } from './execution-history';
 import { executionSummary } from '../../../shared/load-evolution';
 import type { Plan } from '../../../shared/workouts';
+import { WorkoutGuidance } from '../workouts/workout-guidance';
 
 export function StudentRoutineDetails({ plan, openWorkout, openHistory }: {
   plan: Plan; openWorkout: (id: string | number) => void; openHistory: (id: string | number, tab: 'graficos' | 'feedbacks') => void;
@@ -19,7 +20,7 @@ export function StudentRoutineDetails({ plan, openWorkout, openHistory }: {
   const t = useTheme();
   return <View style={{ gap: 18 }}>
     <RoutineBanner title={plan.title} period={`${formatDate(plan.startsAt)} – ${plan.endsAt ? formatDate(plan.endsAt) : 'Sem término definido'}`} detail={[plan.objective, plan.difficulty].filter(Boolean).join(' · ')} />
-    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}
+    <WorkoutGuidance instructions={plan.instructions ?? ''} />
     <View style={{ gap: 12 }}>
       <Text accessibilityRole="header" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: '700', paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? 'Treinos da rotina' : 'Treino da rotina'}</Text>
       {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}

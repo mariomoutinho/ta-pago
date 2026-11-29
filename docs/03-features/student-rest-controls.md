@@ -6,7 +6,11 @@
   "owner": "mariomoutinho",
   "updated_at": "2026-11-29",
   "language": "pt-BR",
-  "tags": ["03-features", "student", "workout"],
+  "tags": [
+    "03-features",
+    "student",
+    "workout"
+  ],
   "indexable": true,
   "sources": [
     "src/app/treinos.tsx",
@@ -34,17 +38,27 @@
     "tests/personal/browser/student-rest-controls.spec.ts",
     "tests/personal/browser/ronaldo-abc.spec.ts",
     "tests/personal/browser/load-evolution.spec.ts",
-    "tests/personal/browser/app.spec.ts"
+    "tests/personal/browser/app.spec.ts",
+    "docs/03-features/student-training-sessions.md",
+    "server/training-sessions.ts",
+    "backend-php/src/TrainingSessions.php"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
-  "audience": ["developer", "student", "reviewer"],
+  "audience": [
+    "developer",
+    "student",
+    "reviewer"
+  ],
   "sensitivity": "internal",
   "supersedes": [],
-  "related_documents": ["ta-pago.docs.03-features.student-load-evolution", "ta-pago.docs.03-features.personal-integration"],
+  "related_documents": [
+    "ta-pago.docs.03-features.student-load-evolution",
+    "ta-pago.docs.03-features.personal-integration"
+  ],
   "framework_version": "Expo 57",
   "domain": "teacher-student"
 }
@@ -82,26 +96,26 @@ O último exercício pendente não inicia uma transição desnecessária. As dem
 
 ## Estado, tempo e persistência
 
-transitionExecution, em shared/student-execution.ts, centraliza as transições puras no servidor Express. O backend PHP implementa o mesmo contrato e regras. pending fica no JSON studentProgress existente, junto de version e lastOperation: não há nova tabela, coluna ou migração. Contém ID da operação, linha, contagem pretendida, carga capturada, duração, deadline, pausedMs e tipo de intervalo.
+transitionExecution, em shared/student-execution.ts, centraliza as transições puras no servidor Express. O backend PHP implementa o mesmo contrato e regras. O progresso e pending agora pertencem ao JSON progress da TrainingSession individual, com version e lastOperation. O intervalo contém ID da operação, linha, contagem pretendida, carga/repetições capturadas, duração, deadline, pausedMs e tipo. Consulte [sessões e calendário](student-training-sessions.md) para a migração aditiva, início explícito e múltiplas execuções diárias.
 
 O relógio visual é calculado por deadline absoluto e relógio do servidor compensado no cliente; não acumula decrementos por tick. Pausado usa pausedMs, independente do tempo decorrido. O tick de 200 ms apenas atualiza a apresentação. Expiração e Pular chamam a mesma ação finish. Durante solicitações, o lock do hook bloqueia ações concorrentes. O token de finish é estável por marcação; version e lastOperation fornecem confirmação idempotente. Cancelamentos e comandos obsoletos não podem confirmar uma marcação diferente.
 
-GET execution hidrata o estado ao abrir a página e no retorno ao aplicativo/janela. Respostas de atualização iniciadas antes de um comando ou substituídas por outra leitura são descartadas, preservando a marcação mais recente. Uma pausa sobrevive a recarga, troca de tema, navegação e segundo plano. Um prazo expirado é confirmado quando a tela de execução volta a processá-lo. Um descanso em outro exercício/treino bloqueia novos registros e oferece retorno ao treino de origem; não é sobrescrito silenciosamente. A validade diária e por assinatura da prescrição continua sendo a anterior. Descansos de planos arquivados ou vínculos encerrados não bloqueiam treinos ativos.
+GET execution hidrata o estado ao abrir a página e no retorno ao aplicativo/janela. Respostas iniciadas antes de um comando ou substituídas por outra leitura são descartadas. Uma pausa sobrevive a recarga, troca de tema, navegação e segundo plano. Um prazo expirado é confirmado quando a tela volta a processá-lo. Outra sessão ativa oferece retorno ao treino de origem e não é sobrescrita. A mudança de dia não zera a sessão. Alterações na rotina exigem revisão compatível ou encerramento explícito antes de iniciar outra sessão.
 
 O servidor é a fonte do estado pendente, inclusive no nativo. O armazenamento local antigo do cronômetro do aluno não é usado para confirmar séries novamente: essas séries já haviam sido gravadas pela versão anterior. O cronômetro profissional e seu armazenamento local continuam com o comportamento anterior.
 
 ## API e integridade
 
-- GET `/api/me/workouts/{workoutId}/execution`: progresso atual por prescrição, descanso ativo da conta, relógio e indicador de conclusão do dia.
-- POST `/api/me/workout-exercises/{prescriptionId}/execution`: revision, version, operationId, action e pendingId quando aplicável. O cliente não envia contagens pretendidas nem cargas da marcação.
-- O PUT de progresso anterior continua disponível para compatibilidade, mas recusa alterar uma prescrição com marcação pendente ou uma sessão já finalizada.
-- O POST de conclusão recusa finalizar com série pendente. Depois da conclusão, commands e PUT de progresso recusam edição; snapshots históricos permanecem imutáveis. O diálogo existente conclui/envia feedback e atualiza o calendário.
+- GET `/api/me/workouts/{workoutId}/execution`: sessão ativa, progresso por prescrição, intervalo e relógio; sem sessão retorna progresso zero.
+- POST `/api/me/workout-exercises/{prescriptionId}/execution`: sessionId, revision, version, operationId, action, repetições opcionais e pendingId quando aplicável. Não aceita contagens pretendidas ou cargas arbitrárias da marcação.
+- Os endpoints antigos de PUT de progresso e POST de conclusão diária retornam conflito; não permitem contornar o ciclo explícito.
+- Finalizar exige todas as séries confirmadas e ausência de pending. A sessão concluída mantém snapshot imutável, e uma nova execução da prescrição pode começar no mesmo dia.
 
 Ambos os backends verificam conta, aluno, vínculo, plano publicado/ativo, treino, prescrição e revisão. Contas alheias não podem acessar progresso ou comandar marcações. Professores não usam a API de execução do aluno. A transação evita gravar contagem sem sua amostra. O PHP serializa comandos da conta com bloqueio da linha de User; o Express usa a transação SQLite e a versão da prescrição.
 
 ## Validação e capturas
 
-student-rest-controls.test.ts cobre contagem pendente, 43 segundos preservados, retomada, cancelamento ativo/pausado, finish idempotente, undo, reabertura, zero segundos, transição de 90 segundos, comandos obsoletos, carga congelada, isolamento de conta e proteção histórica. Os quatro testes passaram. A suíte Personal aprovou 174 de 176 testes; permanecem as duas falhas anteriores no teste de importação Prisma no Windows e na expectativa do filtro da biblioteca.
+student-rest-controls.test.ts cobre contagem pendente, 43 segundos preservados, retomada, cancelamento ativo/pausado, finish idempotente, undo, reabertura, zero segundos, transição de 90 segundos, comandos obsoletos, carga congelada, isolamento de conta e proteção histórica. Os resultados da versão anterior eram 174 de 176 testes Personal; a rodada do ciclo de sessões atualizou as expectativas e a invocação Prisma no Windows. Consulte a entrega e o guia de sessões para os resultados atuais.
 
 student-rest-controls.spec.ts testa o fluxo pelos controles reais nos dois temas, com relógios controlados no cliente e servidor: expansão sem marcação, pausa/retomada, reload, navegação, troca de tema, Pular ativo/pausado, cancelamento ativo/pausado, undo confirmado, transição, conclusão, snapshots, calendário, mobilidade combinada e ausência de orientações. Verifica 320, 360, 390, 430, 768 e 1440 px sem rolagem horizontal. As regressões de rotina, evolução, feedback, calendário e modo profissional continuam em app.spec.ts, load-evolution.spec.ts e no cenário ABC de Ronaldo com banco descartável.
 

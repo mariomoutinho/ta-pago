@@ -143,12 +143,12 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       if (action === 'pause') {
         if (session.status === 'PAUSED') return session;
         if (session.status !== 'IN_PROGRESS') throw new HttpError(409, 'Sessão pronta para finalizar.');
-        for (const p of Object.values(progress)) if (p.pending && p.pending.pausedMs === null) { p.pending.pausedMs = Math.max(0, p.pending.deadline - now()); (p.pending as any).sessionPaused = true; }
+        for (const p of Object.values(progress)) if (p.pending && p.pending.pausedMs === null) { p.version++; p.pending.pausedMs = Math.max(0, p.pending.deadline - now()); (p.pending as any).sessionPaused = true; }
         return tx.trainingSession.update({ where: { id: session.id }, data: { status: 'PAUSED', pausedAt: new Date(now()), progress } });
       }
       if (action === 'resume') {
         if (session.status !== 'PAUSED') return session;
-        for (const p of Object.values(progress)) if (p.pending && (p.pending as any).sessionPaused) { p.pending.deadline = now() + (p.pending.pausedMs ?? 0); p.pending.pausedMs = null; delete (p.pending as any).sessionPaused; }
+        for (const p of Object.values(progress)) if (p.pending && (p.pending as any).sessionPaused) { p.version++; p.pending.deadline = now() + (p.pending.pausedMs ?? 0); p.pending.pausedMs = null; delete (p.pending as any).sessionPaused; }
         return tx.trainingSession.update({ where: { id: session.id }, data: { status: 'IN_PROGRESS', pausedAt: null, pausedSeconds: session.pausedSeconds + Math.max(0, Math.floor((now() - +session.pausedAt!) / 1000)), progress } });
       }
       if (action === 'abandon') return tx.trainingSession.update({ where: { id: session.id }, data: { status: 'ABANDONED', activeKey: null, endedAt: new Date(now()) } });

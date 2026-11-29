@@ -6,7 +6,11 @@
   "owner": "mariomoutinho",
   "updated_at": "2026-11-29",
   "language": "pt-BR",
-  "tags": ["03-features", "student", "workout"],
+  "tags": [
+    "03-features",
+    "student",
+    "workout"
+  ],
   "indexable": true,
   "sources": [
     "src/app/treinos.tsx",
@@ -36,17 +40,26 @@
     "tests/personal/ronaldo-scenario.test.ts",
     "tests/personal/browser/ronaldo-abc.spec.ts",
     "prisma/migrations/20261129180000_workout_session_snapshot/migration.sql",
-    "backend-php/migrations/20261129_workout_session_snapshot.sql"
+    "backend-php/migrations/20261129_workout_session_snapshot.sql",
+    "docs/03-features/student-training-sessions.md",
+    "server/training-sessions.ts",
+    "backend-php/src/TrainingSessions.php"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "authority": "code",
-  "audience": ["developer", "student", "reviewer"],
+  "audience": [
+    "developer",
+    "student",
+    "reviewer"
+  ],
   "sensitivity": "internal",
   "supersedes": [],
-  "related_documents": ["ta-pago.docs.03-features.personal-integration"],
+  "related_documents": [
+    "ta-pago.docs.03-features.personal-integration"
+  ],
   "framework_version": "Expo 57",
   "domain": "teacher-student"
 }
@@ -114,7 +127,7 @@ Na comparação visual, foram preservados cabeçalhos, banner com iluminação v
 
 `GET /api/me/workouts/{workoutId}/sessions` usa a mesma autorização por conta/treino da evolução, retornando todas as conclusões em ordem decrescente de data, sem o limite de 30 do resumo da rotina. Cada conclusão inclui comentários ligados explicitamente ao seu completionId. Comentários antigos sem esse vínculo não são associados por aproximação de datas. Sessões sem comentário apresentam “O aluno não deixou um comentário.”
 
-A nova coluna aditiva e anulável WorkoutCompletion.sessionSnapshot guarda nome e IDs do exercício, séries realizadas, carga por série e faixa de repetições prescrita naquele momento. O POST de conclusão não aceita esse snapshot do cliente e não sobrescreve uma conclusão existente. O registro normal ainda não coleta repetições efetivamente realizadas: nesse caso são null e a interface distingue a faixa prescrita. Duração e esforço não são inventados. O horário mostrado é o registro da conclusão, não o início do treino.
+A coluna anulável WorkoutCompletion.sessionSnapshot guarda nomes e IDs dos exercícios, séries realizadas, cargas, repetições opcionais informadas pelo aluno e faixa prescrita. A finalização da TrainingSession gera esse snapshot no servidor e não sobrescreve conclusões existentes. Repetições não informadas permanecem null. Sessões novas possuem início, conclusão e duração; registros antigos não recebem horários inventados. Consulte [sessões e calendário](student-training-sessions.md) para o ciclo explícito, múltiplas execuções no mesmo dia, fotografias privadas e sequência inteligente.
 
 Conclusões antigas continuam com snapshot null; a expansão informa que os detalhes não foram registrados e apresenta somente cargas históricas existentes. Não reconstrói séries a partir da prescrição atual. Aplicar também `prisma/migrations/20261129180000_workout_session_snapshot/migration.sql` no Express ou `backend-php/migrations/20261129_workout_session_snapshot.sql` no MySQL antes de usar esta versão. A migração local foi aplicada com backup; nenhuma instalação remota foi alterada.
 

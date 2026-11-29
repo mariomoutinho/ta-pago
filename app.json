@@ -22,6 +22,7 @@
       "favicon": "./logotapago.png"
     },
     "plugins": [
+      ["expo-image-picker", { "photosPermission": "Selecione fotografias para registrar seus treinos.", "cameraPermission": "Use a câmera para registrar uma fotografia do seu treino.", "microphonePermission": false }],
       "expo-router",
       [
         "expo-splash-screen",

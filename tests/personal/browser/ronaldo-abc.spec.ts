@@ -92,7 +92,7 @@ test('ABC longitudinal integra rotina, gráficos, planilha, feedbacks, mobilidad
   }
   await page.goto(`${routine}&treino=${workout.id}`);
   expect((await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).status()).toBe(200);
-  await expect(page.getByRole('button', { name: `Registrar série de ${workout.exercises[0].exercise.name}: 1 restantes`, exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: `Registrar série de ${workout.exercises[0].exercise.name}: 1 restantes`, exact: true })).toBeDisabled();
   if (localReview) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: 'data/student-rest-ronaldo-initial-dark.png' });
@@ -105,6 +105,7 @@ test('ABC longitudinal integra rotina, gráficos, planilha, feedbacks, mobilidad
   await expect(page.getByText('Grupo combinado · prescrições individuais', { exact: true })).toBeVisible();
   await shot('mobility');
   if (!localReview) {
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
     await page.clock.install();
     // Conclusão real apenas no banco descartável. Não altera o histórico local de Ronaldo.
     for (const [i, item] of workout.exercises.entries()) {
@@ -116,9 +117,9 @@ test('ABC longitudinal integra rotina, gráficos, planilha, feedbacks, mobilidad
         }
       }
       for (let set = 0; set < (i < 4 ? 1 : 3); set++) {
-        const before = await db.workoutExercise.findUniqueOrThrow({ where: { id: item.id } });
+        const before = (await (await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).json()).progress[item.id];
         await page.getByRole('button', { name: new RegExp('^Registrar série de ' + item.exercise.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':') }).click();
-        await expect.poll(async () => JSON.stringify((await db.workoutExercise.findUniqueOrThrow({ where: { id: item.id } })).studentProgress)).not.toBe(JSON.stringify(before.studentProgress));
+        await expect.poll(async () => JSON.stringify((await (await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).json()).progress[item.id])).not.toBe(JSON.stringify(before));
         if (i < 4) await expect(page.getByRole('timer')).toHaveCount(0);
         else if (i !== 10 || set < 2) {
           await expect(page.getByRole('timer')).toHaveAttribute('aria-label', i !== 10 && set === 2 ? `Descanso: 01:${i <= 6 ? '30' : '00'}` : 'Descanso: 01:00');
@@ -126,10 +127,11 @@ test('ABC longitudinal integra rotina, gráficos, planilha, feedbacks, mobilidad
         await page.clock.fastForward(91000);
       }
     }
-    await expect(page.getByText('Treino finalizado com sucesso.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Adicionar feedback (opcional)' }).click();
     await page.getByLabel('Feedback ao professor (opcional)', { exact: true }).fill('Execução integrada de teste.');
-    await page.getByRole('button', { name: 'Enviar feedback', exact: true }).click();
-    await expect(page.getByText('Feedback enviado com sucesso.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click();
+    await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
     expect(await db.workoutCompletion.count({ where: { workoutId: workout.id } })).toBe(23);
   }
   await page.goto(base);

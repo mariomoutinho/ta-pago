@@ -10,6 +10,8 @@ import { RoutineBanner } from './routine-banner';
 import { formatLoad } from '../../../shared/load-evolution';
 import type { WorkoutSession } from '../../../shared/workout-sessions';
 import type { WorkoutData } from '../../../shared/workouts';
+import { PrivatePhoto } from './private-photo';
+import { sessionTime } from './daily-sessions';
 
 export function WorkoutSessions({ workout }: { workout: WorkoutData }) {
   const t = useTheme(), resource = useResource<WorkoutSession[]>(`/me/workouts/${workout.id}/sessions`);
@@ -30,6 +32,7 @@ export function WorkoutSessions({ workout }: { workout: WorkoutData }) {
           <Label size={13} muted>{comments.length ? comments.map(feedback => feedback.comment).join('\n') : 'O aluno não deixou um comentário.'}</Label>
         </Pressable>
         {open && <View style={{ padding: 14, paddingTop: 0, gap: 12 }}>
+          {session.trainingSession && <><Label bold>{session.trainingSession.name}</Label><Label size={12} muted>{session.trainingSession.modality} · {sessionTime(session.trainingSession.startedAt)} – {sessionTime(session.trainingSession.endedAt)}{session.trainingSession.durationSeconds !== null ? ` · ${Math.floor(session.trainingSession.durationSeconds/60)} min` : ''}</Label>{session.trainingSession.photos.map((photo,i) => <PrivatePhoto key={photo.id} uri={photo.thumbnail} label={`Fotografia privada ${i+1}`} style={{ width: 128,height: 128,borderRadius: 12 }} />)}</>}
           <Label size={12} muted>Registro da conclusão: {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(session.createdAt))}</Label>
           {exercises.map(exercise => <View key={exercise.prescriptionId} style={{ gap: 4 }}><Label bold>{exercise.name}</Label><Label size={12} muted>{exercise.sets.length} {exercise.sets.length === 1 ? 'série concluída' : 'séries concluídas'}</Label>{exercise.sets.map((set, i) => <Label key={i} size={12}>Série {i + 1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions || '—'})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}
           {!exercises.length && <><Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>{session.loads.map(load => <Label key={load.prescriptionId + load.mode} size={12}>{load.name}: {formatLoad(load.load)} (maior carga registrada)</Label>)}</>}

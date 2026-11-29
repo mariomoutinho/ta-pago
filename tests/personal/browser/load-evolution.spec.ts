@@ -115,7 +115,7 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
     await page.getByRole('button', { name: 'Feedbacks (0)', exact: true }).click();
     await expect(page.getByText('Nenhum feedback registrado para este treino.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fechar', exact: true }).click();
-    await page.clock.install();
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click(); await page.clock.install();
     for (const name of names) {
       await page.getByRole('button', { name: 'Expandir ' + name, exact: true }).click();
       const load = page.getByLabel('Carga 1 (kg)', { exact: true }).filter({ visible: true }).last();
@@ -124,17 +124,17 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
       await page.getByRole('button', { name: `Registrar série de ${name}: 1 restantes`, exact: true }).click();
       await page.clock.fastForward(600);
     }
-    await expect(page.getByText('Treino finalizado com sucesso.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Adicionar feedback (opcional)' }).click();
     await page.getByLabel('Feedback ao professor (opcional)', { exact: true }).fill('Treino com novas cargas.');
-    await page.getByRole('button', { name: 'Enviar feedback', exact: true }).click();
-    await expect(page.getByText('Feedback enviado com sucesso.', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Voltar ao treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click();
+    await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
+
     await page.getByRole('button', { name: 'Voltar à rotina', exact: true }).click();
     await expect(page.getByText(`Executado 7 vezes, última execução em ${formatDate(brazilToday())}`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Evolução de ' + workout.name, exact: true }).click();
     await expect(page.getByText('12,5 kg', { exact: true }).first()).toBeVisible();
     expect(await db.workoutCompletion.count({ where: { workoutId: workout.id, completedOn: brazilToday() } })).toBe(1);
-    const completed = await db.workoutCompletion.findUniqueOrThrow({ where: { workoutId_completedOn: { workoutId: workout.id, completedOn: brazilToday() } } });
+    const completed = await db.workoutCompletion.findFirstOrThrow({ where: { workoutId: workout.id, completedOn: brazilToday() } });
     expect((completed.loads as any[])).toHaveLength(5);
     expect((completed.loads as any[]).every(item => item.load === 12.5)).toBe(true);
     await page.getByRole('tab', { name: 'Início', exact: true }).click();

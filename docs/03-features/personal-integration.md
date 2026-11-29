@@ -100,12 +100,15 @@
     "src/components/personal/formatted-field.tsx",
     "src/features/personal/input-format.ts",
     "src/components/personal/forms.tsx",
-    "tests/personal/input-format.test.ts"
+    "tests/personal/input-format.test.ts",
+    "docs/03-features/student-training-sessions.md",
+    "server/training-sessions.ts",
+    "backend-php/src/TrainingSessions.php"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.23.0",
+  "version": "4.24.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -289,12 +292,12 @@ O carregamento usa skeletons estáticos com a estrutura da lista, a ausência de
 
 A rota mantém seleção nos parâmetros rotina e treino, pelo contrato WorkoutRoute já existente. Isso permite recarga e retorno pelo navegador, sem duplicar PlanDetails ou WorkoutWindow e sem introduzir outra execução de exercícios. IDs dos parâmetros são resolvidos somente nos planos devolvidos pela API autorizada; um ID de outra conta não carrega sua prescrição. Esta mudança não altera banco, endpoints, contratos de dados ou autorização.
 
-## Execução por séries no Focus
+## Execução por sessões no Focus
 
-Observado no código local: a execução substitui o checkbox por SetCounter, um botão de 48 px com séries restantes. Cada toque confirma uma única série na API existente de progresso, com revisão da prescrição e versão de execução. O progresso geral considera séries, inclusive durante o descanso. Entre séries, o contador principal mantém o número anterior até o prazo terminar. A última série do exercício mostra check e vermelho imediatamente; se houver outro exercício pendente, inicia o intervalo prescrito na linha concluída e mostra a contagem no próximo exercício, mantendo a primeira série bloqueada até o fim. A última série do treino inteiro não abre descanso extra. A ação Desfazer última série fica nos detalhes e cancela o descanso correspondente após confirmação do servidor.
+A prescrição reutilizável possui ocorrências independentes em TrainingSession. O aluno inicia explicitamente, registra séries confirmadas após o intervalo, pode pausar a sessão ou encerrar antecipadamente, e finaliza quando todas as séries estiverem realizadas. A conclusão persiste cargas, repetições opcionais, snapshot, feedback, duração e sequência de forma transacional. A mesma prescrição pode ser repetida no mesmo dia sem apagar históricos.
 
-O descanso usa o intervalo de cada linha prescrita e timestamps absolutos. O painel fica dentro do exercício, com MM:SS e barra; ao terminar, recolhe os detalhes, libera o contador e anuncia a próxima série. O progresso diário continua no backend, separado da prescrição. Somente o prazo de descanso fica no armazenamento local, por conta: localStorage na web e SecureStore no Expo nativo. A recuperação verifica data em America/Sao_Paulo, revisão e versão. Um descanso ativo bloqueia novos registros, inclusive ao abrir outro treino na mesma sessão do aplicativo. Não há fila offline: falhas não avançam as séries e apresentam recuperação explícita.
+A página inicial recomenda o próximo ID ordenado por rotina, com avanço exclusivo pela conclusão da etapa recomendada. O calendário mensal conta sessões, admite atividades complementares e expande os detalhes diários. Fotografias privadas possuem miniaturas próprias e envio idempotente separado da finalização. Orientações da rotina reutilizam o componente expansível e permanecem distintas das orientações do treino/exercício.
 
-A conclusão automática reutiliza WorkoutCompletion e sua unicidade por treino/dia, atualizando calendário e acompanhamento. O diálogo TÁ PAGO! apresenta exercícios e séries realizados, uma animação de 180 ms condicionada à preferência de movimento reduzido e feedback opcional. O envio tem lock, requestId estável, erro com texto preservado e nova tentativa. Foto e compartilhamento com grupo continuam opcionais e explícitos. A coluna aditiva WorkoutFeedback.completionId relaciona o feedback pós-treino à conclusão; feedbacks antigos permanecem sem vínculo. Express e PHP validam que a conclusão pertence ao treino autorizado. As novidades mantêm estado de leitura e agora abrem a rotina/treino correspondentes; o profissional consulta o conteúdo e a data da sessão no fluxo existente de feedbacks.
+Consulte [sessões e calendário](student-training-sessions.md), [controles de descanso](student-rest-controls.md) e [evolução de cargas](student-load-evolution.md) para estados, APIs, migrações e validações. A implementação local preserva os dados longitudinais e usa fixtures fotográficas identificadas. Backend PHP/MySQL tem migração equivalente; implantação remota e câmera em aparelho físico exigem validação nesses ambientes.
 
-Limites observados: a sessão atual é diária por treino, conforme o modelo existente; outra data reinicia os contadores. Não há promessa de repetir o mesmo treino em várias sessões independentes no mesmo dia. Timestamps recuperam a contagem após suspensão, mas navegadores e sistemas móveis podem suspender áudio/JavaScript. O áudio web exige uma interação e não pode ser garantido após recarga ou com tela bloqueada; vibração depende do dispositivo. O adaptador nativo usa expo-audio 57 e um WAV sintetizado no repositório, respeitando modo silencioso e sem solicitar microfone ou habilitar reprodução em segundo plano. Isso exige build nativo atualizado e validação em aparelho físico. Não foi introduzida notificação agendada nem execução garantida em segundo plano. A duração total da sessão não é exibida porque o backend não registra seu início.
+O áudio web continua dependendo de interação do usuário; sistemas podem suspender JavaScript/áudio em segundo plano. O adaptador nativo existente respeita modo silencioso e não habilita gravação ou reprodução em segundo plano. Nenhuma notificação agendada ou execução contínua é presumida.

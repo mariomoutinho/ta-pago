@@ -43,7 +43,7 @@ function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkou
     const loadTab = route ? route.loadTab : localLoadTab;
     if (studentView && (route ? route.feedbacks : localFeedbacks)) return <WorkoutSessions key={w.id ?? i} workout={w} />;
     if (studentView && loadTab) return <LoadEvolution key={w.id ?? i} workout={w} tab={loadTab} changeTab={tab => route?.changeLoadTab ? route.changeLoadTab(tab) : setLocalLoadTab(tab)} />;
-    return <WorkoutWindow workout={w} close={() => setOpen(null)}
+    return <WorkoutWindow key={w.id ?? i} workout={w} close={() => setOpen(null)}
           student={studentView ? { revision: plan.revision!, editable: plan.status === 'ativo' && plan.student?.linkStatus === 'active', reload } : undefined}
           addToGroup={editWorkout ? groupId => { editWorkout(i, true, groupId); } : undefined}
           saveExercises={studentView ? undefined : async (items, operation) => {

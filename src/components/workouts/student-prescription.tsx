@@ -7,10 +7,11 @@ import { PrescriptionView } from './exercise-view';
 import { initialSeries, seriesFields, seriesValue } from '../../../shared/series';
 import { brazilToday } from '../../../shared/notifications';
 
-export function StudentPrescription({ item, revision, editable, completedSets, progressBusy, savingChange }: {
+export function StudentPrescription({ item, revision, editable, completedSets, progressBusy, savingChange, repetitions }: {
   item: Prescription; revision: number; editable: boolean; reload: () => Promise<void>;
   completedSets: number[]; progressBusy: boolean;
   savingChange?: (saving: boolean) => void;
+  repetitions?: (id: string, row: number, value: string) => void;
 }) {
   const rows=initialSeries(item),initial=rows.map((row,i)=>String(item.studentLoads?.loads[i]??row.load??''));
   const [values,setValues]=useState(initial),[error,setError]=useState(''),[status,setStatus]=useState('');
@@ -42,6 +43,7 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
           {seriesFields(row.type??'repetitions-load').filter(f=>!['combined','load','restSeconds'].includes(f.key)).map(f=><View key={f.key}><Label size={12} bold>{f.label}</Label><Label>{seriesValue(row,f.key)||'—'}</Label></View>)}
           {row.restSeconds!=null&&<Label size={12} muted>Descanso prescrito: {row.restSeconds} s</Label>}
         </View>
+        {!!row.repetitions && <Field label={`Repetições realizadas ${i+1} (opcional)`} keyboardType="number-pad" editable={editable && !progressBusy} maxLength={5} onChangeText={value => repetitions?.(item.id!,i,value)} placeholder="Informe antes de registrar a série" />}
       </View>;
     })}
     <Notice error>{error}</Notice><Notice>{status}</Notice>

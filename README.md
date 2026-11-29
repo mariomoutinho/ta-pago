@@ -4,7 +4,7 @@
   "title": "Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-27",
+  "updated_at": "2026-11-29",
   "language": "pt-BR",
   "tags": [
     "project"
@@ -28,12 +28,13 @@
     "backend-php/bootstrap.php",
     "backend-php/src/Auth.php",
     "src/app/entrar.tsx",
-    "scripts/php/build.mjs"
+    "scripts/php/build.mjs",
+    "docs/03-features/student-training-sessions.md"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.11.0",
+  "version": "4.12.0",
   "authority": "product",
   "audience": [
     "developer",
@@ -91,7 +92,7 @@ O Tá Pago será uma rede social fitness para amigos compartilharem treinos, par
 
 O cadastro público cria somente contas de aluno. O administrador pode cadastrar professores com autorização profissional, redefinir senhas com encerramento das sessões anteriores e excluir alunos após confirmação. A autorização administrativa continua restrita à configuração privada do servidor. Consulte a [política de contas do módulo Personal](docs/03-features/personal-integration.md).
 
-**Módulo Personal integrado.** O aplicativo usa a identidade Tá Pago (logo TP, preto, branco e vermelho), contas de personal e aluno, cadastro, programas, avaliações de 33 perguntas, 13 critérios técnicos e histórico. O backend PHP/MySQL atende à hospedagem Single; Express/Prisma/SQLite permanece como implementação anterior e para desenvolvimento local. Ambos implementam autorização por proprietário. Grupos privados e desafios por quantidade de treinos estão implementados com participação voluntária; feed público, rankings globais e outras modalidades permanecem planejados.
+**Módulo Personal integrado.** O aplicativo usa a identidade Tá Pago (logo TP, preto, branco e vermelho), contas de personal e aluno, cadastro, programas, avaliações de 33 perguntas, 13 critérios técnicos e histórico. O backend PHP/MySQL atende à hospedagem Single; Express/Prisma/SQLite permanece como implementação anterior e para desenvolvimento local. Ambos implementam autorização por proprietário. Grupos privados e desafios por quantidade de treinos estão implementados com participação voluntária; feed público e rankings globais permanecem planejados. O aluno já possui sessões individuais, sequência de treinos, registro mínimo de atividades complementares e calendário com fotografias privadas; consulte [sessões e calendário](docs/03-features/student-training-sessions.md).
 
 O [APK Android 1.1.2](docs/06-operations/android-apk.md) acompanha o site e integra notificações nativas via Firebase: novos cadastros, treinos concluídos e feedbacks. Inclui toque próprio no canal de novidades, sujeito ao volume e modo de som do Android. A ativação solicita a permissão do Android e registra o aparelho na conta do personal; tocar no aviso resolve o destino pelo feed autenticado. A configuração de envio fica no servidor privado, separada do APK e do Web Push do navegador.
 

@@ -7,10 +7,10 @@ import { pickWorkoutPhoto } from '@/features/personal/workout-photo';
 import type { FitnessGroupSummary } from '../../../shared/groups';
 import type { WorkoutData } from '../../../shared/workouts';
 import { brazilToday } from '../../../shared/notifications';
-export function CompletionDialog({workout,close,reload,recording,error,retry,totalSets}:{workout:WorkoutData;close:()=>void;reload:()=>Promise<void>;recording:boolean;error:string;retry:()=>void;totalSets:number}){
+export function CompletionDialog({workout,close,reload,recording,error,retry,totalSets,completionId}:{workout:WorkoutData;close:()=>void;reload:()=>Promise<void>;recording:boolean;error:string;retry:()=>void;totalSets:number;completionId?:string}){
   const [compose,setCompose]=useState(false),[comment,setComment]=useState(''),[photo,setPhoto]=useState(''),[groupId,setGroupId]=useState(''),[busy,setBusy]=useState(false),[failure,setFailure]=useState('');
   const sending=useRef(false),[sent,setSent]=useState(false);
-  const opacity=useRef(new Animated.Value(1)).current;
+  const [opacity]=useState(()=>new Animated.Value(1));
   useEffect(()=>{let alive=true;void AccessibilityInfo.isReduceMotionEnabled().then(reduced=>{if(alive&&!reduced){opacity.setValue(0.5);Animated.timing(opacity,{toValue:1,duration:180,useNativeDriver:true}).start();}});return()=>{alive=false;opacity.stopAnimation();};},[opacity]);
   const [requestId]=useState(()=>`${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const groups=useResource<FitnessGroupSummary[]>(compose?'/fitness-groups':null);
@@ -35,7 +35,7 @@ export function CompletionDialog({workout,close,reload,recording,error,retry,tot
         <Notice error>{groups.error}</Notice>
         <Label size={12} muted>{groupId?'A foto e o comentário ficarão visíveis ao personal e aos participantes deste grupo.':'O registro ficará privado entre você e seu personal.'}</Label>
         </>}
-        <Button disabled={busy||recording||!!error||(!photo&&!comment.trim())} onPress={async()=>{if(sending.current)return;sending.current=true;setBusy(true);setFailure('');try{await api(`/me/workouts/${workout.id}/feedbacks`,'POST',{requestId,comment,photo,groupId:groupId||null,completionId:workout.completions?.find(c=>c.completedOn===brazilToday())?.id});setSent(true);await reload();}catch(e){setFailure(message(e));}finally{sending.current=false;setBusy(false);}}}>{busy?'Enviando…':failure?'Tentar novamente':'Enviar feedback'}</Button>
+        <Button disabled={busy||recording||!!error||(!photo&&!comment.trim())} onPress={async()=>{if(sending.current)return;sending.current=true;setBusy(true);setFailure('');try{await api(`/me/workouts/${workout.id}/feedbacks`,'POST',{requestId,comment,photo,groupId:groupId||null,completionId:completionId??workout.completions?.find(c=>c.completedOn===brazilToday())?.id});setSent(true);await reload();}catch(e){setFailure(message(e));}finally{sending.current=false;setBusy(false);}}}>{busy?'Enviando…':failure?'Tentar novamente':'Enviar feedback'}</Button>
         <Button disabled={busy||recording} variant="secondary" onPress={close}>Agora não</Button>
       </>}
     </View>

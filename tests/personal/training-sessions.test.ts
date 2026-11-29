@@ -59,6 +59,8 @@ it('sessão explícita, idempotência, pausa independente, meia-noite, snapshots
   let read = (await pupil.get(`/api/me/workouts/${a.id}/execution`)).body; expect(read.session.status).toBe('PAUSED'); expect(read.active.pending.pausedMs).toBe(43000);
   now += 3600000; await post(`/me/training-sessions/${s.id}/resume`);
   read = (await pupil.get(`/api/me/workouts/${a.id}/execution`)).body; p = read.progress[a.exercises[0].id]; expect(p.pending.deadline).toBe(now+43000);
+  expect(p.version).toBe(3);
+  expect((await post(`/me/workout-exercises/${a.exercises[0].id}/execution`,{sessionId:s.id,revision:1,version:1,operationId:'obsolete-finish-before-pause',action:'finish',pendingId:p.pending.id})).status).toBe(409);
   p = await series(a,s,'finish',p,'finish-confirmed'); expect(p.completedSets).toEqual([1]); expect(p.loadSamples).toEqual([[12.5]]);
   p = await series(a,s,'start',p,'final-set-command',{ repetitions: 12 }); expect(p.completedSets).toEqual([2]);
   expect((await pupil.get(`/api/me/workouts/${a.id}/execution`)).body.session.status).toBe('AWAITING_FINALIZATION');
