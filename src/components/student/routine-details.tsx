@@ -5,8 +5,8 @@ import Dumbbell from "lucide-react-native/icons/dumbbell";
 import Play from "lucide-react-native/icons/play";
 import Target from "lucide-react-native/icons/target";
 import { Fonts } from "@/constants/theme";
-import { FocusColors } from "@/constants/focus";
 import { ThemeOverrideContext, useTheme } from "@/hooks/use-theme";
+import { useAppColorScheme } from "@/hooks/theme-preference";
 import { formatDate } from "@/features/personal/api";
 import { Label, Notice } from "@/components/personal/ui";
 import { WorkoutFeedbacks } from "@/components/workouts/feedbacks";
@@ -17,7 +17,8 @@ export function StudentRoutineDetails({ plan, openWorkout, reload }: {
   plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;
 }) {
   const t = useTheme();
-  const banner = FocusColors.dark;
+  const dark = useAppColorScheme() === "dark";
+  const banner = t;
   const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;
   const background: ViewStyle & { backgroundImage?: string } = Platform.OS === "web"
     ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };
@@ -29,8 +30,8 @@ export function StudentRoutineDetails({ plan, openWorkout, reload }: {
     <View testID="student-routine-banner" style={[{ position: "relative", overflow: "hidden", borderRadius: 18,
       borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,
       boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: "center" }, background]}>
-      <Image source={require("../../../assets/images/routine-dumbbells.png")} accessible={false}
-        resizeMode="cover" style={{ position: "absolute", right: 0, top: 0, height: "100%", width: "65%", opacity: 0.7 }} />
+      <Image source={dark ? require("../../../assets/images/routine-dumbbells.png") : require("../../../assets/images/routine-dumbbells-light.png")} accessible={false}
+        resizeMode="cover" style={{ position: "absolute", right: 0, top: 0, height: "100%", width: "65%", opacity: dark ? 0.7 : 1 }} />
       <View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
         <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: "center", justifyContent: "center" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>

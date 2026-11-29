@@ -56,6 +56,10 @@ test('detalhes da rotina do aluno preservam ações e se adaptam aos dois temas'
     await page.getByRole('button', { name: 'Ativar tema claro', exact: true }).click();
     await page.mouse.move(0, 0);
     await expect(page.getByRole('button', { name: 'Notificações', exact: true })).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(banner).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(banner.locator('img')).toHaveAttribute('src', /routine-dumbbells-light/);
+    await expect(banner.locator('img')).toHaveJSProperty('complete', true);
+    expect(await banner.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await page.screenshot({ path: 'data/routine-details-390-light.png', fullPage: true });
     await page.getByRole('button', { name: 'Ativar tema escuro', exact: true }).click();
     await page.getByRole('button', { name: 'Ver exercícios', exact: true }).click();

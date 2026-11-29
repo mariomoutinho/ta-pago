@@ -98,7 +98,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.20.2",
+  "version": "4.20.3",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -256,7 +256,7 @@ A implementação não oferece edição de perfis nem exibição ou recuperaçã
 
 A tela de detalhes da rotina inclui um halo vermelho difuso e uma curva luminosa atrás do título e do banner. A decoração usa SVG e tokens existentes, adapta a intensidade aos dois temas, não recebe eventos e fica restrita aos detalhes, sem aparecer na lista ou na execução dos exercícios.
 
-O banner de identificação da rotina mantém a paleta escura Focus nos dois temas, com título claro, imagem de halteres e transição escura. No tema claro, o restante da página continua claro; a fotografia não recebe uma camada branca que reduza seu contraste.
+O banner de identificação da rotina acompanha os dois temas com imagens próprias. No tema claro, usa fundo branco, textos escuros e fotografia de halteres prateados sobre fundo branco, sem reutilizar a fotografia escura com uma camada branca. No tema escuro, mantém a fotografia original com iluminação vermelha e textos claros. O halo e a curva luminosa continuam presentes nos dois temas.
 
 Os detalhes em `/treinos?rotina=...` usam o título Minha rotina e uma seta de retorno à listagem. O banner apresenta nome, período, objetivo e nível com uma imagem decorativa de halteres. Status, visibilidade e personal responsável ficam fora da apresentação desta página do aluno; dados, contratos e apresentação profissional permanecem preservados. Orientações existentes continuam disponíveis abaixo do banner.
 

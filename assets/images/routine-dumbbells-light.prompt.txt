@@ -1,0 +1,3 @@
+Imagem gerada com image_gen integrado para o banner no tema claro.
+Prompt utilizado:
+Photorealistic fitness product photography for a LIGHT THEME mobile app banner. Wide 3:2 image. Two polished satin silver and pale gray dumbbells cropped on the RIGHT side, subtle tiny crimson accent reflections on metal edges. Bright soft white seamless studio background and white surface, high key lighting, delicate realistic contact shadows, premium minimalist sports catalogue. LEFT two thirds empty pure white negative space seamlessly blending into white UI. Airy, clean, crisp metal detail. No black backdrop, no dark blocks, no dramatic red glow, no text, no logos, no UI. Objects stay entirely in right half; white dominates composition.
