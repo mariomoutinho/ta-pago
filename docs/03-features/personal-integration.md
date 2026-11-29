@@ -105,7 +105,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.22.0",
+  "version": "4.23.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -269,7 +269,7 @@ O banner acompanha a alternância de tema: composição escura com iluminação 
 
 Os detalhes em `/treinos?rotina=...` usam o título Minha rotina e uma seta de retorno à listagem. O banner apresenta nome, período, objetivo e nível com uma imagem decorativa de halteres. Status, visibilidade e personal responsável ficam fora da apresentação desta página do aluno; dados, contratos e apresentação profissional permanecem preservados. Orientações existentes continuam disponíveis abaixo do banner.
 
-Cada treino mostra nome, classificação opcional, quantidade real de exercícios, histórico de conclusões e ações com ícones. Ver exercícios é a ação principal; Evolução abre as abas Gráficos/Planilha e Feedbacks abre o histórico de sessões. Consulta e envio de feedback também reutilizam `WorkoutFeedbacks` na execução, preservando permissões e persistência. A seção aceita zero, um ou vários treinos. Contadores, cronômetro, cabeçalho e navegação inferior mantêm seus componentes. Prescrições com séries podem usar o descanso do item para transição entre exercícios, separado do intervalo da linha entre séries. Mobilidade sem carga não solicita kg.
+Cada treino mostra nome, classificação opcional, quantidade real de exercícios, histórico de conclusões e ações com ícones. Ver exercícios é a ação principal; Evolução abre as abas Gráficos/Planilha e Feedbacks abre o histórico de sessões. Consulta e envio de feedback também reutilizam `WorkoutFeedbacks` na execução. A seção aceita zero, um ou vários treinos. A execução do aluno apresenta um único cabeçalho, orientações expansíveis e cronômetro com Pausar/Retomar, Pular e Desfazer no card. Contador e progresso só confirmam a série após o descanso ou imediatamente em intervalo zero. Prescrições usam o descanso do item para transição entre exercícios, separado do intervalo da linha entre séries. Mobilidade sem carga não solicita kg. Veja [estados, persistência, reversão, API e capturas](student-rest-controls.md).
 
 Validação em 29/11/2026: o cenário de navegador do redesign verificou as larguras 320, 390, 430, 768 e 1440, ambos os temas, nomes extensos, múltiplos treinos, imagem carregada, retorno, exercícios, consulta/envio de feedback, conclusão diária sem duplicação e atualização do calendário. O estado vazio foi simulado apenas no teste, pois a API impede publicar uma rotina vazia; erro e nova tentativa também foram verificados. Build web, tipos e lint dos cinco arquivos de interface alterados passaram. A suíte Personal teve 160 testes aprovados e duas falhas fora desta alteração (execução de Prisma na importação no Windows e contagem na busca de exercícios). O lint global apresentou 30 erros e 23 avisos fora dos arquivos alterados; as suítes documentais/de inventário mantiveram cinco falhas de links simbólicos/proveniência. Nenhum aparelho físico foi validado.
 

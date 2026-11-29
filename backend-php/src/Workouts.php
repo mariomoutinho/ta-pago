@@ -167,6 +167,8 @@ trait Workouts {
         $s=$this->student($p['studentId'],true);ensure($s['linkStatus']==='active','Vínculo encerrado',403);
         ensure($p['revision']===$d['revision'],'Treino atualizado. Abra novamente.',409);
         $old=$this->validProgress($item)?$item['studentProgress']:null;ensure(($old['version']??0)===$d['version'],'Progresso atualizado em outra sessão. Reabra o treino.',409);
+        ensure(empty($old['pending']),'Encerre ou cancele o descanso pendente primeiro.',409);
+        ensure(!$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=?',[$w['id'],(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d')]),'Sessão já finalizada. O histórico foi preservado.',409);
         $sets=$item['series']?array_column($item['series'],'sets'):[$item['sets']??1];ensure(count($sets)===count($d['completedSets']),'Quantidade de séries inválida');
         foreach($sets as $i=>$total)ensure($d['completedSets'][$i]<=$total,'Séries acima da prescrição');
         $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
@@ -182,11 +184,66 @@ trait Workouts {
         $s=$this->student($p['studentId'],true);ensure($s['linkStatus']==='active','Vínculo encerrado',403);
         $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
         $completion=$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=?',[$id,$date]);
+        foreach($this->db->rows('WorkoutExercise','workoutId=? AND deletedAt IS NULL',[$id]) as $item)ensure(!$this->validProgress($item)||empty($item['studentProgress']['pending']),'Há uma série pendente de confirmação.',409);
         if(!$completion){$completion=$this->db->create('WorkoutCompletion',['workoutId'=>$id,'completedOn'=>$date,'loads'=>$this->completionLoads($id),'sessionSnapshot'=>$this->completionSnapshot($id)]);$this->deferredNotifications[]=$s['personalId'];}
         $this->status=201;return $completion;
     }
     private function loadMode(?string $type): ?string {
         return $type===null||$type==='repetitions-load'?'repetitions-load':($type==='repetitions-load-time'?$type:null);
+    }
+    private function executionItems(): array {
+        $ids=$this->db->query("SELECT e.id FROM WorkoutExercise e JOIN Workout w ON w.id=e.workoutId JOIN WorkoutPlan p ON p.id=w.planId JOIN Student s ON s.id=p.studentId WHERE s.accountId=? AND s.linkStatus='active' AND p.status='ativo' AND p.publishedAt IS NOT NULL AND e.deletedAt IS NULL AND w.deletedAt IS NULL",[$this->user['id']])->fetchAll(\PDO::FETCH_COLUMN);
+        return array_map(fn($id)=>$this->db->required('WorkoutExercise','id=?',[$id]),$ids);
+    }
+    private function executionState(string $id): array {
+        $this->pupil();$w=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$id]);
+        $p=$this->db->required('WorkoutPlan',"id=? AND publishedAt IS NOT NULL AND status IN ('ativo','arquivado')",[$w['planId']]);$this->student($p['studentId'],true);
+        $progress=[];$active=null;
+        foreach($this->executionItems() as $item){
+            $value=$this->validProgress($item)?$item['studentProgress']:null;
+            if($item['workoutId']===$id)$progress[$item['id']]=$value;
+            if(!$active&&!empty($value['pending'])){$other=$this->db->required('Workout','id=?',[$item['workoutId']]);$active=['workoutId'=>$item['workoutId'],'planId'=>$other['planId'],'itemId'=>$item['id'],'pending'=>$value['pending']];}
+        }
+        $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+        return ['progress'=>(object)$progress,'active'=>$active,'serverNow'=>floor(microtime(true)*1000),'completed'=>(bool)$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=?',[$id,$date])];
+    }
+    private function executionCommand(string $id,array $body): array {
+        $this->pupil();$d=$this->validation->parse('executionCommandSchema',$body);
+        $this->db->query('SELECT id FROM User WHERE id=? FOR UPDATE',[$this->user['id']]);
+        $item=$this->db->required('WorkoutExercise','id=? AND deletedAt IS NULL',[$id],true);
+        $w=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$item['workoutId']],true);
+        $p=$this->db->required('WorkoutPlan',"id=? AND publishedAt IS NOT NULL AND status='ativo'",[$w['planId']],true);
+        $s=$this->student($p['studentId'],true);ensure($s['linkStatus']==='active','Vínculo encerrado',403);ensure($p['revision']===$d['revision'],'Treino atualizado. Abra novamente.',409);
+        $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');$now=floor(microtime(true)*1000);
+        ensure(!$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=?',[$w['id'],$date]),'Sessão já finalizada. O histórico foi preservado.',409);
+        $rows=$item['series']?:[['sets'=>$item['sets']??1,'restSeconds'=>$item['restSeconds']]];
+        $old=$this->validProgress($item)?$item['studentProgress']:['prescription'=>$this->progressPrescription($item),'date'=>$date,'completedSets'=>array_fill(0,count($rows),0),'version'=>0,'loadSamples'=>[]];
+        if(($old['lastOperation']??null)===$d['operationId'])return ['progress'=>$old,'serverNow'=>$now];
+        ensure($old['version']===$d['version'],'Progresso atualizado em outra sessão. Atualize o treino.',409);
+        $next=$old;$next['version']++;$next['lastOperation']=$d['operationId'];$next['pending']=$next['pending']??null;
+        $confirm=function(array $pending)use(&$next){$row=$pending['row'];$next['loadSamples'][$row][]=$pending['load'];$next['completedSets']=$pending['next'];$next['pending']=null;};
+        $action=$d['action'];
+        if($action==='start'){
+            ensure(!$next['pending'],'Há uma série pendente. Encerre o descanso atual.',409);$hasOther=false;
+            foreach($this->executionItems() as $other){if($other['id']===$id)continue;$valid=$this->validProgress($other);ensure(!$valid||empty($other['studentProgress']['pending']),'Há um descanso em outro exercício. Encerre ou cancele essa marcação primeiro.',409);
+                if($other['workoutId']===$w['id']){$totals=$other['series']?array_column($other['series'],'sets'):[$other['sets']??1];foreach($totals as $i=>$total)if(($valid?($other['studentProgress']['completedSets'][$i]??0):0)<$total)$hasOther=true;}}
+            $row=null;foreach($rows as $i=>$r)if(($next['completedSets'][$i]??0)<$r['sets']){$row=$i;break;}ensure($row!==null,'Exercício já concluído.',409);
+            $counts=$next['completedSets'];$counts[$row]++;$remaining=array_sum(array_column($rows,'sets'))-array_sum($counts);
+            $seconds=$remaining?($rows[$row]['restSeconds']??0):($hasOther?($item['series']?($item['restSeconds']??$rows[$row]['restSeconds']??0):($rows[$row]['restSeconds']??0)):0);
+            $saved=$item['studentLoads']??null;$load=($saved['date']??null)===$date&&($saved['prescription']??null)===$this->loadPrescription($item)?($saved['loads'][$row]??null):null;
+            $pending=['id'=>$d['operationId'],'row'=>$row,'next'=>$counts,'load'=>$load,'durationMs'=>$seconds*1000,'deadline'=>$now+$seconds*1000,'pausedMs'=>null,'kind'=>$remaining?'series':'exercise'];
+            if(!$seconds)$confirm($pending);else $next['pending']=$pending;
+        }elseif($action==='undo'){
+            ensure(!$next['pending'],'Cancele primeiro a marcação pendente.',409);$row=null;foreach($next['completedSets'] as $i=>$count)if($count>0)$row=$i;ensure($row!==null,'Nenhuma série confirmada para desfazer.',409);
+            $next['completedSets'][$row]--;if(isset($next['loadSamples'][$row]))array_pop($next['loadSamples'][$row]);
+        }else{
+            $pending=$next['pending'];ensure($pending&&$pending['id']===($d['pendingId']??null),'Descanso atualizado ou encerrado. Atualize o treino.',409);
+            if($action==='cancel')$next['pending']=null;
+            if($action==='finish')$confirm($pending);
+            if($action==='pause'){ensure($pending['pausedMs']===null,'Descanso já pausado.',409);$left=max(0,$pending['deadline']-$now);if(!$left)$confirm($pending);else $next['pending']['pausedMs']=$left;}
+            if($action==='resume'){ensure($pending['pausedMs']!==null,'Descanso já está em andamento.',409);$next['pending']['deadline']=$now+$pending['pausedMs'];$next['pending']['pausedMs']=null;}
+        }
+        $this->db->update('WorkoutExercise',$id,['studentProgress'=>$next]);return ['progress'=>$next,'serverNow'=>$now];
     }
     private function completionSnapshot(string $workoutId): array {
         $exercises=[];

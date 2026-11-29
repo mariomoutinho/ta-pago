@@ -52,6 +52,8 @@ final class App {
             $this->pupil(); return array_map(function($s) { return array_merge(array_intersect_key($s,array_flip(['id','name','mainGoal','linkStatus','startDate'])),['personal'=>$this->teacher($s['personalId'])]); },$this->db->rows('Student','accountId=?',[$this->user['id']]));
         }
         if ($path==='/me/workout-plans' && $method==='GET') return $this->myPlans();
+        if (preg_match('~^/me/workouts/([^/]+)/execution$~D',$path,$m) && $method==='GET') return $this->executionState($m[1]);
+        if (preg_match('~^/me/workout-exercises/([^/]+)/execution$~D',$path,$m) && $method==='POST') return $this->executionCommand($m[1],$body);
         if ($path==='/me/workout-calendar' && $method==='GET') return $this->studentCalendar();
         if (preg_match('~^/me/workouts/([^/]+)/load-history$~D',$path,$m) && $method==='GET') return $this->loadHistory($m[1]);
         if (preg_match('~^/me/workouts/([^/]+)/sessions$~D',$path,$m) && $method==='GET') return $this->workoutSessions($m[1]);

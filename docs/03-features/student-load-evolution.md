@@ -31,6 +31,7 @@
     "src/components/student/workout-sessions.tsx",
     "shared/workout-sessions.ts",
     "shared/workout-execution.ts",
+    "shared/student-execution.ts",
     "server/scenarios/ronaldo-abc.ts",
     "tests/personal/ronaldo-scenario.test.ts",
     "tests/personal/browser/ronaldo-abc.spec.ts",
@@ -40,7 +41,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -81,7 +82,7 @@ As abas substituem apenas o parâmetro cargas, preservando treino, exercício e 
 
 A coluna aditiva WorkoutCompletion.loads guarda um snapshot JSON imutável. Cada entrada contém prescriptionId, exerciseId, nome, modalidade e carga em kg. A migração não remove dados nem cria cargas para sessões antigas: registros anteriores recebem uma lista vazia. O modelo anterior de studentLoads permanece, mas seu último valor não é suficiente para reconstruir sessões antigas.
 
-O aluno informa ou confirma a carga ao sair do campo. O servidor salva a data local e a assinatura da prescrição com os valores. Ao registrar uma série, o servidor captura a carga confirmada naquele dia para a linha correspondente; uma carga meramente prescrita não vira uma carga executada. Enquanto a gravação da carga está pendente, o registro de série aguarda. Modalidades sem carga, como mobilidade em repetições/tempo, não apresentam campo de carga e não aparecem no seletor de gráficos; permanecem na planilha com ausência de registros.
+O aluno informa ou confirma a carga ao sair do campo. O servidor salva a data local e a assinatura da prescrição com os valores. Ao marcar uma série, captura a carga confirmada naquele dia para a linha correspondente. Se houver descanso, a série e sua amostra ficam pendentes até terminar ou pular o intervalo; cancelar não acrescenta amostras. Uma carga meramente prescrita não vira uma carga executada. Enquanto a gravação da carga está pendente, o registro de série aguarda. Modalidades sem carga não apresentam campo de kg e não aparecem no seletor de gráficos; permanecem na planilha com ausência de registros. Consulte [execução, pausa, retomada e reversão das séries](student-rest-controls.md).
 
 Para prescrições com linhas de séries, o restSeconds da linha continua sendo o descanso entre séries. O restSeconds do item, quando informado, é a transição após concluir todas as suas séries. Se ausente, mantém o descanso da linha como fallback para compatibilidade. O último exercício pendente não inicia descanso de transição. O contador e a persistência do cronômetro são os existentes.
 

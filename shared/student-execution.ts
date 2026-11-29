@@ -1,0 +1,47 @@
+import type { z } from 'zod';
+import { executionCommandSchema, type Prescription, type PendingSet } from './workouts';
+import { nextSet, undoSet } from './workout-execution';
+import { captureLoadSamples, validLoad } from './load-evolution';
+
+export type ExecutionProgress = NonNullable<Prescription['studentProgress']>;
+export type ExecutionCommand = z.infer<typeof executionCommandSchema>;
+export const pendingMilliseconds = (pending: PendingSet, now: number) => pending.pausedMs ?? Math.max(0, pending.deadline - now);
+
+/** Transições puras: só finish (ou intervalo zero) altera séries e amostras. */
+export function transitionExecution(item: Prescription, previous: ExecutionProgress, command: ExecutionCommand, now: number, loads: (number | null)[], hasOtherExercise: boolean): ExecutionProgress {
+  if (previous.lastOperation === command.operationId) return previous;
+  if (previous.version !== command.version) throw new Error('Progresso atualizado em outra sessão. Atualize o treino.');
+  const next: ExecutionProgress = { ...previous, completedSets: [...previous.completedSets], loadSamples: (previous.loadSamples ?? []).map(row => [...row]), pending: previous.pending ? { ...previous.pending } : null, version: previous.version + 1, lastOperation: command.operationId };
+  const confirm = (pending: PendingSet) => {
+    const captured = next.completedSets.map((_, i) => i === pending.row ? pending.load : null);
+    next.loadSamples = captureLoadSamples(next.completedSets, pending.next, next.loadSamples ?? [], captured);
+    next.completedSets = pending.next; next.pending = null;
+  };
+  if (command.action === 'start') {
+    if (next.pending) throw new Error('Há uma série pendente. Encerre o descanso atual.');
+    const action = nextSet(item, next.completedSets, hasOtherExercise);
+    if (!action) throw new Error('Exercício já concluído.');
+    const pending: PendingSet = { id: command.operationId, row: action.row, next: action.next, load: validLoad(loads[action.row]) ? loads[action.row] : null, durationMs: action.restSeconds * 1000, deadline: now + action.restSeconds * 1000, pausedMs: null, kind: action.next.reduce((n, count) => n + count, 0) === (item.series.length ? item.series.reduce((n, row) => n + row.sets, 0) : item.sets ?? 1) ? 'exercise' : 'series' };
+    if (action.restSeconds === 0) confirm(pending); else next.pending = pending;
+  } else if (command.action === 'undo') {
+    if (next.pending) throw new Error('Cancele primeiro a marcação pendente.');
+    const counts = undoSet(item, next.completedSets);
+    if (!counts) throw new Error('Nenhuma série confirmada para desfazer.');
+    next.loadSamples = captureLoadSamples(next.completedSets, counts, next.loadSamples ?? [], []); next.completedSets = counts;
+  } else {
+    const pending = next.pending;
+    if (!pending || pending.id !== command.pendingId) throw new Error('Descanso atualizado ou encerrado. Atualize o treino.');
+    if (command.action === 'cancel') next.pending = null;
+    if (command.action === 'finish') confirm(pending);
+    if (command.action === 'pause') {
+      if (pending.pausedMs !== null) throw new Error('Descanso já pausado.');
+      const left = pendingMilliseconds(pending, now);
+      if (!left) confirm(pending); else pending.pausedMs = left;
+    }
+    if (command.action === 'resume') {
+      if (pending.pausedMs === null) throw new Error('Descanso já está em andamento.');
+      pending.deadline = now + pending.pausedMs; pending.pausedMs = null;
+    }
+  }
+  return next;
+}

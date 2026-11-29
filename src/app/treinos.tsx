@@ -11,6 +11,7 @@ export default function MyWorkoutsPage() {
   const loadTab = workoutId && (params.cargas === 'graficos' || params.cargas === 'planilha') ? params.cargas : undefined;
   const routineDetails = !!planId && !workoutId;
   const feedbacks = !!workoutId && params.feedbacks === '1';
+  const execution = !!workoutId && !loadTab && !feedbacks;
   const navigate = (plan?: string, workout?: string, view?: 'graficos' | 'planilha' | 'feedbacks') => {
     const target = { pathname: '/treinos' as const, params: { ...(plan ? { rotina: plan } : {}), ...(workout ? { treino: workout } : {}), ...(view === 'feedbacks' ? { feedbacks: '1' } : view ? { cargas: view } : {}) } };
     router.push(target);
@@ -18,10 +19,10 @@ export default function MyWorkoutsPage() {
   return (
     <Page resetKey={`${planId ?? ""}/${workoutId ?? ""}`} contentStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32 }}>
       {(routineDetails || loadTab || feedbacks) && <RoutineGlow />}
-      <StudentPageHeader title={feedbacks ? 'Feedbacks do treino' : loadTab ? loadTab === 'graficos' ? 'Evolução de cargas' : 'Planilha de cargas' : routineDetails ? 'Minha rotina' : 'Meus treinos'}
+      {!execution && <StudentPageHeader title={feedbacks ? 'Feedbacks do treino' : loadTab ? loadTab === 'graficos' ? 'Evolução de cargas' : 'Planilha de cargas' : routineDetails ? 'Minha rotina' : 'Meus treinos'}
         backLabel={loadTab || feedbacks ? 'Voltar à rotina' : routineDetails ? 'Voltar às rotinas' : 'Voltar ao meu início'}
-        back={() => loadTab || feedbacks ? navigate(planId) : routineDetails ? navigate() : router.replace('/')} />
-      <WorkoutPlans studentView hideRoutineBack={routineDetails || !!loadTab || feedbacks} route={{ planId, workoutId, loadTab: feedbacks ? undefined : loadTab, feedbacks, selectHistory: (workout, tab) => navigate(planId, workout, tab), changeLoadTab: tab => router.setParams({ cargas: tab }), selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />
+        back={() => loadTab || feedbacks ? navigate(planId) : routineDetails ? navigate() : router.replace('/')} />}
+      <WorkoutPlans studentView hideRoutineBack={routineDetails || !!loadTab || feedbacks || execution} route={{ planId, workoutId, loadTab: feedbacks ? undefined : loadTab, feedbacks, selectHistory: (workout, tab) => navigate(planId, workout, tab), changeLoadTab: tab => router.setParams({ cargas: tab }), selectPlan: plan => navigate(plan), selectWorkout: workout => navigate(planId, workout) }} />
     </Page>
   );
 }

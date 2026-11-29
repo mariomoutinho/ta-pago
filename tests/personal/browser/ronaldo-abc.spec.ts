@@ -91,6 +91,16 @@ test('ABC longitudinal integra rotina, gráficos, planilha, feedbacks, mobilidad
     await page.reload(); await expect(page.getByRole('heading', { name: 'Feedbacks do treino', exact: true })).toBeVisible();
   }
   await page.goto(`${routine}&treino=${workout.id}`);
+  expect((await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).status()).toBe(200);
+  await expect(page.getByRole('button', { name: `Registrar série de ${workout.exercises[0].exercise.name}: 1 restantes`, exact: true })).toBeEnabled();
+  if (localReview) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: 'data/student-rest-ronaldo-initial-dark.png' });
+    await page.getByRole('button', { name: 'Ativar tema claro', exact: true }).click();
+    await page.screenshot({ path: 'data/student-rest-ronaldo-initial-light.png' });
+    await page.getByRole('button', { name: 'Ativar tema escuro', exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 1200 });
+  }
   await page.getByRole('button', { name: /^Expandir .*Circundução/ }).click();
   await expect(page.getByText('Grupo combinado · prescrições individuais', { exact: true })).toBeVisible();
   await shot('mobility');

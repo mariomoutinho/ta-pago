@@ -896,6 +896,50 @@
       "rpe"
     ]
   },
+  "executionCommandSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "operationId": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 100
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "start",
+          "pause",
+          "resume",
+          "finish",
+          "cancel",
+          "undo"
+        ]
+      },
+      "pendingId": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 100
+      }
+    },
+    "required": [
+      "revision",
+      "version",
+      "operationId",
+      "action"
+    ],
+    "additionalProperties": false
+  },
   "exerciseFavoriteSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",

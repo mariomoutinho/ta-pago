@@ -48,7 +48,7 @@ const studentInclude = {
   },
   history: { orderBy: { createdAt: "desc" as const } },
 };
-export function createApp(db: Db, options: { authorizedPersonalIds?: readonly string[]; authorizedAdminIds?: readonly string[] } = {}) {
+export function createApp(db: Db, options: { authorizedPersonalIds?: readonly string[]; authorizedAdminIds?: readonly string[]; executionNow?: () => number } = {}) {
   const authorizedAdminIds = options.authorizedAdminIds ?? (process.env.PERSONAL_ADMIN_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
   const authorizedPersonalIds = options.authorizedPersonalIds ??
     (process.env.PERSONAL_AUTHORIZED_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
@@ -223,7 +223,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
   app.use('/api/notifications/android',androidNotificationRoutes());
   app.use("/api/admin", adminRoutes(db, authorizedAdminIds));
   app.use("/api", exerciseMediaRoutes(db));
-  app.use("/api", workoutRoutes(db,notify));
+  app.use("/api", workoutRoutes(db,notify,options.executionNow));
   app.use('/api',groupRoutes(db));
   app.use("/api/workout-templates", workoutTemplateRoutes(db));
 

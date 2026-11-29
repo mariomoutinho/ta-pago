@@ -6,8 +6,8 @@ import { hashPassword } from "../../server/security";
 // Contas sintéticas são provisionadas no banco de teste; nunca pelo cadastro público.
 const authorizedPersonalIds: string[] = [];
 const authorizedAdminIds: string[] = [];
-export function createTestApp(db: Db) {
-  return createApp(db, { authorizedPersonalIds, authorizedAdminIds });
+export function createTestApp(db: Db, executionNow?: () => number) {
+  return createApp(db, { authorizedPersonalIds, authorizedAdminIds, executionNow });
 }
 export function authorizeFixtureAdmin(id: string) { authorizedAdminIds.push(id); }
 export function revokeFixtureAdmin(id: string) { const index = authorizedAdminIds.indexOf(id); if (index >= 0) authorizedAdminIds.splice(index, 1); }

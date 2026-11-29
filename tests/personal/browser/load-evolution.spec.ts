@@ -129,7 +129,7 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
     await page.getByRole('button', { name: 'Enviar feedback', exact: true }).click();
     await expect(page.getByText('Feedback enviado com sucesso.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Voltar ao treino', exact: true }).click();
-    await page.getByRole('button', { name: 'Voltar aos treinos', exact: true }).click();
+    await page.getByRole('button', { name: 'Voltar à rotina', exact: true }).click();
     await expect(page.getByText(`Executado 7 vezes, última execução em ${formatDate(brazilToday())}`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Evolução de ' + workout.name, exact: true }).click();
     await expect(page.getByText('12,5 kg', { exact: true }).first()).toBeVisible();
