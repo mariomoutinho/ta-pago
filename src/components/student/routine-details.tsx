@@ -5,7 +5,8 @@ import Dumbbell from "lucide-react-native/icons/dumbbell";
 import Play from "lucide-react-native/icons/play";
 import Target from "lucide-react-native/icons/target";
 import { Fonts } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import { FocusColors } from "@/constants/focus";
+import { ThemeOverrideContext, useTheme } from "@/hooks/use-theme";
 import { formatDate } from "@/features/personal/api";
 import { Label, Notice } from "@/components/personal/ui";
 import { WorkoutFeedbacks } from "@/components/workouts/feedbacks";
@@ -16,28 +17,31 @@ export function StudentRoutineDetails({ plan, openWorkout, reload }: {
   plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;
 }) {
   const t = useTheme();
-  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;
+  const banner = FocusColors.dark;
+  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;
   const background: ViewStyle & { backgroundImage?: string } = Platform.OS === "web"
     ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };
-  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;
+  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;
   const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === "web"
     ? { backgroundImage: fade } : { experimental_backgroundImage: fade };
   return <View style={{ gap: 20 }}>
+    <ThemeOverrideContext.Provider value={banner}>
     <View testID="student-routine-banner" style={[{ position: "relative", overflow: "hidden", borderRadius: 18,
-      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,
-      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: "center" }, background]}>
+      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,
+      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: "center" }, background]}>
       <Image source={require("../../../assets/images/routine-dumbbells.png")} accessible={false}
         resizeMode="cover" style={{ position: "absolute", right: 0, top: 0, height: "100%", width: "65%", opacity: 0.7 }} />
       <View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
-        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>
+        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: "center", justifyContent: "center" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>
         <View style={{ flex: 1, minWidth: 0, gap: 7 }}>
-          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: "700", color: t.text }}>{plan.title}</Text>
-          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : "Sem término definido"}</Label></View></View>
-          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(" · ")}</Label></View></View>
+          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: "700", color: banner.text }}>{plan.title}</Text>
+          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : "Sem término definido"}</Label></View></View>
+          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(" · ")}</Label></View></View>
         </View>
       </View>
     </View>
+    </ThemeOverrideContext.Provider>
     {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}
     <View style={{ gap: 12 }}>
       <Text accessibilityRole="header" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: "700", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? "Treinos da rotina" : "Treino da rotina"}</Text>

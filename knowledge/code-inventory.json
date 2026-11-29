@@ -241,7 +241,7 @@
     },
     {
       "source_path": "src/components/student/routine-details.tsx",
-      "sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1"
+      "sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf"
     },
     {
       "source_path": "src/components/studio/controls.tsx",
@@ -312427,7 +312427,9 @@
         "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
         "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "ta-pago.code:src/components/workouts/feedbacks.tsx:component:WorkoutFeedbacks",
+        "ta-pago.code:src/constants/focus.ts:constant:FocusColors",
         "ta-pago.code:src/constants/theme.ts:constant:Fonts",
+        "ta-pago.code:src/hooks/use-theme.ts:constant:ThemeOverrideContext",
         "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme"
       ],
       "imports": [
@@ -312504,6 +312506,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -312577,13 +312591,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Contém JSX que referencia BicepsFlexed, CalendarDays, Dumbbell, Image, Label, Notice, Pressable, RoutineAction, Target, Text, View, WorkoutFeedbacks; a execução visual não foi testada.",
+          "description": "Contém JSX que referencia BicepsFlexed, CalendarDays, Dumbbell, Image, Label, Notice, Pressable, RoutineAction, Target, Text, ThemeOverrideContext.Provider, View, WorkoutFeedbacks; a execução visual não foi testada.",
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 15,
-              "end_line": 58,
-              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+              "start_line": 16,
+              "end_line": 62,
+              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
             }
           ],
           "confidence": "observed"
@@ -312593,9 +312607,9 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 15,
-              "end_line": 58,
-              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+              "start_line": 16,
+              "end_line": 62,
+              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
             }
           ],
           "confidence": "observed"
@@ -312605,8 +312619,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -312617,8 +312631,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}"
             }
           ],
@@ -312629,8 +312643,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -312641,28 +312655,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 15,
-              "end_line": 58,
-              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+              "start_line": 16,
+              "end_line": 62,
+              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 15,
-      "end_line": 58,
+      "start_line": 16,
+      "end_line": 62,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 15,
-          "end_line": 58,
-          "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+          "start_line": 16,
+          "end_line": 62,
+          "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -312694,6 +312708,7 @@
         "RoutineAction",
         "Target",
         "Text",
+        "ThemeOverrideContext.Provider",
         "View",
         "WorkoutFeedbacks"
       ],
@@ -312716,7 +312731,7 @@
         "Text",
         "View"
       ],
-      "sha256": "e0aa14c590545568872a4c3745bb1ca03d3e420a4a68943cb83da6abc9c0c2a1"
+      "sha256": "3be8987168b54d0ca5a12bfe68b2d723ecaa8c027376da78197abc5f67c5ea2a"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:function:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map",
@@ -312811,6 +312826,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -312866,8 +312893,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 45,
-              "end_line": 55,
+              "start_line": 49,
+              "end_line": 59,
               "snippet": "(workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>"
             }
           ],
@@ -312878,8 +312905,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -312890,8 +312917,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}"
             }
           ],
@@ -312902,8 +312929,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -312914,28 +312941,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 45,
-              "end_line": 55,
+              "start_line": 49,
+              "end_line": 59,
               "snippet": "(workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 45,
-      "end_line": 55,
+      "start_line": 49,
+      "end_line": 59,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 45,
-          "end_line": 55,
+          "start_line": 49,
+          "end_line": 59,
           "snippet": "(workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -312976,7 +313003,7 @@
         "Pressable",
         "View"
       ],
-      "sha256": "c604446e1cc5e84917853b6d5ea0431859bec7ae58210270a470153a99b20bdf"
+      "sha256": "036b37bc0fa9aa3d5b03caff43e9ec3e5f69b7390ec14eab91424a10dce33e01"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:function:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3AonPress",
@@ -313069,6 +313096,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -313121,28 +313160,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "() => openWorkout(workout.id ?? index)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 46,
-      "end_line": 46,
+      "start_line": 50,
+      "end_line": 50,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 46,
-          "end_line": 46,
+          "start_line": 50,
+          "end_line": 50,
           "snippet": "() => openWorkout(workout.id ?? index)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -313157,7 +313196,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "d5691e27b86026e065ac619eb6a35299daf7a3c43188773d149a94b7122b110b"
+      "sha256": "1a576ab6e0e16a3e60bb8a4e49e39b98b55720fcbae1547be4e8c271b65140c4"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:function:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3AonPress%3A2",
@@ -313250,6 +313289,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -313302,28 +313353,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "() => openWorkout(workout.id ?? index)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 53,
-      "end_line": 53,
+      "start_line": 57,
+      "end_line": 57,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 53,
-          "end_line": 53,
+          "start_line": 57,
+          "end_line": 57,
           "snippet": "() => openWorkout(workout.id ?? index)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -313338,7 +313389,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "0682b8a1e6be8bf2199caf0a926097f181ec51c2f0917e47187690cf4805159b"
+      "sha256": "5f7bb79f9b58438007c69b00723d04fd4da0d89e9e590728ed710f8d460e1251"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:function:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3Astyle",
@@ -313429,6 +313480,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -313483,28 +313546,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 46,
-      "end_line": 46,
+      "start_line": 50,
+      "end_line": 50,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 46,
-          "end_line": 46,
+          "start_line": 50,
+          "end_line": 50,
           "snippet": "({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -313517,7 +313580,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "7a4bee6379014bfde36080955d9b804d92f5caf954d2c6016084648edf80332a"
+      "sha256": "b7be819341649a5603e58eeb9cd067a85438ad98089a5eedf1cea3da84522969"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails",
@@ -313539,7 +313602,9 @@
         "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
         "ta-pago.code:src/components/workouts/feedbacks.tsx:component:WorkoutFeedbacks",
+        "ta-pago.code:src/constants/focus.ts:constant:FocusColors",
         "ta-pago.code:src/constants/theme.ts:constant:Fonts",
+        "ta-pago.code:src/hooks/use-theme.ts:constant:ThemeOverrideContext",
         "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme"
       ],
       "imports": [
@@ -313616,6 +313681,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -313664,13 +313741,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Contém JSX que referencia BicepsFlexed, CalendarDays, Dumbbell, Image, Label, Notice, Pressable, RoutineAction, Target, Text, View, WorkoutFeedbacks; a execução visual não foi testada.",
+          "description": "Contém JSX que referencia BicepsFlexed, CalendarDays, Dumbbell, Image, Label, Notice, Pressable, RoutineAction, Target, Text, ThemeOverrideContext.Provider, View, WorkoutFeedbacks; a execução visual não foi testada.",
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 15,
-              "end_line": 58,
-              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+              "start_line": 16,
+              "end_line": 62,
+              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
             }
           ],
           "confidence": "observed"
@@ -313680,9 +313757,9 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 15,
-              "end_line": 58,
-              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+              "start_line": 16,
+              "end_line": 62,
+              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
             }
           ],
           "confidence": "observed"
@@ -313692,8 +313769,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -313704,8 +313781,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}"
             }
           ],
@@ -313716,8 +313793,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -313728,28 +313805,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 15,
-              "end_line": 58,
-              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+              "start_line": 16,
+              "end_line": 62,
+              "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 15,
-      "end_line": 58,
+      "start_line": 16,
+      "end_line": 62,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 15,
-          "end_line": 58,
-          "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const gradient = `linear-gradient(110deg, ${t.background} 5%, ${t.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${t.background} 5%, ${t.background}E6 35%, ${t.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${t.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={t.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: t.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={t.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
+          "start_line": 16,
+          "end_line": 62,
+          "snippet": "export function StudentRoutineDetails({ plan, openWorkout, reload }: {\n  plan: Plan; openWorkout: (id: string | number) => void; reload: () => Promise<void>;\n}) {\n  const t = useTheme();\n  const banner = FocusColors.dark;\n  const gradient = `linear-gradient(110deg, ${banner.background} 5%, ${banner.accentSoft} 100%)`;\n  const background: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };\n  const fade = `linear-gradient(90deg, ${banner.background} 5%, ${banner.background}E6 35%, ${banner.background}00 100%)`;\n  const fadeStyle: ViewStyle & { backgroundImage?: string } = Platform.OS === \"web\"\n    ? { backgroundImage: fade } : { experimental_backgroundImage: fade };\n  return <View style={{ gap: 20 }}>\n    <ThemeOverrideContext.Provider value={banner}>\n    <View testID=\"student-routine-banner\" style={[{ position: \"relative\", overflow: \"hidden\", borderRadius: 18,\n      borderWidth: 1, borderColor: `${banner.accent}66`, backgroundColor: banner.background, minHeight: 132,\n      boxShadow: `0px 6px 28px ${banner.accent}0D`, justifyContent: \"center\" }, background]}>\n      <Image source={require(\"../../../assets/images/routine-dumbbells.png\")} accessible={false}\n        resizeMode=\"cover\" style={{ position: \"absolute\", right: 0, top: 0, height: \"100%\", width: \"65%\", opacity: 0.7 }} />\n      <View pointerEvents=\"none\" style={[{ position: \"absolute\", top: 0, left: 0, right: 0, bottom: 0 }, fadeStyle]} />\n      <View style={{ flexDirection: \"row\", alignItems: \"center\", gap: 12, padding: 16 }}>\n        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: banner.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><Dumbbell size={27} color={banner.accent} strokeWidth={1.8} /></View>\n        <View style={{ flex: 1, minWidth: 0, gap: 7 }}>\n          <Text style={{ fontFamily: Fonts.sans, fontSize: 18, lineHeight: 24, fontWeight: \"700\", color: banner.text }}>{plan.title}</Text>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><CalendarDays size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : \"Sem término definido\"}</Label></View></View>\n          <View style={{ flexDirection: \"row\", gap: 6, alignItems: \"center\" }}><Target size={14} color={banner.textSecondary} /><View style={{ flex: 1 }}><Label size={12} muted>{[plan.objective, plan.difficulty].filter(Boolean).join(\" · \")}</Label></View></View>\n        </View>\n      </View>\n    </View>\n    </ThemeOverrideContext.Provider>\n    {!!plan.instructions && <View style={{ gap: 4 }}><Label size={13} bold>Orientações</Label><Label size={13} muted>{plan.instructions}</Label></View>}\n    <View style={{ gap: 12 }}>\n      <Text accessibilityRole=\"header\" style={{ fontFamily: Fonts.sans, fontSize: 16, lineHeight: 24, color: t.text, fontWeight: \"700\", paddingHorizontal: 4 }}>{plan.workouts.length > 1 ? \"Treinos da rotina\" : \"Treino da rotina\"}</Text>\n      {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}\n      {plan.workouts.map((workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>)}\n    </View>\n  </View>;\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -313781,6 +313858,7 @@
         "RoutineAction",
         "Target",
         "Text",
+        "ThemeOverrideContext.Provider",
         "View",
         "WorkoutFeedbacks"
       ],
@@ -313803,7 +313881,7 @@
         "Text",
         "View"
       ],
-      "sha256": "eb05b719c398367f635c8464d0904969e69aa08e58c277c154995ad73402f347"
+      "sha256": "4dc5a5ad4ccb82786239ae7971d5b95a0f9225a6674eb325ad2c6ab35f6f3f09"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map",
@@ -313899,6 +313977,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -313951,8 +314041,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 45,
-              "end_line": 55,
+              "start_line": 49,
+              "end_line": 59,
               "snippet": "(workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>"
             }
           ],
@@ -313963,8 +314053,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -313975,8 +314065,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}"
             }
           ],
@@ -313987,8 +314077,8 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "onPress={() => openWorkout(workout.id ?? index)}"
             }
           ],
@@ -313999,28 +314089,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 45,
-              "end_line": 55,
+              "start_line": 49,
+              "end_line": 59,
               "snippet": "(workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 45,
-      "end_line": 55,
+      "start_line": 49,
+      "end_line": 59,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 45,
-          "end_line": 55,
+          "start_line": 49,
+          "end_line": 59,
           "snippet": "(workout, index) => <View key={workout.id ?? index} testID=\"student-routine-workout\" style={{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, gap: 12 }}>\n        <Pressable accessibilityRole=\"button\" accessibilityLabel={workout.name + (workout.subtitle ? ` · ${workout.subtitle}` : \"\")} onPress={() => openWorkout(workout.id ?? index)} style={({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })}>\n          <View style={{ width: 52, height: 52, borderRadius: 15, backgroundColor: t.accentSoft, alignItems: \"center\", justifyContent: \"center\" }}><BicepsFlexed size={29} strokeWidth={1.6} color={t.accent} /></View>\n          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={16} bold>{workout.name}</Label>\n            {!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}\n            <Label size={12} muted>{workout.exercises.length} {workout.exercises.length === 1 ? \"exercício prescrito\" : \"exercícios prescritos\"}</Label>\n          </View>\n        </Pressable>\n        <RoutineAction primary icon={Play} onPress={() => openWorkout(workout.id ?? index)}>Ver exercícios</RoutineAction>\n        <WorkoutFeedbacks workout={workout} canSend={plan.status === \"ativo\" && plan.student?.linkStatus === \"active\"} reload={reload} routineStyle />\n      </View>"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -314061,7 +314151,7 @@
         "Pressable",
         "View"
       ],
-      "sha256": "247b5283fce930781f678251d68d4b34693e1c060a075cd32980a1e19528ffe3"
+      "sha256": "bc5a457b9ec7af23eadb543e0565488ea7e30a9ccb286ca9ed9eaaf9baba2c1b"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3AonPress",
@@ -314155,6 +314245,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -314207,28 +314309,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "() => openWorkout(workout.id ?? index)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 46,
-      "end_line": 46,
+      "start_line": 50,
+      "end_line": 50,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 46,
-          "end_line": 46,
+          "start_line": 50,
+          "end_line": 50,
           "snippet": "() => openWorkout(workout.id ?? index)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -314243,7 +314345,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "e502fde1a536a6d700b6701c666babed642e8bb5388f3739b55b8cb3a45ec768"
+      "sha256": "e00e8eb34e260ebc7e59ca9403a88b40b7a7dfeb39afeccbaf917a0033bcc941"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3AonPress%3A2",
@@ -314337,6 +314439,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -314389,28 +314503,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "() => openWorkout(workout.id ?? index)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 53,
-      "end_line": 53,
+      "start_line": 57,
+      "end_line": 57,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 53,
-          "end_line": 53,
+          "start_line": 57,
+          "end_line": 57,
           "snippet": "() => openWorkout(workout.id ?? index)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -314425,7 +314539,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "a6647f20fbc9fc7fe2be6d127c362b7e45ea5eb86e5d763d27cc7cc493d1ddb7"
+      "sha256": "1bae16931517425e415eb4401992b5e25a84cb3852fb23f1401939d22299ce3e"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:interface-behavior:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map%2Fcallback%3Astyle",
@@ -314518,6 +314632,18 @@
           "type_only": false
         },
         {
+          "source": "@/constants/focus",
+          "imported": "FocusColors",
+          "local": "FocusColors",
+          "type_only": false
+        },
+        {
+          "source": "@/hooks/use-theme",
+          "imported": "ThemeOverrideContext",
+          "local": "ThemeOverrideContext",
+          "type_only": false
+        },
+        {
           "source": "@/hooks/use-theme",
           "imported": "useTheme",
           "local": "useTheme",
@@ -314570,28 +314696,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 46,
-      "end_line": 46,
+      "start_line": 50,
+      "end_line": 50,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 46,
-          "end_line": 46,
+          "start_line": 50,
+          "end_line": 50,
           "snippet": "({ pressed }) => ({ flexDirection: \"row\", alignItems: \"center\", gap: 13, marginBottom: 4, minHeight: 52, opacity: pressed ? 0.72 : 1 })"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -314604,7 +314730,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "1bdbeb466531794c430db3670d052d57cd4a851d38b3fc056327926da65ad273"
+      "sha256": "5b2c4fc6cae287207d890cb8a9dcb804394a07e16680a909ab011114b875e889"
     },
     {
       "id": "ta-pago.code:src/components/studio/controls.tsx:component:IconButton",
@@ -623295,7 +623421,8 @@
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
       "consumers": [
-        "ta-pago.code:src/components/student/layout.tsx:component:StudentLayout"
+        "ta-pago.code:src/components/student/layout.tsx:component:StudentLayout",
+        "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails"
       ],
       "callbacks": [],
       "children": [],
@@ -623306,7 +623433,7 @@
       "uses_theme": false,
       "native_components": [],
       "value": "{\n  dark: { ...StudioColors.dark, background: \"#101013\", backgroundElement: \"#141417\", accent: \"#FF2D55\" },\n  light: StudioColors.light,\n} as const",
-      "sha256": "8cb9ddd5b317047fad36d9210926f4cb19f3bc4f007e90640eeb440103ab0287"
+      "sha256": "68e4f7cf82264f5d03ac0ce8f82d63d8280544e93b85f966c7dc5520300a9424"
     },
     {
       "id": "ta-pago.code:src/constants/studio.ts:constant:Studio",
@@ -644719,6 +644846,7 @@
       "variant": "shared",
       "consumers": [
         "ta-pago.code:src/components/student/layout.tsx:component:StudentLayout",
+        "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
         "ta-pago.code:src/components/studio/professional-layout.tsx:component:ProfessionalLayout",
         "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme"
       ],
@@ -644731,7 +644859,7 @@
       "uses_theme": false,
       "native_components": [],
       "value": "createContext<ThemeColors | null>(null)",
-      "sha256": "83652b356b7b6a0a9ec20d76d9d624aa488d2519adfe2c6867a862e8d78f1d4a"
+      "sha256": "906d9d035919a6901aca07d2a9600246bc4b924fb47a8007396e83844d9c77f3"
     },
     {
       "id": "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme",
@@ -738971,28 +739099,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 36,
-              "end_line": 36,
+              "start_line": 39,
+              "end_line": 39,
               "snippet": "Label"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 36,
-      "end_line": 36,
+      "start_line": 39,
+      "end_line": 39,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 36,
-          "end_line": 36,
+          "start_line": 39,
+          "end_line": 39,
           "snippet": "Label"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739015,7 +739143,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "references"
       },
-      "sha256": "fcc6fc2c0c98e2f3bb181d17d7d36c8ae0dee818b1a5e4448dc341496529efed"
+      "sha256": "0a823d28d68bd0edc0323b6166f6f4a48586e6db772c3865b1cfec7f9b139d23"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -739046,28 +739174,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 44,
-              "end_line": 44,
+              "start_line": 48,
+              "end_line": 48,
               "snippet": "Notice"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 44,
-      "end_line": 44,
+      "start_line": 48,
+      "end_line": 48,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 44,
-          "end_line": 44,
+          "start_line": 48,
+          "end_line": 48,
           "snippet": "Notice"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739090,7 +739218,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
         "kind": "references"
       },
-      "sha256": "24d2f4b0ed96f8abcaa62d28310ed7f029f11966920903971593f076d2cd267b"
+      "sha256": "38e886743a2ba12e55e6dad43737c16a09056ddb261408480d61c0846bb1b6ea"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-action.tsx%3Acomponent%3ARoutineAction",
@@ -739121,28 +739249,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "RoutineAction"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 53,
-      "end_line": 53,
+      "start_line": 57,
+      "end_line": 57,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 53,
-          "end_line": 53,
+          "start_line": 57,
+          "end_line": 57,
           "snippet": "RoutineAction"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739165,7 +739293,7 @@
         "to": "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "kind": "references"
       },
-      "sha256": "44ff9ec300c8c94f583d2927396165d3d31e2e2b5328b9efc30cfc811ee81efc"
+      "sha256": "1bfbb1b39e402b083bc36312ebd843e5793287ba8deabf70e6af5e61efd40476"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -739196,28 +739324,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 36,
-              "end_line": 36,
+              "start_line": 39,
+              "end_line": 39,
               "snippet": "Label"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 36,
-      "end_line": 36,
+      "start_line": 39,
+      "end_line": 39,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 36,
-          "end_line": 36,
+          "start_line": 39,
+          "end_line": 39,
           "snippet": "Label"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739240,7 +739368,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "renders"
       },
-      "sha256": "7798f261a37cc977163dd89c1a0fa09b361cecb0838d2977e13585113ebe0f50"
+      "sha256": "b0fb57e4d0bbc49721ddca8f33d9a89bbba14b58b9e5b76f154c653467deb5bd"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -739271,28 +739399,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 44,
-              "end_line": 44,
+              "start_line": 48,
+              "end_line": 48,
               "snippet": "Notice"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 44,
-      "end_line": 44,
+      "start_line": 48,
+      "end_line": 48,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 44,
-          "end_line": 44,
+          "start_line": 48,
+          "end_line": 48,
           "snippet": "Notice"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739315,7 +739443,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
         "kind": "renders"
       },
-      "sha256": "1dd3378394f4bd9a3303dc548417b83a652af92e20f7f89cdeb01aaf9fa220bf"
+      "sha256": "54f307023450676d1d429dc8675a67b166cab0513c010bfa7319af46b7ac3b2b"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-action.tsx%3Acomponent%3ARoutineAction",
@@ -739346,28 +739474,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "RoutineAction"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 53,
-      "end_line": 53,
+      "start_line": 57,
+      "end_line": 57,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 53,
-          "end_line": 53,
+          "start_line": 57,
+          "end_line": 57,
           "snippet": "RoutineAction"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739390,7 +739518,7 @@
         "to": "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "kind": "renders"
       },
-      "sha256": "dcab59d1b702e961e201ea033c8dc6ea1102ea85979e639dc60a94f5df41555d"
+      "sha256": "cd62ec19c076d1e2026aac6996e9c1c19bea0230571f07d3db77eb87e8e0f515"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fworkouts%2Ffeedbacks.tsx%3Acomponent%3AWorkoutFeedbacks",
@@ -739421,28 +739549,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 54,
-              "end_line": 54,
+              "start_line": 58,
+              "end_line": 58,
               "snippet": "WorkoutFeedbacks"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 54,
-      "end_line": 54,
+      "start_line": 58,
+      "end_line": 58,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 54,
-          "end_line": 54,
+          "start_line": 58,
+          "end_line": 58,
           "snippet": "WorkoutFeedbacks"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739465,7 +739593,82 @@
         "to": "ta-pago.code:src/components/workouts/feedbacks.tsx:component:WorkoutFeedbacks",
         "kind": "renders"
       },
-      "sha256": "631589bcc4f6291251dbea56db91dbb5ed55b33a46e5aa9e04ea46dcbce31b67"
+      "sha256": "fb10e62c0c4a2d1feabb7d984d27d1b28161ae2dc92bebc0c505ff286d6fc24e"
+    },
+    {
+      "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ffocus.ts%3Aconstant%3AFocusColors",
+      "entity_type": "symbol-relation",
+      "name": "StudentRoutineDetails uses-constant FocusColors",
+      "source_path": "src/components/student/routine-details.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+      "references": [
+        "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+        "ta-pago.code:src/constants/focus.ts:constant:FocusColors"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "StudentRoutineDetails uses-constant FocusColors.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-details.tsx",
+              "start_line": 20,
+              "end_line": 20,
+              "snippet": "FocusColors"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 20,
+      "end_line": 20,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/components/student/routine-details.tsx",
+          "start_line": 20,
+          "end_line": 20,
+          "snippet": "FocusColors"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": true,
+      "native_components": [
+        "Image",
+        "Pressable",
+        "Text",
+        "View"
+      ],
+      "relation": {
+        "from": "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+        "to": "ta-pago.code:src/constants/focus.ts:constant:FocusColors",
+        "kind": "uses-constant"
+      },
+      "sha256": "3c1c3cf57f7b999749f13c49a63377225b7912f398e598431d6794ab13a666a0"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ftheme.ts%3Aconstant%3AFonts",
@@ -739496,28 +739699,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 35,
-              "end_line": 35,
+              "start_line": 38,
+              "end_line": 38,
               "snippet": "Fonts"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 35,
-      "end_line": 35,
+      "start_line": 38,
+      "end_line": 38,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 35,
-          "end_line": 35,
+          "start_line": 38,
+          "end_line": 38,
           "snippet": "Fonts"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739540,7 +739743,82 @@
         "to": "ta-pago.code:src/constants/theme.ts:constant:Fonts",
         "kind": "uses-constant"
       },
-      "sha256": "2bbdd62421a7a62fe73ca4690da757631547027be19486b494d20a3ce4ccae67"
+      "sha256": "81ff055cb13e7e85d5a2c9012dcf9dfa73429e89f184be51f33daceaa14f8078"
+    },
+    {
+      "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-constant%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Aconstant%3AThemeOverrideContext",
+      "entity_type": "symbol-relation",
+      "name": "StudentRoutineDetails uses-constant ThemeOverrideContext",
+      "source_path": "src/components/student/routine-details.tsx",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "components",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+      "references": [
+        "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+        "ta-pago.code:src/hooks/use-theme.ts:constant:ThemeOverrideContext"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "StudentRoutineDetails uses-constant ThemeOverrideContext.",
+          "evidence": [
+            {
+              "source_path": "src/components/student/routine-details.tsx",
+              "start_line": 28,
+              "end_line": 28,
+              "snippet": "ThemeOverrideContext"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 28,
+      "end_line": 28,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/components/student/routine-details.tsx",
+          "start_line": 28,
+          "end_line": 28,
+          "snippet": "ThemeOverrideContext"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "shared",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": true,
+      "native_components": [
+        "Image",
+        "Pressable",
+        "Text",
+        "View"
+      ],
+      "relation": {
+        "from": "ta-pago.code:src/components/student/routine-details.tsx:component:StudentRoutineDetails",
+        "to": "ta-pago.code:src/hooks/use-theme.ts:constant:ThemeOverrideContext",
+        "kind": "uses-constant"
+      },
+      "sha256": "0747131210f80117d63d9e1d2821c32d37dba80d830f2b0e5cfed2ca2a607e49"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Ahook%3AuseTheme",
@@ -739571,28 +739849,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 18,
-              "end_line": 18,
+              "start_line": 19,
+              "end_line": 19,
               "snippet": "useTheme"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 18,
-      "end_line": 18,
+      "start_line": 19,
+      "end_line": 19,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 18,
-          "end_line": 18,
+          "start_line": 19,
+          "end_line": 19,
           "snippet": "useTheme"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739615,7 +739893,7 @@
         "to": "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme",
         "kind": "uses-hook"
       },
-      "sha256": "d4c825bc41b225ca218139db0fc80abf2e00be00148f9c606f20072deda615f2"
+      "sha256": "fedc0a36b8f791ff35f9edf5db443fa6d988560769b5a5c1226ec8a9610e094d"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%252Fcallback%253AonPress%253A2%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map",
@@ -739646,28 +739924,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "() => openWorkout(workout.id ?? index)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 53,
-      "end_line": 53,
+      "start_line": 57,
+      "end_line": 57,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 53,
-          "end_line": 53,
+          "start_line": 57,
+          "end_line": 57,
           "snippet": "() => openWorkout(workout.id ?? index)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739685,7 +739963,7 @@
         "to": "ta-pago.code:src/components/student/routine-details.tsx:function:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map",
         "kind": "handles-event"
       },
-      "sha256": "9fe545794c6d2add25c2a0e90304bb52a299331ecbcdcf1cbc1b3dcf44b11cae"
+      "sha256": "0753068de3751304f07a9ac595132590c2fc668633c04bbfa61d09cedbe735c9"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%252Fcallback%253AonPress%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map",
@@ -739716,28 +739994,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 46,
-              "end_line": 46,
+              "start_line": 50,
+              "end_line": 50,
               "snippet": "() => openWorkout(workout.id ?? index)"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 46,
-      "end_line": 46,
+      "start_line": 50,
+      "end_line": 50,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 46,
-          "end_line": 46,
+          "start_line": 50,
+          "end_line": 50,
           "snippet": "() => openWorkout(workout.id ?? index)"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739755,7 +740033,7 @@
         "to": "ta-pago.code:src/components/student/routine-details.tsx:function:StudentRoutineDetails%2Fcallback%3Aplan.workouts.map",
         "kind": "handles-event"
       },
-      "sha256": "99247d6a1fe92f81244e515999df87d12a063c3cb55aeb17fd3f185305d15bc6"
+      "sha256": "6595d98dd19a4661bdc0299b8347d3b33cd0327e55fba11a917674a3ab52f4b1"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -739786,28 +740064,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 48,
-              "end_line": 48,
+              "start_line": 52,
+              "end_line": 52,
               "snippet": "Label"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 48,
-      "end_line": 48,
+      "start_line": 52,
+      "end_line": 52,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 48,
-          "end_line": 48,
+          "start_line": 52,
+          "end_line": 52,
           "snippet": "Label"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739828,7 +740106,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "references"
       },
-      "sha256": "e20f9c4fd14a9d8ad05860ea03d41b1bef3cd3217d8d226b4f94b607dd4075a8"
+      "sha256": "afb195245ffc382eed8fea37a974e473f1913136a27150b1c2a162ca49d65d9b"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-action.tsx%3Acomponent%3ARoutineAction",
@@ -739859,28 +740137,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "RoutineAction"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 53,
-      "end_line": 53,
+      "start_line": 57,
+      "end_line": 57,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 53,
-          "end_line": 53,
+          "start_line": 57,
+          "end_line": 57,
           "snippet": "RoutineAction"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739901,7 +740179,7 @@
         "to": "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "kind": "references"
       },
-      "sha256": "89055b3d08af2247b3335fdd57fbbbcd281ae22c08e0a021a54e547065a7e257"
+      "sha256": "bb672eda8b9cc86c74cdad6afe295270aaca1623f7a93078100a70599107f59a"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -739932,28 +740210,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 48,
-              "end_line": 48,
+              "start_line": 52,
+              "end_line": 52,
               "snippet": "Label"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 48,
-      "end_line": 48,
+      "start_line": 52,
+      "end_line": 52,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 48,
-          "end_line": 48,
+          "start_line": 52,
+          "end_line": 52,
           "snippet": "Label"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -739974,7 +740252,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "renders"
       },
-      "sha256": "1297d6eee8ae0be2d8abb252df7a7f1c45f4873261710372c431a50a7b06b514"
+      "sha256": "4809ac42d5484b1bc5d3d8dd8c491b69d0ca1cc8d83a5c25d37a73bffbfa7f09"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-action.tsx%3Acomponent%3ARoutineAction",
@@ -740005,28 +740283,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 53,
-              "end_line": 53,
+              "start_line": 57,
+              "end_line": 57,
               "snippet": "RoutineAction"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 53,
-      "end_line": 53,
+      "start_line": 57,
+      "end_line": 57,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 53,
-          "end_line": 53,
+          "start_line": 57,
+          "end_line": 57,
           "snippet": "RoutineAction"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -740047,7 +740325,7 @@
         "to": "ta-pago.code:src/components/student/routine-action.tsx:component:RoutineAction",
         "kind": "renders"
       },
-      "sha256": "c1353602c79f9b786a92fd3d0ec629eecc2d5dfbb2d554023d8b934727468b36"
+      "sha256": "7dba0faf779e91318ced93bd69c0253f27c062a5ae9ae1721dfd0ce1dede6f09"
     },
     {
       "id": "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fworkouts%2Ffeedbacks.tsx%3Acomponent%3AWorkoutFeedbacks",
@@ -740078,28 +740356,28 @@
           "evidence": [
             {
               "source_path": "src/components/student/routine-details.tsx",
-              "start_line": 54,
-              "end_line": 54,
+              "start_line": 58,
+              "end_line": 58,
               "snippet": "WorkoutFeedbacks"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 54,
-      "end_line": 54,
+      "start_line": 58,
+      "end_line": 58,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/components/student/routine-details.tsx",
-          "start_line": 54,
-          "end_line": 54,
+          "start_line": 58,
+          "end_line": 58,
           "snippet": "WorkoutFeedbacks"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "679cb4138d037ea89314f31f59c6dff1d9defd50530365dcc0917f5de833a7d1",
+      "source_sha256": "f378e52ba71994d5baf113866841a029cf1bf40346c5608f6f488d320809c7cf",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -740120,7 +740398,7 @@
         "to": "ta-pago.code:src/components/workouts/feedbacks.tsx:component:WorkoutFeedbacks",
         "kind": "renders"
       },
-      "sha256": "a70815f3f61387aaa3f294994f0d446d99f0587013ad5e04b2fa1cd80d26b4b1"
+      "sha256": "c202bd32c021a933fa0bddffdbb979ba2c077896acc1f68940d3f178109a13db"
     },
     {
       "id": "ta-pago.code:src/components/studio/controls.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Acomponent%3AIconButton%7Cuses-constant%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudio%2Fcontrols.tsx%3Aconstant%3AstudioWebProps",
@@ -822091,7 +822369,7 @@
     "function": 1289,
     "constant": 57,
     "interface-behavior": 1469,
-    "symbol-relation": 2476
+    "symbol-relation": 2478
   },
   "groups": {
     "component": [
@@ -826423,7 +826701,9 @@
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-action.tsx%3Acomponent%3ARoutineAction",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fworkouts%2Ffeedbacks.tsx%3Acomponent%3AWorkoutFeedbacks",
+      "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ffocus.ts%3Aconstant%3AFocusColors",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-constant%7Cta-pago.code%3Asrc%2Fconstants%2Ftheme.ts%3Aconstant%3AFonts",
+      "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-constant%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Aconstant%3AThemeOverrideContext",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Acomponent%3AStudentRoutineDetails%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Ahook%3AuseTheme",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%252Fcallback%253AonPress%253A2%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map",
       "ta-pago.code:src/components/student/routine-details.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map%252Fcallback%253AonPress%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Froutine-details.tsx%3Afunction%3AStudentRoutineDetails%252Fcallback%253Aplan.workouts.map",

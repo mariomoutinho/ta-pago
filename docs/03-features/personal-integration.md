@@ -97,7 +97,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.20.0",
+  "version": "4.20.1",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -252,6 +252,8 @@ O administrador mantém o perfil personal e recebe uma capacidade adicional pelo
 A implementação não oferece edição de perfis nem exibição ou recuperação da senha original. Os backends filtram e paginam em memória a projeção mínima dos cadastros; consultas SQL paginadas serão necessárias se o volume tornar isso insuficiente. A configuração de contas reais e a publicação são operações separadas, não comprovadas pelos testes sintéticos.
 
 ## Início do aluno no layout Focus
+
+O banner de identificação da rotina mantém a paleta escura Focus nos dois temas, com título claro, imagem de halteres e transição escura. No tema claro, o restante da página continua claro; a fotografia não recebe uma camada branca que reduza seu contraste.
 
 Os detalhes em `/treinos?rotina=...` usam o título Minha rotina e uma seta de retorno à listagem. O banner apresenta nome, período, objetivo e nível com uma imagem decorativa de halteres. Status, visibilidade e personal responsável ficam fora da apresentação desta página do aluno; dados, contratos e apresentação profissional permanecem preservados. Orientações existentes continuam disponíveis abaixo do banner.
 
