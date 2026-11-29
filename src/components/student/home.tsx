@@ -10,6 +10,7 @@ import { Focus } from "@/constants/focus";
 import { Fonts } from "@/constants/theme";
 import { Button, Label, Notice } from "@/components/personal/ui";
 import { api, message } from "@/features/personal/api";
+import { useSession } from "@/features/personal/auth";
 import { brazilToday } from "../../../shared/notifications";
 import { calendarCells, shiftCalendarMonth, type StudentCalendar } from "../../../shared/student-calendar";
 
@@ -28,6 +29,7 @@ function useCalendar(month: string) {
 
 export function StudentHome() {
   const t = useTheme();
+  const { user } = useSession();
   const [today, setToday] = useState(brazilToday), [month, setMonth] = useState(() => brazilToday().slice(0, 7));
   const calendar = useCalendar(month);
   useEffect(() => { const timer = setInterval(() => setToday(brazilToday()), 60000); return () => clearInterval(timer); }, []);
@@ -35,7 +37,7 @@ export function StudentHome() {
   const trained = new Map(calendar.data?.days.map(day => [day.date, day.count]));
   const cells = calendarCells(month);
   return <ScrollView style={{ backgroundColor: t.canvas }} contentContainerStyle={{ paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 32, flexGrow: 1 }}>
-    <Text accessibilityRole="header" style={{ color: t.text, fontFamily: Fonts.sans, fontSize: 30, lineHeight: 36, fontWeight: "700" }}>Olá, atleta!</Text>
+    <Text accessibilityRole="header" style={{ color: t.text, fontFamily: Fonts.sans, fontSize: 30, lineHeight: 36, fontWeight: "700" }}>Olá{user?.name ? `, ${user.name}` : ""}!</Text>
     <Pressable accessibilityRole="link" accessibilityLabel="Meus treinos" onPress={() => router.push("/treinos")} style={({ pressed }) => ({ marginTop: 42, height: 58, borderRadius: 14, backgroundColor: t.accent, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 14, opacity: pressed ? 0.75 : 1 })}>
       <Dumbbell size={22} color="#FFFFFF" strokeWidth={1.75} /><Text style={{ color: "#FFFFFF", fontFamily: Fonts.sans, fontSize: 17, fontWeight: "600", flex: 1 }}>Meus treinos</Text><ArrowRight size={22} color="#FFFFFF" strokeWidth={1.75} />
     </Pressable>

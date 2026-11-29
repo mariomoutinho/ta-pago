@@ -4,7 +4,7 @@
   "title": "Módulo Personal integrado",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-27",
+  "updated_at": "2026-11-29",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -94,7 +94,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.19.0",
+  "version": "4.19.1",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -250,7 +250,7 @@ A implementação não oferece edição de perfis nem exibição ou recuperaçã
 
 ## Início do aluno no layout Focus
 
-Observado: a área do aluno tem cabeçalho com a logo local, identificação ALUNO, tema e acesso às publicações reais de planos. A navegação inferior oferece Início, Treinos e Perfil. O início apresenta Olá, atleta!, ação Meus treinos, calendário mensal, legenda e resumo do mês. Os convites, vínculos, acompanhamento, grupos e saída da conta ficam no Perfil, preservando os recursos anteriores.
+Observado: a área do aluno tem cabeçalho com a logo local, identificação ALUNO, tema e acesso às publicações reais de planos. A navegação inferior oferece Início, Treinos e Perfil. O início apresenta a saudação Olá, {nome do aluno}!, usando o nome da conta autenticada, ação Meus treinos, calendário mensal, legenda e resumo do mês. Os convites, vínculos, acompanhamento, grupos e saída da conta ficam no Perfil, preservando os recursos anteriores.
 
 GET /api/me/workout-calendar?month=AAAA-MM existe no Express e no PHP. Exige aluno autenticado e agrega somente conclusões ligadas ao próprio accountId, por data completa dentro do mês. Retorna month, days com date/count e total. Não há limite de 30 registros por rotina nessa consulta, nem alteração do banco. O histórico continua incluindo planos arquivados e rotinas removidas logicamente. O resumo conta treinos, portanto dois treinos no mesmo dia somam dois no total e uma célula treinada.
 
