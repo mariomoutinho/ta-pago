@@ -358,6 +358,7 @@ model FitnessChallenge {
 }
 
 model WorkoutCompletion {
+  loads Json @default("[]")
   feedbacks WorkoutFeedback[]
   id String @id @default(cuid())
   workoutId String

@@ -12,7 +12,7 @@ import { SetCounter } from './set-counter';
 import type { useRestTimer } from './rest-timer';
 
 type Progress = NonNullable<Prescription['studentProgress']>;
-export function useStudentProgress(workout: WorkoutData, student: { revision: number; editable: boolean; reload: () => Promise<void> } | undefined, rest: ReturnType<typeof useRestTimer>) {
+export function useStudentProgress(workout: WorkoutData, student: { revision: number; editable: boolean; reload: () => Promise<void> } | undefined, rest: ReturnType<typeof useRestTimer>, loadsBusy = false) {
   const t = useTheme();
   const initial = () => Object.fromEntries(workout.exercises.flatMap(item => item.id && item.studentProgress ? [[item.id, item.studentProgress]] : [])) as Record<string, Progress>;
   const [progress, setProgress] = useState(initial), latest = useRef(progress), lock = useRef(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -49,7 +49,7 @@ export function useStudentProgress(workout: WorkoutData, student: { revision: nu
     } catch (e) { setError(message(e)); return null; } finally { lock.current = false; setBusy(false); }
   }
   async function register(item: Prescription) {
-    if (!rest.ready || rest.active() || lock.current || Date.now() - lastAction.current < 500) return;
+    if (loadsBusy || !rest.ready || rest.active() || lock.current || Date.now() - lastAction.current < 500) return;
     const action = nextSet(item, counts(item), workout.exercises.some(other => other.id !== item.id && !finished(other))); if (!action) return;
     lastAction.current = Date.now(); rest.prepare();
     const result = await save(item, action.next);
@@ -67,7 +67,7 @@ export function useStudentProgress(workout: WorkoutData, student: { revision: nu
     ? [...workout.exercises.slice(workout.exercises.indexOf(restSource) + 1), ...workout.exercises.slice(0, workout.exercises.indexOf(restSource))].find(item => !finished(item))
     : undefined;
   return { counts, busy, finished,
-    completion: student ? (item: Prescription) => <SetCounter name={item.exercise?.name ?? 'Exercício'} remaining={remaining(item) + (resting(item) && !finished(item) ? 1 : 0)} disabled={busy || !student.editable || !rest.ready || rest.active()} register={() => void register(item)} /> : undefined,
+    completion: student ? (item: Prescription) => <SetCounter name={item.exercise?.name ?? 'Exercício'} remaining={remaining(item) + (resting(item) && !finished(item) ? 1 : 0)} disabled={loadsBusy || busy || !student.editable || !rest.ready || rest.active()} register={() => void register(item)} /> : undefined,
     inline: student ? (item: Prescription) => <>{nextExercise?.id === item.id && restSource
       ? <View style={{ gap: 4 }}><Label size={12} muted>Descanso antes do próximo exercício</Label>{rest.inline(restSource.id!)}</View>
       : resting(item) && !finished(item) && rest.inline(item.id!)}</> : undefined,

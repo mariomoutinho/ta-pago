@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
-import { Button, Card, Label, Notice } from "@/components/personal/ui";
+import { Button, Label, Notice } from "@/components/personal/ui";
 import { message } from "@/features/personal/api";
 import type { Prescription, WorkoutData, SeriesRow } from "../../../shared/workouts";
 import { exerciseKey } from "../../../shared/workout-groups";
@@ -28,7 +28,9 @@ export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExerc
   const { user } = useSession();
   const rest = useRestTimer(`tapago.rest.${user?.id ?? 'guest'}`, workout.id ?? '', student?.revision ?? 0, brazilToday());
   const current = optimistic ?? workout;
-  const progress=useStudentProgress(current,student,rest);
+  const savingLoads = useRef(new Set<string>());
+  const [loadsBusy, setLoadsBusy] = useState(false);
+  const progress=useStudentProgress(current,student,rest,loadsBusy);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -61,10 +63,10 @@ export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExerc
         {!!item.notes && <Notice>{item.notes}</Notice>}
         {item.alternativeExercise && <Notice>{"Alternativa: " + item.alternativeExercise.name}</Notice>}
         <SeriesEditor item={item} disabled={busy || !!editing} onDirty={value => { const key = exerciseKey(item); if (value) dirty.current.add(key); else dirty.current.delete(key); setHasDirty(dirty.current.size > 0); }} save={rows => saveSeries(index, rows)} />
-      </> : student ? <StudentPrescription item={item} {...student} completedSets={progress.counts(item)} progressBusy={progress.busy}  /> : <PrescriptionView item={item} />} /></View>
+      </> : student ? <StudentPrescription item={item} {...student} completedSets={progress.counts(item)} progressBusy={progress.busy} savingChange={saving => { const key = exerciseKey(item); if(saving)savingLoads.current.add(key); else savingLoads.current.delete(key); setLoadsBusy(savingLoads.current.size>0); }} /> : <PrescriptionView item={item} />} /></View>
       {editing && <PrescriptionForm item={current.exercises.find(item => exerciseKey(item) === editing)!} cancel={() => setEditing(null)} done={async item => { await change(current.exercises.map(previous => exerciseKey(previous) === editing ? item : previous), "edit"); setEditing(null); }} />}
       {progress.dialog}
-      {!student && <WorkoutFeedbacks workout={current} canSend={false} reload={async()=>{}} />}
+      <WorkoutFeedbacks workout={current} canSend={!!student?.editable} reload={student?.reload ?? (async()=>{})} executionView={!!student} />
     </View>
   </WorkoutScreen>;
 }

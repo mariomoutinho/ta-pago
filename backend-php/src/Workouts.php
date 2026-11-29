@@ -108,7 +108,8 @@ trait Workouts {
                 if (!$this->validProgress($item)) $item['studentProgress']=null;
             } unset($item);
             $w['feedbacks']=array_map(fn($f)=>array_intersect_key($f,array_flip(['id','comment','photo','groupId','completionId','createdAt'])),$this->db->rows('WorkoutFeedback','workoutId=?',[$w['id']],'createdAt DESC'));
-            $w['completions']=$this->db->rows('WorkoutCompletion','workoutId=?',[$w['id']],'createdAt DESC LIMIT 30');
+            $w['completions']=array_map(fn($c)=>array_intersect_key($c,array_flip(['id','completedOn','createdAt'])),$this->db->rows('WorkoutCompletion','workoutId=?',[$w['id']],'completedOn DESC LIMIT 30'));
+            $w['executionSummary']=['count'=>(int)$this->db->query('SELECT COUNT(*) FROM WorkoutCompletion WHERE workoutId=?',[$w['id']])->fetchColumn(),'lastDate'=>$w['completions'][0]['completedOn']??null];
             return $w;
         },$this->db->rows('Workout','planId=? AND deletedAt IS NULL',[$p['id']],'orderIndex ASC')); return $p;
     }
@@ -133,7 +134,7 @@ trait Workouts {
         $s=$this->student($p['studentId'],true); ensure($s['linkStatus']==='active','Vínculo encerrado',403);
         ensure($p['revision']===$d['revision'],'O professor atualizou o treino. Abra novamente antes de salvar.',409);
         ensure(count($d['loads'])===max(1,count($item['series'])),'Quantidade de cargas inválida');
-        $value=['prescription'=>$this->loadPrescription($item),'loads'=>$d['loads']];
+        $value=['prescription'=>$this->loadPrescription($item),'date'=>(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d'),'loads'=>$d['loads']];
         $this->db->update('WorkoutExercise',$id,['studentLoads'=>$value]);return $value;
     }
     private function feedback(string $id,array $body): array {
@@ -168,7 +169,11 @@ trait Workouts {
         $old=$this->validProgress($item)?$item['studentProgress']:null;ensure(($old['version']??0)===$d['version'],'Progresso atualizado em outra sessão. Reabra o treino.',409);
         $sets=$item['series']?array_column($item['series'],'sets'):[$item['sets']??1];ensure(count($sets)===count($d['completedSets']),'Quantidade de séries inválida');
         foreach($sets as $i=>$total)ensure($d['completedSets'][$i]<=$total,'Séries acima da prescrição');
-        $value=['prescription'=>$this->progressPrescription($item),'date'=>(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d'),'completedSets'=>$d['completedSets'],'version'=>$d['version']+1];
+        $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+        $loads=(($item['studentLoads']['date']??null)===$date&&($item['studentLoads']['prescription']??null)===$this->loadPrescription($item))?$item['studentLoads']['loads']:[];
+        $samples=[];
+        foreach($d['completedSets'] as $row=>$count){$samples[$row]=[];for($i=0;$i<$count;$i++)$samples[$row][]= $i<($old['completedSets'][$row]??0)?($old['loadSamples'][$row][$i]??null):($loads[$row]??null);}
+        $value=['prescription'=>$this->progressPrescription($item),'date'=>$date,'completedSets'=>$d['completedSets'],'version'=>$d['version']+1,'loadSamples'=>$samples];
         $this->db->update('WorkoutExercise',$id,['studentProgress'=>$value]);return $value;
     }
     private function completeWorkout(string $id): array {
@@ -177,8 +182,43 @@ trait Workouts {
         $s=$this->student($p['studentId'],true);ensure($s['linkStatus']==='active','Vínculo encerrado',403);
         $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
         $completion=$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=?',[$id,$date]);
-        if(!$completion){$completion=$this->db->create('WorkoutCompletion',['workoutId'=>$id,'completedOn'=>$date]);$this->deferredNotifications[]=$s['personalId'];}
+        if(!$completion){$completion=$this->db->create('WorkoutCompletion',['workoutId'=>$id,'completedOn'=>$date,'loads'=>$this->completionLoads($id)]);$this->deferredNotifications[]=$s['personalId'];}
         $this->status=201;return $completion;
+    }
+    private function loadMode(?string $type): ?string {
+        return $type===null||$type==='repetitions-load'?'repetitions-load':($type==='repetitions-load-time'?$type:null);
+    }
+    private function loadRows(array $item): array {
+        if($item['series'])return $item['series'];
+        $withoutLoad=preg_match('/alongamento|mobilidade/i',$item['exercise']['category']??'')||($item['durationSeconds']!==null&&$item['load']===null);
+        return [['type'=>$withoutLoad?'repetitions-time':'repetitions-load']];
+    }
+    private function completionLoads(string $workoutId): array {
+        $out=[];
+        foreach($this->hydrateItems($this->db->rows('WorkoutExercise','workoutId=? AND deletedAt IS NULL',[$workoutId])) as $item){
+            if(!$this->validProgress($item))continue;
+            $modes=[];foreach($this->loadRows($item) as $row=>$series){
+                $mode=$this->loadMode($series['type']??null);if(!$mode)continue;
+                foreach($item['studentProgress']['loadSamples'][$row]??[] as $load)if((is_int($load)||is_float($load))&&is_finite((float)$load)&&$load>=0&&$load<=1000000)$modes[$mode]=isset($modes[$mode])?max($modes[$mode],$load):$load;
+            }
+            foreach($modes as $mode=>$load)$out[]=['prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'],'mode'=>$mode,'load'=>$load];
+        }
+        return $out;
+    }
+    private function loadHistory(string $id): array {
+        $this->pupil();$workout=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$id]);
+        $plan=$this->db->required('WorkoutPlan',"id=? AND publishedAt IS NOT NULL AND status IN ('ativo','arquivado')",[$workout['planId']]);
+        $this->student($plan['studentId'],true);
+        $sessions=$this->db->rows('WorkoutCompletion','workoutId=?',[$id],'completedOn ASC');$exercises=[];
+        foreach($this->hydrateItems($this->db->rows('WorkoutExercise','workoutId=? AND deletedAt IS NULL',[$id],'orderIndex ASC')) as $item){
+            $modes=[];foreach($this->loadRows($item) as $row){$mode=$this->loadMode($row['type']??null);if($mode)$modes[$mode]=true;}
+            if(!$modes)$modes=['none'=>true];
+            foreach(array_keys($modes) as $mode){$points=[];foreach($sessions as $session)foreach($session['loads']??[] as $snapshot){
+                if(($snapshot['prescriptionId']??null)===$item['id']&&($snapshot['exerciseId']??null)===$item['exerciseId']&&($snapshot['mode']??null)===$mode&&isset($snapshot['load'])&&is_numeric($snapshot['load'])&&$snapshot['load']>=0&&$snapshot['load']<=1000000){$points[]=['completionId'=>$session['id'],'date'=>$session['completedOn'],'load'=>$snapshot['load']];break;}
+            }
+            $exercises[]=['id'=>$item['id'].':'.$mode,'prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'].(count($modes)>1?($mode==='repetitions-load-time'?' · Com tempo':' · Sem tempo'):''),'mode'=>$mode,'points'=>$points];}
+        }
+        return ['workoutId'=>$id,'exercises'=>$exercises];
     }
     private function savePlan(string $studentId,array $body,?array $existing=null): array {
         $d=$this->validation->parse('planSchema',$body);

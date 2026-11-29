@@ -1,17 +1,13 @@
 import { useState } from "react";
 import { Image, View, Pressable } from "react-native";
 import { api, message } from "@/features/personal/api";
-import { Button, Card, Field, Label, Notice } from "@/components/personal/ui";
+import { Button, Card, Dialog, Field, Label, Notice } from "@/components/personal/ui";
 import { WorkoutScreen } from "./workout-screen";
 import { workoutFeedbackSchema, type WorkoutData } from "../../../shared/workouts";
 import { brazilToday } from "../../../shared/notifications";
-import MessageCircle from "lucide-react-native/icons/message-circle";
-import SquareCheck from "lucide-react-native/icons/square-check";
-import CircleCheck from "lucide-react-native/icons/circle-check";
-import { RoutineAction } from "@/components/student/routine-action";
 
-export function WorkoutFeedbacks({ workout, canSend, reload, routineStyle = false }: {
-  workout: WorkoutData; canSend: boolean; reload: () => Promise<void>; routineStyle?: boolean;
+export function WorkoutFeedbacks({ workout, canSend, reload, executionView = false }: {
+  workout: WorkoutData; canSend: boolean; reload: () => Promise<void>; executionView?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [comment, setComment] = useState("");
@@ -41,8 +37,8 @@ export function WorkoutFeedbacks({ workout, canSend, reload, routineStyle = fals
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   }
-  if (open) return <WorkoutScreen title={`Feedbacks · ${workout.name}`} backLabel="Voltar aos treinos" back={() => { if (!busy) setOpen(false); }}>
-      <View style={{ gap: 12 }}>
+  if (open) {
+    const content = <View style={{ gap: 12 }}>
         {canSend && <>
           <Label>Após terminar o treino, conte ao personal como foi sua experiência.</Label>
           <Field label="Seu feedback" value={comment} onChangeText={setComment} multiline maxLength={2000} editable={!busy} />
@@ -57,28 +53,19 @@ export function WorkoutFeedbacks({ workout, canSend, reload, routineStyle = fals
           <Label>{feedback.comment}</Label>
           {!!feedback.photo&&<Image source={{uri:feedback.photo}} accessibilityLabel="Foto do treino" style={{width:'100%',height:240}} resizeMode="contain"/>}
         </Card>)}
-      </View>
-    </WorkoutScreen>;
-  if (routineStyle) return <>
-    <RoutineAction icon={MessageCircle} onPress={() => { setOpen(true); setSuccess(""); }}>{`Feedbacks (${feedbacks.length})`}</RoutineAction>
-    {canSend && <>
-      <RoutineAction icon={completed ? CircleCheck : SquareCheck} completion completed={completed} disabled={busy || completed}
-        role="checkbox" state={{ checked: completed }} onPress={() => void complete()}>
-        {completed ? "Treino de hoje concluído" : busy ? "Registrando…" : "Concluir treino de hoje"}
-      </RoutineAction>
-      {!!error && <Notice error>{error}</Notice>}{!!success && <Notice>{success}</Notice>}
-      <RoutineAction icon={CircleCheck} onPress={() => { setOpen(true); setSuccess(""); }}>Terminei: enviar feedback</RoutineAction>
-    </>}
-  </>;
+      </View>;
+    return executionView ? <Dialog title={`Feedbacks · ${workout.name}`} onClose={() => { if(!busy)setOpen(false); }}>{content}</Dialog>
+      : <WorkoutScreen title={`Feedbacks · ${workout.name}`} backLabel="Voltar aos treinos" back={() => { if (!busy) setOpen(false); }}>{content}</WorkoutScreen>;
+  }
   return <>
     <Button variant="secondary" onPress={() => { setOpen(true); setSuccess(""); }}>
       Feedbacks ({feedbacks.length})
     </Button>
     {canSend && <>
-      <Pressable accessibilityRole="checkbox" accessibilityLabel="Concluir treino de hoje" accessibilityState={{checked:completed,disabled:busy||completed}}
+      {!executionView && <Pressable accessibilityRole="checkbox" accessibilityLabel="Concluir treino de hoje" accessibilityState={{checked:completed,disabled:busy||completed}}
         disabled={busy||completed} onPress={()=>void complete()} style={{padding:14,minHeight:48,borderRadius:10,borderWidth:1,borderColor:completed?"#22c55e":"#888"}}>
         <Label bold>{completed?"✓ Treino de hoje concluído":busy?"Registrando…":"☐ Concluir treino de hoje"}</Label>
-      </Pressable>
+      </Pressable>}
       <Notice error>{error}</Notice><Notice>{success}</Notice>
       <Button variant="secondary" onPress={() => { setOpen(true); setSuccess(""); }}>Terminei: enviar feedback</Button>
     </>}

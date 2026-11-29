@@ -1859,6 +1859,13 @@
   },
   "WorkoutCompletion": {
     "fields": {
+      "loads": {
+        "type": "Json",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "[]"
+      },
       "id": {
         "type": "String",
         "nullable": false,

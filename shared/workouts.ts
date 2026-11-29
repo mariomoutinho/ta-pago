@@ -148,8 +148,8 @@ export const planSchema = z
 export type ExerciseData = z.infer<typeof exerciseSchema>;
 export type Exercise = ExerciseData & { id: string; favorite?: boolean };
 export type Prescription = z.infer<typeof prescriptionSchema> & {
-  studentLoads?: { prescription: string; loads: (number | null)[] } | null;
-  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number } | null;
+  studentLoads?: { prescription: string; date?: string; loads: (number | null)[] } | null;
+  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number; loadSamples?: (number | null)[][] } | null;
   exercise?: Exercise;
   alternativeExercise?: Exercise | null;
 };
@@ -157,6 +157,7 @@ export type WorkoutData = Omit<z.infer<typeof workoutSchema>, "exercises"> & {
   exercises: Prescription[];
   feedbacks?: WorkoutFeedback[];
   completions?: { id: string; completedOn: string; createdAt: string }[];
+  executionSummary?: { count: number; lastDate: string | null };
 };
 export type PlanData = Omit<z.infer<typeof planSchema>, "workouts"> & {
   workouts: WorkoutData[];

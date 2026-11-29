@@ -160,6 +160,13 @@ try {
   await req(pupil,'PUT',progressEndpoint,{revision:2,version:0,completedSets:[1]});
   await req(pupil,'PUT',progressEndpoint,{revision:2,version:0,completedSets:[1]},409);
   assert.deepEqual((await req(pupil,'GET','/me/workout-plans'))[0].workouts[0].exercises[0].studentProgress.completedSets,[1]);
+  await req(pupil,'PUT',progressEndpoint,{revision:2,version:1,completedSets:[0]});
+  await req(pupil,'PUT',loadEndpoint,{revision:2,loads:[12.5]});
+  await req(pupil,'PUT',progressEndpoint,{revision:2,version:2,completedSets:[1]});
+  await req(teacher,'GET',`/me/workouts/${wid}/load-history`,undefined,403);
+  await req(anon,'GET',`/me/workouts/${wid}/load-history`,undefined,401);
+  await req(pupil,'GET','/me/workouts/missing/load-history',undefined,404);
+  assert.equal((await req(pupil,'GET',`/me/workouts/${wid}/load-history`)).exercises[0].points.length,0);
   const group=await req(teacher,'POST','/fitness-groups',{name:'Grupo sintético',description:'Participação voluntária'},201);
   await req(other,'GET','/fitness-groups/'+group.id,undefined,404);
   await req(pupil,'GET','/fitness-groups/'+group.id,undefined,404);
@@ -176,6 +183,10 @@ try {
   await req(teacher,'POST',`/me/workouts/${wid}/completion`,{},403);
   await req(pupil,'POST','/me/workouts/missing/completion',{},404);
   const completion=await req(pupil,'POST',`/me/workouts/${wid}/completion`,{},201);
+  assert.equal(completion.loads[0].load,12.5);
+  assert.equal((await req(pupil,'GET',`/me/workouts/${wid}/load-history`)).exercises[0].points[0].load,12.5);
+  assert.equal((await req(pupil,'GET','/me/workout-plans'))[0].workouts[0].executionSummary.count,1);
+  await req(pupil,'PUT',loadEndpoint,{revision:2,loads:[0]});
   assert.equal((await req(pupil,'POST',`/me/workouts/${wid}/completion`,{},201)).id,completion.id);
   assert.equal((await req(pupil,'GET','/me/workout-plans'))[0].workouts[0].completions.length,1);
   const completionNews=(await req(teacher,'GET','/notifications/feed')).find(n=>n.kind==='workout_completed');
