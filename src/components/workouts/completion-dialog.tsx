@@ -7,7 +7,7 @@ import { pickWorkoutPhoto } from '@/features/personal/workout-photo';
 import type { FitnessGroupSummary } from '../../../shared/groups';
 import type { WorkoutData } from '../../../shared/workouts';
 import { brazilToday } from '../../../shared/notifications';
-export function CompletionDialog({workout,close,reload,recording,error,retry,totalSets,completionId}:{workout:WorkoutData;close:()=>void;reload:()=>Promise<void>;recording:boolean;error:string;retry:()=>void;totalSets:number;completionId?:string}){
+export function CompletionDialog({workout,close,reload,recording,error,retry,totalSets,completionId,returnLabel='Voltar ao treino'}:{workout:WorkoutData;close:()=>void;reload:()=>Promise<void>;recording:boolean;error:string;retry:()=>void;totalSets:number;completionId?:string;returnLabel?:string}){
   const [compose,setCompose]=useState(false),[comment,setComment]=useState(''),[photo,setPhoto]=useState(''),[groupId,setGroupId]=useState(''),[busy,setBusy]=useState(false),[failure,setFailure]=useState('');
   const sending=useRef(false),[sent,setSent]=useState(false);
   const [opacity]=useState(()=>new Animated.Value(1));
@@ -24,7 +24,7 @@ export function CompletionDialog({workout,close,reload,recording,error,retry,tot
       <Label bold>Como foi seu treino hoje?</Label>
       <Notice>{recording?'Registrando conclusão…':''}</Notice><Notice error>{error||failure}</Notice>
       {error&&<Button disabled={recording} onPress={retry}>Tentar registrar conclusão</Button>}
-      {sent ? <><Notice>Feedback enviado com sucesso.</Notice><Button onPress={close}>Voltar ao treino</Button></> : <>
+      {sent ? <><Notice>Feedback enviado com sucesso.</Notice><Button onPress={close}>{returnLabel}</Button></> : <>
         <Field label="Feedback ao professor (opcional)" placeholder="Conte ao seu professor como foi seu treino, suas dificuldades ou observações." value={comment} onChangeText={setComment} multiline maxLength={2000} editable={!busy}/>
         {!compose&&<Button disabled={busy} variant="secondary" onPress={()=>setCompose(true)}>Adicionar foto ou compartilhar com grupo</Button>}
         {compose&&<>

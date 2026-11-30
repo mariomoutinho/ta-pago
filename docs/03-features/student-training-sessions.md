@@ -4,7 +4,7 @@
   "title": "Sessões, sequência de treinos e calendário particular do aluno",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-29",
+  "updated_at": "2026-11-30",
   "language": "pt-BR",
   "tags": ["03-features", "student", "workout"],
   "indexable": true,
@@ -23,6 +23,7 @@
     "src/components/student/session-finalization.tsx",
     "src/components/student/home.tsx",
     "src/components/student/daily-sessions.tsx",
+    "src/components/workouts/completion-dialog.tsx",
     "src/components/student/register-activity.tsx",
     "src/features/personal/session-photo.ts",
     "src/features/personal/session-photo.web.ts",
@@ -38,7 +39,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -69,6 +70,8 @@ activeKey é único e recebe a conta somente enquanto a sessão permanece aberta
 Pausar a sessão preserva também o restante do intervalo, distinguindo intervalos já pausados manualmente daqueles suspensos pela sessão. Retomar a sessão só reativa os intervalos suspensos por ela. Pausar um intervalo isolado não pausa a duração da sessão. O tempo acumulado das pausas da sessão usa segundos, permitindo pausas de semanas/meses sem exceder o limite de milissegundos em Int32; os intervalos individuais mantêm precisão em milissegundos.
 
 Finalizar valida todas as séries e a ausência de pending, calcula duração sem pausas da sessão, cria WorkoutCompletion com sessionId único, cargas e snapshot, associa feedback por completionId e atualiza a sequência na mesma transação. A finalização repetida devolve a mesma sessão sem incrementar históricos. Uma nova execução da mesma prescrição, inclusive no mesmo dia, recebe outro ID e progresso zero.
+
+Após Finalizar treino confirmar o salvamento e concluir os uploads selecionados, a execução retorna automaticamente à tela inicial com router.replace('/'). O calendário e o próximo treino são consultados novamente ao receber foco; a sinalização ao professor vinculado continua no fluxo de finalização do servidor. Erros ao finalizar ou enviar fotos mantêm a tela e permitem tentar novamente sem duplicar a conclusão. O compartilhamento opcional com grupo permanece disponível no histórico da sessão, usando o completionId daquela ocorrência.
 
 Os comandos trazem sessionId, revisão, versão e operationId. A conta autenticada e os relacionamentos são validados no servidor. Contagens e amostras não são aceitas diretamente do cliente. A prescrição congelada preserva nomes, séries e orientações da ocorrência; alterações do professor durante uma sessão impedem novos comandos com revisão antiga e permitem encerrá-la explicitamente. Uma sessão pendente não é descartada silenciosamente.
 

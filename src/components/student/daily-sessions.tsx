@@ -7,10 +7,11 @@ import { api, formatDate, message } from '@/features/personal/api';
 import { useResource } from '@/features/personal/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import type { TrainingSession } from '../../../shared/training-session';
-import type { SessionSnapshot } from '../../../shared/workout-sessions';
+import type { SessionSnapshot, WorkoutSession } from '../../../shared/workout-sessions';
 import { formatLoad } from '../../../shared/load-evolution';
 import { PrivatePhoto } from './private-photo';
 import { selectSessionPhoto } from '@/features/personal/session-photo';
+import { CompletionDialog } from '../workouts/completion-dialog';
 type Historical = TrainingSession & { legacy?: boolean; sessionSnapshot?: SessionSnapshot | null };
 export const sessionTime = (value: string | null) => value ? new Intl.DateTimeFormat('pt-BR',{ hour: '2-digit',minute: '2-digit',timeZone: 'America/Sao_Paulo' }).format(new Date(value)) : 'Horário de início não registrado';
 export function DailySessions({ date, changed }: { date: string; changed: () => void }) {
@@ -29,17 +30,20 @@ function SessionHistory({ value, close, changed }: { value: Historical; close: (
   const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;
   const [error,setError] = useState(''), [busy,setBusy] = useState(false);
   const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);
+  const [shareCompletion,setShareCompletion] = useState<string | null>(null);
   async function addPhoto() {
     setBusy(true); setError('');
     try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }
     catch(e) { setError(message(e)); } finally { setBusy(false); }
   }
+  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error="" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel="Voltar ao histórico" />;
   return <Dialog title="Histórico da sessão" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>
     <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>
     {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}
     <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>
     {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}
     {!value.legacy && <Button disabled={busy} variant="secondary" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}
+    {!value.legacy && session.workoutId && <Button disabled={busy} variant="secondary" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}
     {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant="secondary" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}
   </>}<Button variant="secondary" onPress={close}>Fechar histórico</Button></View></Dialog>;
 }

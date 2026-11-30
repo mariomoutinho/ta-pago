@@ -7,6 +7,7 @@ import type { Server } from "node:http";
 import { createDb } from "../../../server/db";
 import { createTestApp as createApp, provisionBrowserPersonal, authorizeFixtureAdmin } from "../fixtures";
 import { seed } from "../../../server/seed";
+import { brazilToday } from "../../../shared/notifications";
 const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
@@ -97,15 +98,14 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click();
     await expect(page.getByText('Conexão interrompida', { exact: true })).toBeVisible(); await expect(feedback).toHaveValue('Concluí as séries com boa técnica.');
     await page.unroute('**/api/me/training-sessions/*/finalize'); await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click();
-    await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(base + '/');
     const completion = await db.workoutCompletion.findFirstOrThrow({ where: { workoutId: workout.id } });
     expect(await db.workoutCompletion.count({ where: { workoutId: workout.id } })).toBe(1);
     const saved = await db.workoutFeedback.findFirstOrThrow({ where: { workoutId: workout.id } }); expect(saved.completionId).toBe(completion.id);
     expect((await page.request.post(base + '/api/me/workouts/' + workout.id + '/feedbacks', { headers, data: { requestId: saved.requestId, comment: saved.comment, completionId: completion.id } })).status()).toBe(201);
     expect(await db.workoutFeedback.count({ where: { workoutId: workout.id } })).toBe(1);
     expect((await page.request.post(base + '/api/me/workouts/' + workout.id + '/feedbacks', { headers, data: { requestId: 'foreign-completion-test', comment: 'Inválido', completionId: 'foreign-id' } })).status()).toBe(400);
-    await page.getByRole('button', { name: 'Voltar à rotina', exact: true }).click();
-    await page.getByRole('tab', { name: 'Início', exact: true }).click(); await expect(page.getByTestId('student-month-total')).toHaveText('1');
+    await expect(page.getByTestId('student-month-total')).toHaveText('1');
     const teacherPage = await teacher.newPage(); await teacherPage.goto(base);
     const dismiss = teacherPage.getByRole('button', { name: 'Agora não', exact: true }); await teacherPage.addLocatorHandler(dismiss, async locator => { await locator.click(); });
     await teacherPage.getByRole('button', { name: /^Novidades/ }).click();
@@ -119,8 +119,8 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
     await expect(counter(2)).toBeEnabled(); await counter(2).click(); await expect(counter(1)).toBeEnabled(); await expect(page.getByRole('timer')).toHaveCount(0);
     await page.clock.fastForward(1000); await counter(1).click(); await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click(); await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
-    await page.getByRole('tab', { name: 'Início', exact: true }).click(); await expect(page.getByTestId('student-month-total')).toHaveText('2');
+    await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click(); await expect(page).toHaveURL(base + '/');
+    await expect(page.getByTestId('student-month-total')).toHaveText('2');
     expect(await db.workoutFeedback.count({ where: { workoutId: plan.workouts[1].id } })).toBe(0);
     const month = completion.completedOn.slice(0, 7);
     const calendar = await (await page.request.get(base + '/api/me/workout-calendar?month=' + month)).json(); expect(calendar.days).toHaveLength(1); expect(calendar.days[0].count).toBe(2);
@@ -1539,7 +1539,9 @@ test("personal prepara treino sem aluno e copia para o perfil sem alterar o mode
     await pupil.getByRole('button', { name: 'Registrar série de Agachamento modelo: 1 restantes', exact: true }).click();
     await expect(pupil.getByText('Todas as séries realizadas',{exact:true})).toBeVisible();
     await pupil.getByRole('button',{name:'Finalizar treino',exact:true}).click();
-    await expect(pupil.getByText('Treino concluído!',{exact:true})).toBeVisible();
+    await expect(pupil).toHaveURL(base+'/');
+    await pupil.getByRole('button',{name:new RegExp('^'+brazilToday().split('-').reverse().join('/')+',')}).click();
+    await pupil.getByRole('button',{name:'Consultar sessão Treino adaptado ao aluno',exact:true}).click();
     await pupil.getByRole('button',{name:'Compartilhar com grupo (opcional)',exact:true}).click();
     await pupil.getByLabel('Feedback ao professor (opcional)',{exact:true}).fill('Concluído com constância!');
     await pupil.getByRole('button',{name:'Adicionar foto ou compartilhar com grupo',exact:true}).click();
@@ -1551,7 +1553,8 @@ test("personal prepara treino sem aluno e copia para o perfil sem alterar o mode
     await pupil.screenshot({path:'test-results/student-completion-mobile.png',fullPage:true});
     await pupil.getByRole('button',{name:'Enviar feedback',exact:true}).click();
     await expect(pupil.getByText('Feedback enviado com sucesso.',{exact:true})).toBeVisible();
-    await pupil.getByRole('button',{name:'Voltar ao treino',exact:true}).click();
+    await pupil.getByRole('button',{name:'Voltar ao histórico',exact:true}).click();
+    await pupil.getByRole('button',{name:'Fechar histórico',exact:true}).click();
     const shared=await (await page.request.get(base+'/api/fitness-groups/'+group.id)).json();
     expect(shared.posts).toHaveLength(1);expect(shared.posts[0].photo).toMatch(/^data:image\/jpeg;base64,/);
     expect(shared.challenges[0].ranking[0].count).toBe(1);
@@ -1564,7 +1567,7 @@ test("personal prepara treino sem aluno e copia para o perfil sem alterar o mode
     expect((await (await page.request.get(base+'/api/fitness-groups/'+group.id)).json()).posts).toHaveLength(0);
     expect((await (await pupil.request.get(base+'/api/me/workout-plans')).json())[0].workouts[0].feedbacks[0].groupId).toBeNull();
     expect((await (await pupil.request.get(base+'/api/me/workout-plans')).json())[0].workouts[0].completions).toHaveLength(1);
-    await pupil.reload(); await expect(pupil.getByRole('button',{name:'Iniciar treino',exact:true})).toBeVisible();
+    await pupil.goto(base+'/treinos?rotina='+plans[0].id+'&treino='+plans[0].workouts[0].id); await expect(pupil.getByRole('button',{name:'Iniciar treino',exact:true})).toBeVisible();
     await expect(pupil.getByRole('button',{name:'Registrar série de Agachamento modelo: 3 restantes',exact:true})).toBeDisabled();
     await expect(pupil.getByRole('button', { name: /Liberar rotina/ })).toHaveCount(0);
   } finally { await pupilContext.close(); }
