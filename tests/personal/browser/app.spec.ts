@@ -11,6 +11,30 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
+test('login persiste ao reabrir o navegador e só sai pela ação explícita', async ({ browser }) => {
+  const headers = { 'X-Requested-With': 'TaPago' };
+  const first = await browser.newContext();
+  const registered = await first.request.post(base + '/api/auth/register', { headers, data: { name: 'Aluno Persistente', email: 'persistent-browser@example.test', password: 'senha-sintetica-12345', role: 'student' } });
+  expect(registered.status()).toBe(201);
+  const cookie = (await first.cookies()).find(c => c.name === 'tapago_session')!;
+  expect(cookie.httpOnly).toBe(true);
+  expect(cookie.expires).toBeGreaterThan(Date.now() / 1000 + 399 * 86400);
+  const state = await first.storageState();
+  await first.close();
+  const reopened = await browser.newContext({ storageState: state });
+  try {
+    const page = await reopened.newPage();
+    await page.goto(base + '/perfil');
+    await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Sair da conta', exact: true }).click();
+    await expect.poll(async () => (await (await reopened.request.get(base + '/api/auth/status')).json()).user).toBeNull();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toHaveCount(0);
+  } finally { await reopened.close(); }
+});
+
 test('controle Focus registra séries, recupera descanso, conclui e entrega feedback ao professor', async ({ page, browser }) => {
   const headers = { 'X-Requested-With': 'TaPago' }, teacher = await browser.newContext();
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));

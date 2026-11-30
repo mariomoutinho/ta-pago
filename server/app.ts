@@ -37,6 +37,7 @@ import { adminRoutes } from "./admin";
 import { trainingSessionRoutes } from './training-sessions';
 
 type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean };
+const persistentSessionExpiry = new Date("9999-12-31T23:59:59.000Z");
 const identity = (res: express.Response) => res.locals.user as Identity;
 const studentInclude = {
   program: true,
@@ -118,7 +119,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
       process.env.NODE_ENV === "production" ||
       process.env.COOKIE_SECURE === "true",
     path: "/",
-    maxAge: 12 * 60 * 60 * 1000,
+    maxAge: 400 * 24 * 60 * 60 * 1000,
   };
   const limit = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -141,14 +142,19 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
   const tokenFrom = (req: express.Request) =>
     req.get("Authorization")?.replace(/^Bearer /, "") ??
     req.cookies.tapago_session;
-  async function sessionUser(req: express.Request) {
+  async function sessionUser(req: express.Request, res: express.Response) {
     const token = tokenFrom(req);
     if (typeof token !== "string") return null;
     const session = await db.session.findUnique({
       where: { id: sessionKey(token) },
       include: { user: true },
     });
-    return session && session.expiresAt > new Date() && authorizedAccount(session.user) ? session.user : null;
+    if (!session || session.expiresAt <= new Date() || !authorizedAccount(session.user)) return null;
+    if (session.expiresAt.getTime() !== persistentSessionExpiry.getTime()) {
+      await db.session.update({ where: { id: session.id }, data: { expiresAt: persistentSessionExpiry } });
+    }
+    if (!req.get("Authorization")) res.cookie("tapago_session", token, cookie);
+    return session.user;
   }
   async function establish(
     req: express.Request,
@@ -162,7 +168,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
       data: {
         id: sessionKey(token),
         userId: user.id,
-        expiresAt: new Date(Date.now() + cookie.maxAge),
+        expiresAt: persistentSessionExpiry,
       },
     });
     res
@@ -174,7 +180,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
       });
   }
   app.get("/api/auth/status", async (req, res) => {
-    const user = await sessionUser(req);
+    const user = await sessionUser(req, res);
     res.json({ user: user ? publicUser(user) : null });
   });
   app.post("/api/auth/register", limit, async (req, res) => {
@@ -213,7 +219,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
   app.use("/api/public/enrollment", publicEnrollmentRoutes(db, notify));
   app.use("/api/public/student-access",studentAccessRoutes(db));
   app.use("/api", async (req, res, next) => {
-    const user = await sessionUser(req);
+    const user = await sessionUser(req, res);
     if (!user) throw new HttpError(401, "Entre na sua conta para continuar");
     res.locals.user = publicUser(user);
     next();

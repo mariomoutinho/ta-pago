@@ -4,7 +4,7 @@
   "title": "Módulo Personal integrado",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-29",
+  "updated_at": "2026-11-30",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -12,6 +12,7 @@
   "indexable": true,
   "sources": [
     "shared/load-evolution.ts",
+    "backend-php/tests/session-persistence.php",
     "src/components/student/load-evolution.tsx",
     "src/components/student/load-chart.tsx",
     "src/components/student/routine-banner.tsx",
@@ -108,7 +109,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.24.0",
+  "version": "4.25.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -124,6 +125,14 @@
 ---
 
 # Módulo Personal integrado
+
+## Persistência do acesso
+
+O login permanece válido no servidor até sair da conta ou revogar o acesso. PHP e Express deixaram de encerrar o acesso automaticamente após 12 horas. Novas sessões usam a data técnica 9999-12-31; sessões antigas ainda válidas são promovidas ao novo comportamento quando autenticam uma requisição. Sessões já expiradas, excluídas ou de contas sem autorização não são reativadas.
+
+No navegador, o cookie HttpOnly e SameSite=Strict dura até 400 dias e é renovado durante o uso; em produção continua Secure. Apagar dados do navegador, usar janela privada ou atingir limites próprios de retenção do navegador pode exigir novo login. O aplicativo nativo mantém o token no SecureStore. Atualizações preservam a tabela Session e não substituem cookies ou tokens válidos. O botão Sair revoga a sessão no banco e remove a credencial do dispositivo.
+
+Os testes de autenticação com SQLite cobrem reabertura após 350 dias, nova instância do servidor, renovação do cookie, promoção de sessão antiga válida, rejeição de sessão expirada, token nativo e revogação ao sair. O ensaio PHP executa o trait real de sessão com armazenamento sintético em memória, incluindo manutenção das restrições de autorização.
 
 O acompanhamento Compasso foi incorporado ao aplicativo Expo Tá Pago com componentes compartilhados, logo TP e cores preto, branco e vermelho. Não depende de iframe nem de manter o aplicativo anterior aberto.
 

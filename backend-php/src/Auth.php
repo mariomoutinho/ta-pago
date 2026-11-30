@@ -2,7 +2,11 @@
 declare(strict_types=1);
 namespace TaPago;
 
+const PERSISTENT_SESSION_EXPIRY = '9999-12-31T23:59:59.000Z';
+const SESSION_COOKIE_SECONDS = 400 * 86400;
+
 trait Auth {
+    // A sessão é revogada ao sair; o cookie durável é renovado durante o uso.
     private function studentAccess(string $method,string $code,array $body): array {
         ensure(preg_match('/^[a-f0-9]{64}$/D',$code)===1,'Convite inválido ou expirado');
         $invite=$this->db->one('Invitation','tokenHash=?',[hash('sha256',$code)],$this->writing);
@@ -46,7 +50,12 @@ trait Auth {
         if (!$session) return null;
         $this->sessionId=$session['id'];
         $u=$this->db->one('User','id=?',[$session['userId']]);
-        return $u && $this->authorizedAccount($u) ? $this->adminUser($u) : null;
+        if (!$u || !$this->authorizedAccount($u)) return null;
+        if ($session['expiresAt'] !== PERSISTENT_SESSION_EXPIRY) {
+            $this->db->update('Session',$session['id'],['expiresAt'=>PERSISTENT_SESSION_EXPIRY]);
+        }
+        if (!str_starts_with($authorization,'Bearer ')) $this->cookie($token,time()+SESSION_COOKIE_SECONDS);
+        return $this->adminUser($u);
     }
     private function cookie(string $token, int $expires): void {
         setcookie('tapago_session_php',$token,['expires'=>$expires,'path'=>($this->config['basePath']?:'').'/',
@@ -74,8 +83,8 @@ trait Auth {
         }
         $token=bin2hex(random_bytes(32));
         $this->db->query('DELETE FROM Session WHERE expiresAt<?',[now()]);
-        $this->db->create('Session',['id'=>hash('sha256',$token),'userId'=>$user['id'],'expiresAt'=>at(time()+43200)]);
-        $this->cookie($token,time()+43200);
+        $this->db->create('Session',['id'=>hash('sha256',$token),'userId'=>$user['id'],'expiresAt'=>PERSISTENT_SESSION_EXPIRY]);
+        $this->cookie($token,time()+SESSION_COOKIE_SECONDS);
         $out=['user'=>$this->adminUser($user)];
         if (($_SERVER['HTTP_X_CLIENT_PLATFORM']??'')==='native') $out['token']=$token;
         return $out;
