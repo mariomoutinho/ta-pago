@@ -1,0 +1,55 @@
+import { test, expect, type Page } from '@playwright/test';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import type { Server } from 'node:http';
+import { createDb } from '../../../server/db';
+import { createTestApp, provisionBrowserPersonal } from '../fixtures';
+
+const folder=mkdtempSync(path.join(tmpdir(),'tapago-profile-')),url=`file:${folder}/test.db`,db=createDb(url);
+const base='http://127.0.0.1:3208',headers={'X-Requested-With':'TaPago'};
+let server: Server;
+test.beforeAll(async()=>{writeFileSync(path.join(folder,'test.db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});process.env.PERSONAL_APP_ORIGINS=base;server=createTestApp(db).listen(3208,'127.0.0.1');});
+test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
+
+async function fullProfile(page: Page,file: string){const box=await page.getByTestId('student-profile-content').boundingBox();const width=page.viewportSize()!.width;await page.setViewportSize({width,height:Math.ceil(box!.height+220)});await page.screenshot({path:file,fullPage:true,animations:'disabled'});await page.setViewportSize({width,height:852});}
+
+for(const theme of ['dark','light'])test(`perfil do aluno: layout, navegação e vínculo real ${theme}`,async({page,browser})=>{
+  test.setTimeout(120000);const teacher=await browser.newContext(),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+    await provisionBrowserPersonal(db,teacher.request,base,{headers,data:{name:'Professor Perfil',email:`profile-teacher-${theme}@example.test`,password:'teste123',role:'personal'}});
+    const student=await(await teacher.request.post(base+'/api/students',{headers,data:{name:'Aluno Perfil',mainGoal:'Hipertrofia muscular',startDate:'2026-11-30'}})).json();
+    const registered=await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno Perfil',email:`profile-student-${theme}@example.test`,password:'teste123',role:'student'}});expect(registered.status()).toBe(201);
+    const invite=await(await teacher.request.post(base+`/api/students/${student.id}/invite`,{headers})).json();expect((await page.request.post(base+'/api/me/claim',{headers,data:{code:invite.code}})).status()).toBe(200);
+    const ex=await(await teacher.request.post(base+'/api/exercises',{headers,data:{name:'Mobilidade perfil',muscleGroup:'Ombros',category:'Mobilidade'}})).json();
+    const plan=await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina perfil',objective:'Mobilidade',difficulty:'Iniciante',startsAt:'2026-11-30',status:'ativo',workouts:[{name:'Treino perfil',exercises:[{exerciseId:ex.id,series:[{sets:1,repetitions:'10',restSeconds:0}]}]}]}});expect(plan.status(),await plan.text()).toBe(201);
+    await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);await page.setViewportSize({width:393,height:852});await page.goto(base+'/perfil');
+    await expect(page.getByRole('heading',{name:'Meu perfil',exact:true})).toBeVisible();await expect(page.getByTestId('student-profile-identity')).toContainText('Aluno Perfil');await expect(page.getByTestId('student-profile-identity')).toContainText(`profile-student-${theme}@example.test`);await expect(page.getByRole('img',{name:'Ícone de perfil do aluno',exact:true})).toBeVisible();
+    const card=page.getByTestId('student-profile-teacher-'+student.id).filter({visible:true});await expect(card).toContainText('Professor Perfil');await expect(card).toContainText('Vínculo ativo');await expect(card).toContainText('Seu objetivo: Hipertrofia muscular');
+    await expect(page.getByRole('tab',{name:'Perfil',exact:true})).toHaveAttribute('aria-selected','true');
+    const parts=['student-profile-identity','student-profile-workouts','student-profile-teacher-'+student.id,'student-profile-connect','student-profile-account'];
+    const boxes=await Promise.all(parts.map(id=>page.getByTestId(id).boundingBox()));for(let i=1;i<boxes.length;i++)expect(boxes[i]!.y-boxes[i-1]!.y-boxes[i-1]!.height).toBeGreaterThanOrEqual(15);
+    await page.screenshot({path:`data/student-profile-top-${theme}.png`,animations:'disabled'});await fullProfile(page,`data/student-profile-full-${theme}.png`);
+    for(const [id,name]of[['student-profile-identity','identity'],['student-profile-teacher-'+student.id,'teacher'],['student-profile-account','account']])await page.getByTestId(id).screenshot({path:`data/student-profile-${name}-${theme}.png`,animations:'disabled'});
+    for(const width of [320,360,390,393,430,768,1440]){await page.setViewportSize({width,height:852});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);const logout=page.getByRole('button',{name:'Sair da conta',exact:true});await logout.scrollIntoViewIfNeeded();await expect(logout).toBeInViewport();const button=await logout.boundingBox(),nav=await page.getByRole('tablist').boundingBox();expect(button!.height).toBeGreaterThanOrEqual(44);expect(button!.y+button!.height).toBeLessThanOrEqual(nav!.y);}
+    await page.setViewportSize({width:320,height:852});await fullProfile(page,`data/student-profile-320-${theme}.png`);await page.setViewportSize({width:393,height:852});await page.getByRole('button',{name:'Sair da conta',exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:`data/student-profile-bottom-${theme}.png`,animations:'disabled'});
+    await page.getByRole('button',{name:theme==='dark'?'Ativar tema claro':'Ativar tema escuro',exact:true}).click();await expect(page.getByRole('button',{name:theme==='dark'?'Ativar tema escuro':'Ativar tema claro',exact:true})).toBeVisible();await expect(page.getByTestId('student-profile-identity')).toContainText('Aluno Perfil');
+    await page.getByRole('button',{name:'Ver meus treinos',exact:true}).click();await expect(page).toHaveURL(base+'/treinos');await page.getByRole('tab',{name:'Perfil',exact:true}).click();
+    await page.getByRole('button',{name:'Grupos e desafios',exact:true}).click();await expect(page).toHaveURL(base+'/grupos');await page.getByRole('tab',{name:'Perfil',exact:true}).click();
+    await page.getByRole('button',{name:'Abrir meu acompanhamento',exact:true}).click();await expect(page).toHaveURL(base+'/acompanhamento/'+student.id);await page.getByRole('tab',{name:'Perfil',exact:true}).click();
+    await page.getByRole('button',{name:'Conectar com outro professor',exact:true}).click();await page.getByLabel('Código de convite',{exact:true}).fill('convite-de-teste-invalido');await page.getByRole('button',{name:'Aceitar convite',exact:true}).click();await expect(page.getByText('Convite inválido ou expirado',{exact:true})).toBeVisible();await expect(card).toContainText('Professor Perfil');await page.getByRole('button',{name:'Fechar convite',exact:true}).click();await expect(page.getByLabel('Código de convite',{exact:true})).toHaveCount(0);
+    const another=await browser.newContext();try{await provisionBrowserPersonal(db,another.request,base,{headers,data:{name:'Outro Professor',email:`another-profile-${theme}@example.test`,password:'teste123',role:'personal'}});const linked=await(await another.request.post(base+'/api/students',{headers,data:{name:'Aluno adicional',startDate:'2026-11-30'}})).json();const code=await(await another.request.post(base+`/api/students/${linked.id}/invite`,{headers})).json();await page.getByRole('button',{name:'Conectar com outro professor',exact:true}).click();await page.getByLabel('Código de convite',{exact:true}).fill(code.code);await page.getByRole('button',{name:'Aceitar convite',exact:true}).click();await expect(page.getByTestId('student-profile-teacher-'+linked.id)).toContainText('Outro Professor');await expect(card).toContainText('Professor Perfil');}finally{await another.close();}
+    await page.getByRole('button',{name:'Sair da conta',exact:true}).click();await expect.poll(async()=>(await(await page.request.get(base+'/api/auth/status')).json()).user).toBeNull();expect(errors).toEqual([]);
+  }finally{await teacher.close();}
+});
+
+test('perfil vazio, falha, dados extensos e vínculo encerrado sem informação inventada',async({page})=>{
+  let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/api/me/students',async route=>{await held;await route.continue();},{times:1});
+  await page.setViewportSize({width:320,height:852});await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno sem vínculo',email:'empty-profile@example.test',password:'teste123',role:'student'}});await page.goto(base+'/perfil');await expect(page.getByText('Carregando seu perfil…',{exact:true})).toBeVisible();await expect(page.getByTestId('student-profile-no-teacher')).toHaveCount(0);release();await expect(page.getByText('Você ainda não possui um professor vinculado.',{exact:true})).toBeVisible();await expect(page.getByLabel('Código de convite',{exact:true})).toBeVisible();await expect(page.getByText('Vínculo ativo',{exact:true})).toHaveCount(0);
+  let fail=true;
+  await page.route('**/api/me/students',route=>route.fulfill(fail?{status:503,json:{error:'Perfil temporariamente indisponível'}}:{json:[{id:'ended-fixture',name:'Aluno sem vínculo',mainGoal:'',linkStatus:'ended',personal:{name:'Professor com nome muito extenso '.repeat(6)}}]}));
+  await page.reload();await expect(page.getByText('Perfil temporariamente indisponível',{exact:true})).toBeVisible();await expect(page.getByTestId('student-profile-no-teacher')).toHaveCount(0);fail=false;await page.getByRole('button',{name:'Tentar novamente',exact:true}).click();await expect(page.getByText('Vínculo encerrado',{exact:true})).toBeVisible();await expect(page.getByText('Objetivo não informado.',{exact:true})).toBeVisible();
+  await page.route('**/api/auth/status',route=>route.fulfill({json:{user:{id:'long-fixture',name:'NomeMuitoExtensoSemEspacos'.repeat(8),email:'emailmuitoextenso'.repeat(12)+'@example.test',role:'student'}}}));await page.reload();await expect(page.getByTestId('student-profile-identity')).toContainText('NomeMuitoExtensoSemEspacos');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await fullProfile(page,'data/student-profile-long-empty-320.png');
+});

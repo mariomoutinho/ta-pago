@@ -42,6 +42,9 @@
     "src/components/student/home.tsx",
     "src/components/student/layout.tsx",
     "src/components/student/profile.tsx",
+    "src/components/student/profile-visuals.tsx",
+    "tests/personal/browser/student-profile.spec.ts",
+    "tests/personal/browser/student-profile-local.spec.ts",
     "src/constants/focus.ts",
     "shared/student-calendar.ts",
     "server/admin.ts",
@@ -109,7 +112,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.25.0",
+  "version": "4.26.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -125,6 +128,16 @@
 ---
 
 # Módulo Personal integrado
+
+## Meu perfil do aluno
+
+A rota /perfil reutiliza StudentLayout (marca, alternância de tema, notificações e navegação inferior) e Page, Card, Button, Field, Label e Notice. A apresentação segue a referência aprovada: identificação da página, card de identidade autenticada, Meus treinos, cards dos professores vinculados, ação independente de conexão e Conta. ProfileCard aplica padding de 16 px e raio de 14 px; o conteúdo usa margens laterais do Focus e intervalos de 16 px. Ações mantêm altura mínima de 44 px e o conteúdo permite rolagem natural acima da navegação.
+
+StudentIdentity mostra nome e e-mail da sessão, com ícone de usuário, gradiente vermelho e divisor vertical. O contrato User existente não possui fotografia de avatar; o redesign não adiciona campo, upload, API ou migração. ProfileGlow usa SVG e tokens de tema para iluminação vermelha discreta, com opacidade reduzida no tema claro. Os cards claros usam superfícies claras; os estados do vínculo usam neutros e vermelho translúcido.
+
+Professores e objetivos vêm de /me/students, e os treinos de /me/workout-plans. Vínculo encerrado não é apresentado como ativo, objetivo vazio é indicado sem preencher dados fictícios e o convite continua usando /me/claim. Conexão pode adicionar outro vínculo sem encerrar o existente. O botão de saída usa o mesmo logout; nenhuma regra de autenticação foi alterada. A página inclui estados de carregamento, erro com repetição e ausência de professor ou treino publicado.
+
+Os testes de navegador usam dados sintéticos e validam identidade, convite, acompanhamento, treinos, grupos, logout, temas, espaçamentos e larguras de 320, 360, 390, 393, 430, 768 e 1440 px. A revisão local optativa com RONALDO_LOCAL_REVIEW=1 usa o Ronaldo existente apenas para capturas, cria e remove uma sessão temporária própria e compara fingerprints de contas, vínculos, rotinas e conclusões para detectar mudanças indevidas. Capturas e relatórios locais não entram no catálogo nem no Git.
 
 ## Persistência do acesso
 
