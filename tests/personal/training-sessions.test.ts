@@ -27,6 +27,8 @@ beforeAll(async () => {
 });
 afterAll(async () => { await db.$disconnect(); rmSync(folder,{ recursive: true,force: true }); });
 const post = (url: string,data = {}) => pupil.post('/api'+url).set(headers).send(data);
+const edit = (id: string, data: object) => pupil.put(`/api/me/training-sessions/${id}`).set(headers).send(data);
+
 const recommendation = async () => (await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((p: any) => p.planId === plans[0].id).workout.id;
 const start = async (workout: any,requestId = `start-${now}-${Math.random()}`) => { const r = await post(`/me/workouts/${workout.id}/start`,{ requestId }); expect(r.status,JSON.stringify(r.body)).toBe(200); return r.body; };
 async function series(workout: any, session: any, action: string, progress: any = null, id = `series-${Math.random()}`, extra = {}) {
@@ -103,4 +105,39 @@ it('adota progresso anterior sem perder descanso e protege início e finalizaç�
   await post(`/me/training-sessions/${longPause.id}/pause`); now += 35*86400000;
   const resumed = await post(`/me/training-sessions/${longPause.id}/resume`); expect(resumed.status).toBe(200); expect(resumed.body.pausedSeconds).toBe(35*86400);
   await post(`/me/training-sessions/${longPause.id}/abandon`);
+});
+
+it('edita atividade concluída, move a data e protege propriedade e campos imutáveis', async () => {
+  const created = await post('/me/training-sessions', { requestId: 'activity-edit-fixture', name: 'Antes', modality: 'Corrida', startedAt: '2026-10-31T08:00:00-03:00', durationSeconds: 1800 });
+  const id = created.body.id, initialCount = await db.trainingSession.count();
+  expect((await other.put(`/api/me/training-sessions/${id}`).set(headers).send({ name: 'Invasão' })).status).toBe(404);
+  expect((await teacher.put(`/api/me/training-sessions/${id}`).set(headers).send({ name: 'Professor' })).status).toBe(403);
+  for (const data of [{ status: 'ABANDONED' }, { accountId: 'outro' }, { durationSeconds: -10 }, { name: '' }, { startedAt: '2099-01-01T08:00:00Z' }, {}]) expect((await edit(id, data)).status).toBe(400);
+  const result = await edit(id, { name: 'Caminhada corrigida', modality: 'Caminhada', startedAt: '2026-11-01T22:30:00-03:00', durationSeconds: 2400, comment: 'Observação corrigida' });
+  expect(result.status, JSON.stringify(result.body)).toBe(200);
+  expect(result.body).toMatchObject({ id, name: 'Caminhada corrigida', localDate: '2026-11-01', durationSeconds: 2400, comment: 'Observação corrigida', endedAt: '2026-11-02T02:10:00.000Z' });
+  expect(await db.trainingSession.count()).toBe(initialCount);
+  expect((await pupil.get('/api/me/workout-calendar/day?date=2026-10-31')).body.some((s: any) => s.id === id)).toBe(false);
+  expect((await pupil.get('/api/me/workout-calendar/day?date=2026-11-01')).body.some((s: any) => s.id === id)).toBe(true);
+});
+
+it('habilita edição e fotografias de conclusão antiga sem duplicar calendário, sequência ou snapshot', async () => {
+  const w = plans[1].workouts[1];
+  const c = await db.workoutCompletion.create({ data: { workoutId: w.id, completedOn: '2026-05-02', loads: [{ fixture: 8 }], sessionSnapshot: { fixture: 'preservar', exercises: [] } } });
+  const before = await db.workoutPlan.findUniqueOrThrow({ where: { id: plans[1].id } });
+  const count = (await pupil.get('/api/me/workout-calendar?month=2026-05')).body.total;
+  expect((await other.post(`/api/me/training-sessions/from-completion/${c.id}`).set(headers).send({})).status).toBe(404);
+  const conversions = await Promise.all([post(`/me/training-sessions/from-completion/${c.id}`), post(`/me/training-sessions/from-completion/${c.id}`)]);
+  expect(conversions.map(r => r.status)).toEqual([200, 200]);
+  expect(conversions[0].body.id).toBe(conversions[1].body.id);
+  const id = conversions[0].body.id;
+  expect(conversions[0].body.startedAt).toBeNull();
+  expect((await edit(id, { durationSeconds: 1200 })).status).toBe(400);
+  expect((await edit(id, { name: 'Treino corrigido', comment: 'Nota do aluno' })).status).toBe(200);
+  const after = await db.workoutCompletion.findUniqueOrThrow({ where: { id: c.id } });
+  expect({ ...after, sessionId: null }).toEqual(c);
+  expect((await db.workoutPlan.findUniqueOrThrow({ where: { id: plans[1].id } })).sequenceState).toEqual(before.sequenceState);
+  expect((await pupil.get('/api/me/workout-calendar?month=2026-05')).body.total).toBe(count);
+  const detail = (await pupil.get(`/api/me/training-sessions/${id}`)).body;
+  expect(detail).toMatchObject({ startedAt: null, durationSeconds: null, name: 'Treino corrigido', editableComment: 'Nota do aluno', sessionSnapshot: c.sessionSnapshot });
 });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import type { Db } from './db';
 import { HttpError } from './evaluations';
-import { activitySchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
+import { activityEditSchema, activitySchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
 import { executionCommandSchema, type Prescription, type WorkoutData } from '../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../shared/workout-progress';
 import { transitionExecution, type ExecutionProgress } from '../shared/student-execution';
@@ -171,11 +171,41 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
     const result = await db.trainingSession.upsert({ where: { accountId_requestId: { accountId: account(res), requestId: data.requestId } }, update: {}, create: { accountId: account(res), requestId: data.requestId, name: data.name, modality: data.modality, comment: data.comment, localDate: localTrainingDate(start), startedAt: start, endedAt: new Date(+start + data.durationSeconds * 1000), durationSeconds: data.durationSeconds, status: 'COMPLETED', prescription: { exercises: [] } } });
     res.json(serialize(result));
   });
+  router.post('/me/training-sessions/from-completion/:id', async (req, res) => {
+    z.object({}).strict().parse(req.body);
+    const result = await db.$transaction(async tx => {
+      const completion = await tx.workoutCompletion.findFirst({ where: { id: String(req.params.id), workout: { plan: { student: { accountId: account(res) } } } }, include: { workout: { select: { name: true, planId: true } } } });
+      if (!completion) throw new HttpError(404, 'Atividade não encontrada');
+      if (completion.sessionId) return ownedSession(tx, completion.sessionId, account(res));
+      const session = await tx.trainingSession.create({ data: { accountId: account(res), requestId: `completion:${completion.id}`, workoutId: completion.workoutId, planId: completion.workout.planId, name: completion.workout.name, status: 'COMPLETED', startedAt: new Date(completion.completedOn + 'T12:00:00Z'), endedAt: completion.createdAt, localDate: completion.completedOn, durationSeconds: null, prescription: { exercises: [], legacyStartUnknown: true } } });
+      await tx.workoutCompletion.update({ where: { id: completion.id }, data: { sessionId: session.id } });
+      return session;
+    });
+    res.json(serialize(result));
+  });
+  router.put('/me/training-sessions/:id', async (req, res) => {
+    const data = activityEditSchema.parse(req.body);
+    const result = await db.$transaction(async tx => {
+      const session = await ownedSession(tx, String(req.params.id), account(res));
+      if (session.status !== 'COMPLETED') throw new HttpError(409, 'Edite apenas atividades concluídas.');
+      if (!Object.keys(data).length) throw new HttpError(400, 'Informe os dados da atividade.');
+      if (session.workoutId && ['modality', 'startedAt', 'durationSeconds'].some(key => key in data)) throw new HttpError(400, 'Neste treino, edite o nome e as observações.');
+      const changes: Record<string, unknown> = { ...data };
+      if (!session.workoutId) {
+        const start = data.startedAt ? new Date(data.startedAt) : session.startedAt;
+        const duration = data.durationSeconds ?? session.durationSeconds!;
+        if (+start + duration * 1000 > now()) throw new HttpError(400, 'Não registre uma atividade futura.');
+        Object.assign(changes, { startedAt: start, localDate: localTrainingDate(start), durationSeconds: duration, endedAt: new Date(+start + duration * 1000) });
+      }
+      return tx.trainingSession.update({ where: { id: session.id }, data: changes });
+    });
+    res.json(serialize(result));
+  });
   router.get('/me/training-sessions/:id', async (req, res) => {
     const session = await ownedSession(db, String(req.params.id), account(res));
     const completion = await db.workoutCompletion.findUnique({ where: { sessionId: session.id },select: { sessionSnapshot: true,feedbacks: { select: { comment: true } } } });
     const comment = [...new Set([session.comment,...(completion?.feedbacks.map(f => f.comment) ?? [])].filter(Boolean))].join('\n');
-    res.json({ ...serialize(session),comment,sessionSnapshot: completion?.sessionSnapshot ?? completionSnapshot(snapshotItems(session), session.localDate) });
+    res.json({ ...serialize(session),comment,editableComment: session.comment,sessionSnapshot: completion?.sessionSnapshot ?? completionSnapshot(snapshotItems(session), session.localDate) });
   });
   router.get('/me/workout-calendar', async (req, res) => {
     const month = calendarMonthSchema.parse(req.query.month), range = monthRange(month), accountId = account(res);

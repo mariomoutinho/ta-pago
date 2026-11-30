@@ -273,11 +273,13 @@ export function Dialog({
   children,
   onClose,
   animationType = 'fade',
+  closeOnBackdrop = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   animationType?: 'none' | 'fade';
+  closeOnBackdrop?: boolean;
 }) {
   const t = useTheme();
   const { height } = useWindowDimensions();
@@ -287,8 +289,10 @@ export function Dialog({
         style={s.overlay}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+        {closeOnBackdrop && <Pressable testID="dialog-backdrop" accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} style={StyleSheet.absoluteFill} />}
         <View
           accessibilityViewIsModal
+          testID="dialog-panel"
           style={[
             s.dialog,
             { backgroundColor: t.background, maxHeight: height * 0.92 },

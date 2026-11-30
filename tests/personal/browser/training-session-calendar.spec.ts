@@ -84,6 +84,7 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
   await expect(homeCalendar.getByRole('button', { name: /^28\/11\/2026, 2 treinos concluídos/ })).toBeVisible();
   await page.getByRole('button', { name: 'Registrar mais atividades', exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: `data/activity-add-more-${theme}.png`, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   await page.getByRole('button', { name: 'Registrar atividade', exact: true }).click();
   await expect(date).toBeVisible();
 });
@@ -138,7 +139,7 @@ for (const theme of ['dark','light']) test(`sessões, sequência, calendário e 
     for (const width of [320,360,390,430,768,1440]) { await page.setViewportSize({ width,height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth)).toBe(true); }
     await page.setViewportSize({ width: 390,height: 844 });
     await page.getByRole('button',{ name: /^07\/11\/2026,/ }).click(); await expect(page.getByText('3 atividades realizadas')).toBeVisible(); await shot('day-multiple'); await shot('selected-day');
-    await page.getByRole('button',{ name: 'Consultar sessão Atividade fictícia 7',exact: true }).click(); await expect(page.getByText('Histórico da sessão',{ exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Fechar histórico' }).click();
+    await page.getByRole('button',{ name: 'Consultar sessão Atividade fictícia 7',exact: true }).click(); await expect(page.getByText('Histórico da sessão',{ exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Fechar histórico',exact: true }).click();
     await page.goto(`${base}/treinos?rotina=${plan.id}`); const guidance = page.getByRole('button',{ name: 'Orientações gerais',exact: true }); await expect(guidance).toHaveAttribute('aria-expanded','false'); await shot('routine-collapsed'); await guidance.click(); await shot('routine-expanded');
     await page.goto(executionUrl); const counter = (name: string,n: number) => page.getByRole('button',{ name: `Registrar série de ${name}: ${n} restantes`,exact: true });
     await expect(counter(names[0],1)).toBeDisabled(); await shot('before-start');
@@ -162,7 +163,7 @@ for (const theme of ['dark','light']) test(`sessões, sequência, calendário e 
     const completion = await db.workoutCompletion.findFirstOrThrow({ where: { sessionId: session.id } }); expect((completion.sessionSnapshot as any).exercises[4].sets[0].repetitions).toBe(10); expect((completion.loads as any[])[0].load).toBe(12.5);
     await expect(page.getByRole('button',{ name: /^(Próximo treino|Treino do dia):/ })).toHaveCount(0);await expect(page.getByText('Treinos de hoje concluídos',{exact:true})).toBeVisible(); await shot('home-updated');
     await page.getByRole('button',{ name: /^29\/11\/2026,/ }).click(); await expect(page.getByRole('button',{ name: 'Consultar sessão '+workout.name,exact: true })).toBeVisible(); await shot('day-strength');
-    await page.getByRole('button',{ name: 'Consultar sessão '+workout.name,exact: true }).click(); await expect(page.getByText('Feedback desta sessão de testes',{ exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Excluir fotografia 1' }).click(); await expect(page.getByRole('img',{ name: 'Fotografia privada 1' })).toHaveCount(0); await page.getByRole('button',{ name: 'Fechar histórico' }).click();
+    await page.getByRole('button',{ name: 'Consultar sessão '+workout.name,exact: true }).click(); await expect(page.getByText('Feedback desta sessão de testes',{ exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Excluir fotografia 1' }).click(); await expect(page.getByRole('img',{ name: 'Fotografia privada 1' })).toHaveCount(0); await page.getByRole('button',{ name: 'Fechar histórico',exact: true }).click();
     await page.goto(executionUrl); await expect(page.getByRole('button',{ name: 'Iniciar treino',exact: true })).toBeVisible(); await expect(page.getByText('0 de 25 séries realizadas')).toBeVisible(); await shot('restart');
     expect(await db.workoutCompletion.count({ where: { workoutId: workout.id } })).toBe(1); expect(errors).toEqual([]);
     await page.getByRole('button',{ name: 'Iniciar treino',exact: true }).click(); await page.getByRole('button',{ name: 'Encerrar treino',exact: true }).click(); await expect(page.getByText('Encerrar treino?',{ exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Salvar progresso e retomar depois' }).click(); await expect(page.getByRole('button',{ name: 'Continuar treino',exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Encerrar treino',exact: true }).click(); await page.getByRole('button',{ name: 'Encerrar sessão antecipadamente' }).click(); await expect(page.getByRole('button',{ name: 'Iniciar treino',exact: true })).toBeVisible();

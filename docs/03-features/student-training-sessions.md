@@ -26,6 +26,8 @@
     "src/components/workouts/completion-dialog.tsx",
     "src/components/student/register-activity.tsx",
     "src/components/student/activity-date-field.tsx",
+    "src/components/student/edit-activity.tsx",
+    "src/components/personal/ui.tsx",
     "src/features/personal/session-photo.ts",
     "src/features/personal/session-photo.web.ts",
     "backend-php/src/TrainingSessions.php",
@@ -35,12 +37,14 @@
     "tests/personal/training-sessions.test.ts",
     "tests/personal/ronaldo-scenario.test.ts",
     "tests/personal/browser/training-session-calendar.spec.ts",
-    "tests/personal/browser/session-ronaldo-local.spec.ts"
+    "tests/personal/browser/session-ronaldo-local.spec.ts",
+    "tests/personal/browser/calendar-day-modal.spec.ts",
+    "backend-php/tests/activity-edit.php"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -96,11 +100,15 @@ Registrar atividade apresenta a data em DD/MM/AAAA e abre um calendário ao toca
 
 Na tela inicial, tocar em um dia sem atividades abre Registrar atividade com aquela data preenchida, inclusive ao navegar entre meses. Dias com atividades continuam abrindo o histórico. O botão Registrar atividade inicia um registro com a data atual. Abrir ou cancelar o formulário não cria uma atividade; o salvamento mantém a validação do servidor, inclusive a rejeição de término futuro.
 
-A lista do dia selecionado também oferece Registrar mais atividades, com a mesma data preenchida. Depois de salvar, a contagem do calendário e a lista daquele dia são atualizadas, preservando as ocorrências anteriores.
+A lista do dia selecionado aparece na janela central Atividades do dia, sobre o calendário, e oferece Registrar mais atividades com a mesma data preenchida. Tocar fora fecha a janela; tocar no conteúdo mantém a janela aberta. Depois de salvar, a contagem do calendário e a lista daquele dia são atualizadas, preservando as ocorrências anteriores.
+
+Consultar uma atividade abre seus detalhes na mesma camada modal, com Editar atividade e Adicionar fotografia. Atividades complementares permitem corrigir nome, modalidade, data, horário, duração e observações; o servidor recalcula conclusão e data local, valida duração e rejeita término futuro. Treinos vinculados à prescrição permitem corrigir nome e observações, preservando data, duração, séries, cargas, feedbacks anteriores e sequência. PUT training-sessions/{id} exige atividade concluída da própria conta, valida uma lista estrita de campos e não cria outra ocorrência. Edições com falha permanecem no formulário para nova tentativa.
+
+Registros antigos sem TrainingSession podem receber fotografias e correções por POST training-sessions/from-completion/{id}. A conversão ocorre apenas por ação explícita de editar ou adicionar foto, valida a propriedade, vincula a conclusão existente e é idempotente. Não cria outra conclusão, não altera snapshots/cargas/feedbacks, não avança a sequência e não inventa início ou duração. Leituras comuns do calendário não convertem registros. Fotografias continuam opcionais e vinculadas à conta proprietária.
 
 GET workout-calendar delimita o mês e retorna contagem de sessões por data, até três links de miniatura e total de fotos. Soma sessões COMPLETED e conclusões legadas sem sessionId, sem contar duas vezes as ocorrências convertidas. O total mensal conta sessões, e o número complementar conta dias. Fotos, abandonos e sessões incompletas não são conclusões.
 
-As consultas mensais não recuperam bytes de imagens ou todo o histórico. TrainingSession possui índice por conta/data/estado; WorkoutCompletion por treino/data. GET workout-calendar/day recebe uma data e busca apenas suas sessões concluídas, ordenadas por horário. A seleção expande os detalhes abaixo do mês. A navegação entre meses limpa a seleção. Células vazias, futuras, dia atual e seleção têm estados distintos. Fotografias não substituem o fundo vermelho dos dias treinados.
+As consultas mensais não recuperam bytes de imagens ou todo o histórico. TrainingSession possui índice por conta/data/estado; WorkoutCompletion por treino/data. GET workout-calendar/day recebe uma data e busca apenas suas sessões concluídas, ordenadas por horário. A seleção abre os detalhes em uma janela central. A navegação entre meses limpa a seleção. Células vazias, futuras, dia atual e seleção têm estados distintos. Fotografias não substituem o fundo vermelho dos dias treinados.
 
 GET training-sessions/{id} recupera a ocorrência pelo proprietário e usa o snapshot da conclusão. A página de Feedbacks conserva a mesma fonte WorkoutCompletion e agora apresenta metadados/fotografias da sessão quando existem. O gráfico e a planilha continuam lendo suas cargas confirmadas, em ordem de data e conclusão, incluindo execuções repetidas no mesmo dia. Repetições realizadas são opcionais, capturadas antes da marcação e congeladas por série; ausência permanece null, distinta da prescrição.
 

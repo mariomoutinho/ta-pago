@@ -67,7 +67,7 @@ export function StudentHome() {
         <View style={{ flexDirection: 'row',flexWrap: 'wrap',gap: 12,marginTop: 12 }}><Legend label="Treinou" color={t.accent} /><Legend label="Sem registro" color={t.backgroundSelected} /><Legend label="Hoje" color="transparent" outline /></View>
       </>}
     </View>
-    {selected && <DailySessions key={`${selected}:${trained.get(selected)?.count ?? 0}`} date={selected} changed={() => void resource.reload()} register={() => setRegister(selected)} />}
+    {selected && !register && <DailySessions key={`${selected}:${trained.get(selected)?.count ?? 0}`} date={selected} changed={() => void resource.reload()} register={() => setRegister(selected)} close={() => setSelected(null)} />}
     <View style={{ ...card,marginTop: 12,minHeight: 55,paddingHorizontal: 14,paddingVertical: 8,flexDirection: 'row',alignItems: 'center',gap: 14 }}><Text testID="student-month-total" accessibilityLiveRegion="polite" style={{ fontFamily: Fonts.sans,color: t.text,fontSize: 26,fontWeight: '700' }}>{resource.data?.total ?? '—'}</Text><View style={{ flex: 1 }}><Label size={12} muted>treinos concluídos neste mês</Label><Label size={10} muted>{resource.data?.days.length ?? 0} dias treinados</Label></View></View>
     <View style={{ marginTop: 12 }}><Button variant="secondary" onPress={() => setRegister(brazilToday())}>Registrar atividade</Button></View>
     {register && <RegisterActivity initialDate={register} close={() => setRegister(null)} saved={() => void resource.reload()} />}
