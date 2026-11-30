@@ -62,9 +62,12 @@ export async function seedSocialDemo(db:Db, now=Date.now()) {
   for(let n=0;n<40;n++){
     const own=n===3||n===20,u=own?r:users[n%8],privatePost=n>=32&&n%4===0,g=n>=24&&n<32?(n%4):null,visibility=privatePost?'PRIVATE':g!==null?'GROUP':n%3===0?'PUBLIC':'FRIENDS';
     const post=tag('post-'+String(n).padStart(2,'0')),createdAt=new Date(now-(n<3?[2,5,8][n]*3600000:(n-2)*17*3600000));
-    await db.socialPost.upsert({where:{id:post},create:{id:post,authorId:u.id,requestId:post,caption:own?'Treino concluído! Cada dia de constância faz diferença. 💪':captions[n%8],modality:own?'Musculação':modes[n%8],activityName:'Atividade de demonstração',activityDate:localTrainingDate(createdAt),visibility,groupId:g!==null?tag('group-'+g):null,challengeId:g!==null&&g<3?tag('challenge-'+g):null,demo:true,createdAt,updatedAt:createdAt,...(own&&completed?{sessionId:completed.id}:{} )},update:{}});
-    if(!own&&n%5!==4)for(let pos=0;pos<(n===8?2:1);pos++)await db.socialPostMedia.upsert({where:{postId_position:{postId:post,position:pos}},create:{id:tag(`media-${n}-${pos}`),postId:post,position:pos,assetId:tag('photo-'+n%8)},update:{}});
-    if(own&&completed)for(const [pos,p] of completed.photos.entries())await db.socialPostMedia.upsert({where:{postId_position:{postId:post,position:pos}},create:{id:tag(`media-${n}-${pos}`),postId:post,position:pos,sessionPhotoId:p.id},update:{}});
+    const previous=own?await db.socialPost.findUnique({where:{id:post},select:{sessionId:true}}):null;
+    const linked=own?(previous?(previous.sessionId?await db.trainingSession.findUnique({where:{id:previous.sessionId},include:{photos:{take:6}}}):null):completed):null;
+    const activity={modality:linked?.modality??(own?'Musculação':modes[n%8]),activityName:linked?.name??'Atividade de demonstração',activityDate:linked?.localDate??localTrainingDate(createdAt)};
+    await db.socialPost.upsert({where:{id:post},create:{id:post,authorId:u.id,requestId:post,caption:own?'Treino concluído! Cada dia de constância faz diferença. 💪':captions[n%8],...activity,visibility,groupId:g!==null?tag('group-'+g):null,challengeId:g!==null&&g<3?tag('challenge-'+g):null,demo:true,createdAt,updatedAt:createdAt,...(linked?{sessionId:linked.id}:{})},update:linked?activity:{}});
+    if(!own&&n%5!==4)for(let pos=0;pos<(n===8?2:1);pos++)await db.socialPostMedia.upsert({where:{postId_position:{postId:post,position:pos}},create:{id:tag(`media-${n}-${pos}`),postId:post,position:pos,assetId:n===8&&pos===1?tag('avatar-0'):tag('photo-'+n%8)},update:{assetId:n===8&&pos===1?tag('avatar-0'):tag('photo-'+n%8)}});
+    if(linked)for(const [pos,p] of linked.photos.entries())await db.socialPostMedia.upsert({where:{postId_position:{postId:post,position:pos}},create:{id:tag(`media-${n}-${pos}`),postId:post,position:pos,sessionPhotoId:p.id},update:{}});
   }
   const posts=await db.socialPost.findMany({where:{id:{startsWith:tag('post-')}},orderBy:{createdAt:'desc'}});let reactions=0,comments=0;const reactionIds:string[]=[],commentIds:string[]=[];
   const accepted=new Set(users.slice(0,4).map(u=>u.id));
