@@ -14,7 +14,7 @@ export async function socialContext(db: Db, viewer: string): Promise<SocialConte
   return { viewer, blocked, friends: friends.map(f => f.requesterId === viewer ? f.recipientId : f.requesterId).filter(id => !blocked.includes(id)), groups: groups.map(g => g.id) };
 }
 export function visiblePosts(ctx: SocialContext): any {
-  return { deletedAt: null, published: true, authorId: { notIn: ctx.blocked }, OR: [{ authorId: ctx.viewer }, { visibility: 'PUBLIC' }, { visibility: 'FRIENDS', authorId: { in: ctx.friends } }, { visibility: 'GROUP', groupId: { in: ctx.groups } }] };
+  return { deletedAt: null, published: true, authorId: { notIn: ctx.blocked }, OR: [{ authorId: ctx.viewer, visibility: { not: 'GROUP' } }, { visibility: 'PUBLIC' }, { visibility: 'FRIENDS', authorId: { in: ctx.friends } }, { visibility: 'GROUP', groupId: { in: ctx.groups } }] };
 }
 export async function requirePost(db: Db, ctx: SocialContext, id: string) {
   const post = await db.socialPost.findFirst({ where: { AND: [{ id }, visiblePosts(ctx)] } });

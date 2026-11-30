@@ -25,4 +25,5 @@ $notices=callSocial('a','GET','/notifications');expectSocial($notices['unreadCou
 $challenges=callSocial('b','GET','/challenges');expectSocial($challenges[0]['ranking'][0]['count']===1,'Desafio usa atividade válida, não publicações');
 $_COOKIE['tapago_session_php']=$tokens['b'];$legacy=(new \TaPago\App($db,$config))->handle('GET','/fitness-groups/group');expectSocial($legacy['challenges'][0]['ranking']===$challenges[0]['ranking'],'Grupo legado e social compartilham a mesma pontuação');
 callSocial('a','PUT','/posts/'.$p['id'],['caption'=>'Privado agora','visibility'=>'PRIVATE']);callSocial('b','GET',str_replace('/api/social','',$p['media'][0]['url']),[],404);callSocial('a','PUT','/blocks/b',['blocked'=>true]);callSocial('b','GET','/users/a',[],404);callSocial('a','GET','/users/b',[],404);expectSocial(count(callSocial('a','GET','/friends'))===0,'Bloqueio remove amizade');
+$_COOKIE['tapago_session_php']=$tokens['a'];(new \TaPago\App($db,$config))->handle('POST','/fitness-groups/group/leave',[]);callSocial('a','GET','/posts/'.$group['id'],[],404);
 echo "$checks verificações sociais PHP/MySQL passaram.\n";

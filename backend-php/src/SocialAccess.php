@@ -21,7 +21,7 @@ trait SocialAccess {
     private function socialVisible(array &$args,string $alias='p'): string {
         $c=$this->socialContext;$blocked=$this->socialIn("$alias.authorId",$c['blocked'],$args,true);$args[]=$c['viewer'];
         $friends=$this->socialIn("$alias.authorId",$c['friends'],$args);$groups=$this->socialIn("$alias.groupId",$c['groups'],$args);
-        return "$alias.deletedAt IS NULL AND $alias.published=1 AND $blocked AND ($alias.authorId=? OR $alias.visibility='PUBLIC' OR ($alias.visibility='FRIENDS' AND $friends) OR ($alias.visibility='GROUP' AND $groups))";
+        return "$alias.deletedAt IS NULL AND $alias.published=1 AND $blocked AND (($alias.authorId=? AND $alias.visibility<>'GROUP') OR $alias.visibility='PUBLIC' OR ($alias.visibility='FRIENDS' AND $friends) OR ($alias.visibility='GROUP' AND $groups))";
     }
     private function socialPost(string $id): array {
         $args=[];$visible=$this->socialVisible($args);$args[]=$id;$p=$this->db->query("SELECT p.* FROM SocialPost p WHERE $visible AND p.id=?",$args)->fetch(\PDO::FETCH_ASSOC);

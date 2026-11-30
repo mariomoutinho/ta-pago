@@ -45,7 +45,7 @@ it('publicações respeitam amigos, privado, grupo e mídia protegida sem base64
   const created=await send(0,'post','/posts',data);expect(created.status,JSON.stringify(created.body)).toBe(200);publicPost=created.body;expect((await send(0,'post','/posts',data)).body.id).toBe(publicPost.id);
   friendsPost=(await send(0,'post','/posts',{requestId:'social-post-friends',caption:'Amigos',modality:'Corrida',visibility:'FRIENDS'})).body;
   privatePost=(await send(0,'post','/posts',{requestId:'social-post-private',caption:'Só eu',modality:'Corrida',visibility:'PRIVATE'})).body;
-  groupPost=(await send(0,'post','/posts',{requestId:'social-post-group',caption:'Grupo',modality:'Corrida',visibility:'GROUP',groupId,challengeId})).body;
+  groupPost=(await send(0,'post','/posts',{requestId:'social-post-group',caption:'Grupo',modality:'Corrida',visibility:'GROUP',groupId,challengeId,media:[{assetId}]})).body;
   expect((await get(1,`/posts/${friendsPost.id}`)).status).toBe(200);expect((await get(2,`/posts/${friendsPost.id}`)).status).toBe(404);expect((await get(1,`/posts/${privatePost.id}`)).status).toBe(404);expect((await get(2,`/posts/${groupPost.id}`)).status).toBe(404);
   expect((await get(2,`/assets/${assetId}`)).status).toBe(404);
   const feed=(await get(1,'/feed')).body;expect(feed.items.some((p:any)=>p.id===publicPost.id)).toBe(true);expect(feed.items.some((p:any)=>p.id===groupPost.id)).toBe(false);expect(JSON.stringify(feed)).not.toContain('base64');expect(JSON.stringify(feed)).not.toContain('example.test');
@@ -97,4 +97,11 @@ it('paginação por cursor estável e leitura de notificações limitada ao dest
   for(let i=0;i<15;i++)await db.socialPost.create({data:{authorId:ids[2],requestId:`page-${i}`,caption:`Página ${i}`,modality:'Corrida',visibility:'PUBLIC',createdAt:new Date('2026-01-10T10:00:00Z')}});
   const first=(await get(2,'/feed?scope=discover')).body;expect(first.items).toHaveLength(12);expect(first.nextCursor).toBeTruthy();const next=(await get(2,'/feed?scope=discover&cursor='+first.nextCursor)).body;expect(next.items.every((p:any)=>!first.items.some((old:any)=>old.id===p.id))).toBe(true);expect((await get(0,'/feed?cursor=invalid')).status).toBe(400);
   const news=(await get(0,'/notifications')).body;expect(news.unreadCount).toBeGreaterThan(0);await send(2,'post','/notifications/read',{ids:news.items.map((n:any)=>n.id)});expect((await get(0,'/notifications')).body.unreadCount).toBe(news.unreadCount);await send(0,'post','/notifications/read',{ids:news.items.map((n:any)=>n.id)});expect((await get(0,'/notifications')).body.unreadCount).toBe(0);
+});
+
+it('sair do grupo revoga acesso inclusive ao autor e aos bytes das fotos de grupo',async()=>{
+  expect((await agents[0].post('/api/fitness-groups/'+groupId+'/leave').set(headers).send({})).status).toBe(200);
+  expect((await get(0,'/posts/'+groupPost.id)).status).toBe(404);
+  expect((await agents[0].get(groupPost.media[0].url)).status).toBe(404);
+  expect((await get(1,'/posts/'+groupPost.id)).status).toBe(200);
 });
