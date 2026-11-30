@@ -12,6 +12,25 @@ let server: Server, now = +new Date('2026-11-29T20:00:00Z');
 const base = 'http://127.0.0.1:3207', headers = { 'X-Requested-With': 'TaPago' };
 test.beforeAll(async () => { writeFileSync(path.join(folder,'test.db'),''); execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{ env: { ...process.env,PERSONAL_DATABASE_URL: url },stdio: 'pipe' }); process.env.PERSONAL_APP_ORIGINS = base; server = createTestApp(db,() => now).listen(3207,'127.0.0.1'); });
 test.afterAll(async () => { await new Promise<void>(resolve => server.close(() => resolve())); await db.$disconnect(); rmSync(folder,{ recursive: true,force: true }); });
+test('pendências somem por rotina concluída e reaparecem somente no dia seguinte',async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-29T15:00:00Z') });
+  let completed: string[] = [], nextDay = false;
+  await page.route('**/api/auth/status',route => route.fulfill({ json: { user: { id: 'pending-fixture',name: 'Aluno teste',email: 'pending@example.test',role: 'student' } } }));
+  await page.route('**/api/me/workout-calendar?*',route => route.fulfill({ json: { month: '2026-11',days: [],total: 0 } }));
+  await page.route('**/api/me/workout-recommendation',route => route.fulfill({ json: { active: null,recommendations: ['Força','Mobilidade'].map((name,i)=>({ planId: name,planTitle: name,workout: { id: name,name: `${name} ${nextDay ? 'B' : 'A'}` },advancedToday: completed.includes(name) })) } }));
+  await page.goto(base);
+  await expect(page.getByRole('button',{name:'Treino do dia: Força A',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Treino do dia: Mobilidade A',exact:true})).toBeVisible();
+  completed=['Força'];await page.reload();
+  await expect(page.getByRole('button',{name:/Treino do dia: Força/})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Treino do dia: Mobilidade A',exact:true})).toBeVisible();
+  completed.push('Mobilidade');await page.reload();
+  await expect(page.getByRole('button',{name:/^(Treino do dia|Próximo treino):/})).toHaveCount(0);
+  await expect(page.getByText('Treinos de hoje concluídos',{exact:true})).toBeVisible();
+  completed=[];nextDay=true;await page.clock.fastForward(86400000);
+  await expect(page.getByRole('button',{name:'Treino do dia: Força B',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Treino do dia: Mobilidade B',exact:true})).toBeVisible();
+});
 for (const theme of ['dark','light']) test(`sessões, sequência, calendário e fotografias privadas: ${theme}`,async ({ page,browser }) => {
   test.setTimeout(180000); const teacher = await browser.newContext(), stranger = await browser.newContext(), errors: string[] = []; page.on('pageerror',e => errors.push(e.message));
   try {
@@ -60,7 +79,7 @@ for (const theme of ['dark','light']) test(`sessões, sequência, calendário e 
     await expect(page).toHaveURL(base+'/');
     const photos = await db.trainingSessionPhoto.findMany({ where: { sessionId: session.id } }); expect(photos).toHaveLength(1); expect((await stranger.request.get(base+`/api/me/session-photos/${photos[0].id}`)).status()).toBe(404); expect((await stranger.request.get(base+`/api/me/training-sessions/${session.id}`)).status()).toBe(404);
     const completion = await db.workoutCompletion.findFirstOrThrow({ where: { sessionId: session.id } }); expect((completion.sessionSnapshot as any).exercises[4].sets[0].repetitions).toBe(10); expect((completion.loads as any[])[0].load).toBe(12.5);
-    await expect(page.getByRole('button',{ name: /^Próximo treino:/ })).toBeVisible(); await shot('home-updated');
+    await expect(page.getByRole('button',{ name: /^(Próximo treino|Treino do dia):/ })).toHaveCount(0);await expect(page.getByText('Treinos de hoje concluídos',{exact:true})).toBeVisible(); await shot('home-updated');
     await page.getByRole('button',{ name: /^29\/11\/2026,/ }).click(); await expect(page.getByRole('button',{ name: 'Consultar sessão '+workout.name,exact: true })).toBeVisible(); await shot('day-strength');
     await page.getByRole('button',{ name: 'Consultar sessão '+workout.name,exact: true }).click(); await expect(page.getByText('Feedback desta sessão de testes',{ exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Excluir fotografia 1' }).click(); await expect(page.getByRole('img',{ name: 'Fotografia privada 1' })).toHaveCount(0); await page.getByRole('button',{ name: 'Fechar histórico' }).click();
     await page.goto(executionUrl); await expect(page.getByRole('button',{ name: 'Iniciar treino',exact: true })).toBeVisible(); await expect(page.getByText('0 de 25 séries realizadas')).toBeVisible(); await shot('restart');

@@ -39,7 +39,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -83,7 +83,7 @@ Workout já possui orderIndex. A sequência usa IDs estáveis nessa ordem, com I
 
 sequenceState guarda nextWorkoutId, ciclos, IDs de conclusões processadas e última data de avanço. Na primeira leitura/início, reconcileSequence processa conclusões antigas em ordem de data local, horário de registro e ID. Cada conclusão é marcada como processada uma única vez. Somente uma conclusão do ID atualmente recomendado avança circularmente. Repetições de outro treino permanecem válidas no histórico, sem pular a etapa esperada. Atividades complementares não produzem WorkoutCompletion e não avançam essa sequência.
 
-Passagem de dias, ausências, mudança de mês e abandono não alteram o ponteiro. Ao reordenar/adicionar treinos, preserva o ID recomendado se ainda estiver disponível. Se ele desaparecer, escolhe o primeiro disponível na ordenação atual. Plano novo começa no primeiro treino, sem misturar eventos de outras rotinas. Rotinas simultâneas são apresentadas com seu contexto na página inicial. Após avanço no dia atual, o rótulo passa para Próximo treino, com confirmação discreta.
+Passagem de dias, ausências, mudança de mês e abandono não alteram o ponteiro. Ao reordenar/adicionar treinos, preserva o ID recomendado se ainda estiver disponível. Se ele desaparecer, escolhe o primeiro disponível na ordenação atual. Plano novo começa no primeiro treino, sem misturar eventos de outras rotinas. Rotinas simultâneas são apresentadas com seu contexto na página inicial. A área inicial representa pendências do dia: quando advancedToday é verdadeiro, o card daquela rotina deixa de aparecer, sem substituir a pendência concluída pelo próximo treino. Outras rotinas pendentes permanecem. Quando todas forem cumpridas, informa Treinos de hoje concluídos. No próximo dia, a consulta é renovada, inclusive com a tela aberta, e o próximo treino de cada sequência volta à lista. Histórico, calendário e acesso manual às rotinas continuam disponíveis.
 
 A conclusão e reconciliação usam a mesma transação. SQLite serializa as escritas locais, com unicidade na sessão/conclusão; PHP bloqueia a conta e o plano com FOR UPDATE. A lista persistente de IDs processados evita reaplicar eventos após novas leituras ou falhas de rede. O custo dessa lista cresce com as conclusões da rotina; uma futura compactação deverá preservar a deduplicação e não poderá inferir eventos ausentes.
 

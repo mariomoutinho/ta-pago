@@ -19,8 +19,9 @@ import { DailySessions } from './daily-sessions';
 import { PrivatePhoto } from './private-photo';
 import { RegisterActivity } from './register-activity';
 type Recommendation = { active: TrainingSession | null; recommendations: { planId: string; planTitle: string; workout: { id: string; name: string } | null; advancedToday: boolean }[] };
-function useHomeData(month: string) {
+function useHomeData(month: string, today: string) {
   const [data,setData] = useState<StudentCalendar | null>(null), [recommendation,setRecommendation] = useState<Recommendation | null>(null), [error,setError] = useState(''), version = useRef(0);
+  const loadedDay = useRef(today);
   const reload = useCallback(async () => {
     const current = ++version.current; setError('');
     const results = await Promise.allSettled([api<StudentCalendar>('/me/workout-calendar?month='+month),api<Recommendation>('/me/workout-recommendation')]);
@@ -29,13 +30,15 @@ function useHomeData(month: string) {
     if (results[1].status === 'fulfilled') setRecommendation(results[1].value); else setError(message(results[1].reason));
   },[month]);
   useFocusEffect(useCallback(() => { void reload(); return () => { version.current++; }; },[reload]));
+  useEffect(() => { if (loadedDay.current !== today) { loadedDay.current = today;void reload(); } },[today,reload]);
   return { data: data?.month === month ? data : null,recommendation,error,reload };
 }
 export function StudentHome() {
   const { width } = useWindowDimensions();
   const t = useTheme(), { user } = useSession();
   const [today,setToday] = useState(brazilToday), [month,setMonth] = useState(() => brazilToday().slice(0,7)), [selected,setSelected] = useState<string | null>(null), [register,setRegister] = useState(false);
-  const resource = useHomeData(month), recommendations = resource.recommendation?.recommendations ?? [], active = resource.recommendation?.active;
+  const resource = useHomeData(month,today), recommendations = resource.recommendation?.recommendations ?? [], active = resource.recommendation?.active;
+  const pendingRecommendations = recommendations.filter(item => item.workout && !item.advancedToday);
   useEffect(() => { const timer = setInterval(() => setToday(brazilToday()),60000); return () => clearInterval(timer); },[]);
   const title = new Intl.DateTimeFormat('pt-BR',{ month: 'long',year: 'numeric',timeZone: 'UTC' }).format(new Date(month+'-01T12:00:00Z')).replace(' de ',' ').replace(/^./,v => v.toUpperCase());
   const trained = new Map(resource.data?.days.map(day => [day.date,day])), cells = calendarCells(month);
@@ -43,7 +46,7 @@ export function StudentHome() {
   return <ScrollView style={{ backgroundColor: t.canvas }} contentContainerStyle={{ paddingHorizontal: Focus.padding,paddingTop: 8,paddingBottom: 32,flexGrow: 1 }}>
     <Text accessibilityRole="header" style={{ color: t.text,fontFamily: Fonts.sans,fontSize: 26,lineHeight: 34,fontWeight: '700' }}>Olá{user?.name ? `, ${user.name}` : ''}!</Text>
     <View style={{ gap: 8,marginTop: 12 }}>
-      {active ? <Pressable accessibilityRole="button" accessibilityLabel={`Continuar ${active.name}`} onPress={() => router.push({ pathname: '/treinos',params: { rotina: active.planId!,treino: active.workoutId! } })} style={{ ...card,padding: 12,borderLeftWidth: 3,borderLeftColor: t.accent,flexDirection: 'row',alignItems: 'center',gap: 12 }}><Dumbbell color={t.accent} size={21} /><View style={{ flex: 1 }}><Label size={11} muted>Treino em andamento</Label><Label size={13} bold>Continuar {active.name}</Label></View><ChevronRight color={t.textSecondary} size={18} /></Pressable> : recommendations.length ? recommendations.map(item => item.workout && <Pressable key={item.planId} accessibilityRole="button" accessibilityLabel={`${item.advancedToday ? 'Próximo treino' : 'Treino do dia'}: ${item.workout.name}`} onPress={() => router.push({ pathname: '/treinos',params: { rotina: item.planId,treino: item.workout!.id } })} style={{ ...card,padding: 12,borderLeftWidth: 3,borderLeftColor: t.accent,flexDirection: 'row',alignItems: 'center',gap: 12 }}><CalendarDays color={t.accent} size={21} /><View style={{ flex: 1 }}><Label size={11} muted>{item.advancedToday ? 'Próximo treino · treino realizado hoje ✓' : 'Treino do dia'}{recommendations.length > 1 ? ` · ${item.planTitle}` : ''}</Label><Label size={13} bold>{item.workout.name}</Label></View><ChevronRight color={t.textSecondary} size={18} /></Pressable>) : <View style={{ ...card,padding: 12 }}><Label bold>Nenhum treino programado</Label><Label size={12} muted>Consulte suas rotinas ou fale com seu personal.</Label></View>}
+      {active ? <Pressable accessibilityRole="button" accessibilityLabel={`Continuar ${active.name}`} onPress={() => router.push({ pathname: '/treinos',params: { rotina: active.planId!,treino: active.workoutId! } })} style={{ ...card,padding: 12,borderLeftWidth: 3,borderLeftColor: t.accent,flexDirection: 'row',alignItems: 'center',gap: 12 }}><Dumbbell color={t.accent} size={21} /><View style={{ flex: 1 }}><Label size={11} muted>Treino em andamento</Label><Label size={13} bold>Continuar {active.name}</Label></View><ChevronRight color={t.textSecondary} size={18} /></Pressable> : pendingRecommendations.length ? pendingRecommendations.map(item => item.workout && <Pressable key={item.planId} accessibilityRole="button" accessibilityLabel={`Treino do dia: ${item.workout.name}`} onPress={() => router.push({ pathname: '/treinos',params: { rotina: item.planId,treino: item.workout!.id } })} style={{ ...card,padding: 12,borderLeftWidth: 3,borderLeftColor: t.accent,flexDirection: 'row',alignItems: 'center',gap: 12 }}><CalendarDays color={t.accent} size={21} /><View style={{ flex: 1 }}><Label size={11} muted>Treino do dia{recommendations.length > 1 ? ` · ${item.planTitle}` : ''}</Label><Label size={13} bold>{item.workout.name}</Label></View><ChevronRight color={t.textSecondary} size={18} /></Pressable>) : <View style={{ ...card,padding: 12 }}><Label bold>{recommendations.some(item => item.workout) ? 'Treinos de hoje concluídos' : 'Nenhum treino programado'}</Label><Label size={12} muted>{recommendations.some(item => item.workout) ? 'Suas próximas pendências aparecerão aqui amanhã.' : 'Consulte suas rotinas ou fale com seu personal.'}</Label></View>}
     </View>
     <Pressable accessibilityRole="link" accessibilityLabel="Meus treinos" onPress={() => router.push('/treinos')} style={({ pressed }) => ({ marginTop: 12,minHeight: 48,borderRadius: 12,backgroundColor: t.accent,paddingHorizontal: 16,flexDirection: 'row',alignItems: 'center',gap: 12,opacity: pressed ? 0.75 : 1 })}><Dumbbell size={22} color="#FFFFFF" /><Text style={{ color: '#FFFFFF',fontFamily: Fonts.sans,fontSize: 15,fontWeight: '700',flex: 1 }}>Meus treinos</Text><ArrowRight size={21} color="#FFFFFF" /></Pressable>
     <Notice error>{resource.error}</Notice>{resource.error && <Button variant="secondary" onPress={() => void resource.reload()}>Tentar carregar histórico</Button>}
