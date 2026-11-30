@@ -4,13 +4,17 @@
   "title": "Requisitos funcionais",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-09-22",
+  "updated_at": "2026-11-30",
   "language": "pt-BR",
   "tags": [
     "01-requirements"
   ],
   "indexable": true,
-  "sources": [],
+  "sources": [
+    "shared/social.ts",
+    "server/social.ts",
+    "src/components/social/feed.tsx"
+  ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
@@ -40,7 +44,7 @@
 
 # Requisitos funcionais
 
-Todos os requisitos estão **planejados**. IDs são estáveis para rastrear tarefas, critérios e futuras evidências de implementação.
+Os IDs são estáveis. RF-01 possui implementação observada no recorte descrito em Rede social fitness. O estado de cada capacidade depende das evidências da respectiva especificação; a tabela não comprova a implementação integral dos demais requisitos.
 
 | ID | Capacidade | Especificação |
 | --- | --- | --- |
@@ -55,4 +59,4 @@ Todos os requisitos estão **planejados**. IDs são estáveis para rastrear tare
 | RF-09 | Identidade, perfis e autorização por vínculo. | Proposta de fundação; provedor ainda indefinido. |
 | RF-10 | Suporte e moderação pelo administrador. | Escopo e permissões ainda precisam de aprovação. |
 
-RF-01 a RF-08 traduzem a visão recebida. RF-09 e RF-10 são propostas de suporte a essa visão, não decisões de tecnologia ou funcionalidades existentes. Prioridade e recortes de MVP serão aprovados antes da implementação.
+RF-01 a RF-08 traduzem a visão recebida. RF-09 e RF-10 incluem propostas de suporte; o perfil e a autorização social de RF-01 não representam a implementação integral de suporte administrativo. Recortes adicionais permanecem sujeitos a escopo próprio.

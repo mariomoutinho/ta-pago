@@ -2,20 +2,42 @@
 {
   "id": "ta-pago.docs.03-features.social-feed",
   "title": "Rede social fitness",
-  "status": "proposed",
+  "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-09-22",
+  "updated_at": "2026-11-30",
   "language": "pt-BR",
   "tags": [
     "03-features"
   ],
   "indexable": true,
-  "sources": [],
+  "sources": [
+    "shared/social.ts",
+    "server/social.ts",
+    "server/social-access.ts",
+    "server/social-posts.ts",
+    "server/social-community.ts",
+    "prisma/schema.prisma",
+    "backend-php/src/Social.php",
+    "backend-php/src/SocialAccess.php",
+    "backend-php/src/SocialPosts.php",
+    "backend-php/src/SocialCommunity.php",
+    "src/components/social/feed.tsx",
+    "src/components/social/create-post.tsx",
+    "src/components/social/comments.tsx",
+    "src/components/social/reaction-control.tsx",
+    "src/components/student/profile.tsx",
+    "tests/personal/social.test.ts",
+    "tests/personal/social-demo.test.ts",
+    "backend-php/tests/social.php",
+    "server/group-ranking.ts",
+    "server/groups.ts",
+    "backend-php/src/Groups.php"
+  ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "2.0.0",
-  "authority": "proposal",
+  "version": "3.0.0",
+  "authority": "code",
   "audience": [
     "developer",
     "ai_agent",
@@ -25,41 +47,73 @@
   "supersedes": [],
   "related_documents": [
     "ta-pago.docs.01-requirements.functional-requirements",
-    "ta-pago.docs.02-architecture.data-model"
+    "ta-pago.docs.02-architecture.data-model",
+    "ta-pago.docs.04-development.social-community-roadmap"
   ],
-  "framework_version": null,
+  "framework_version": "Expo SDK 57",
   "domain": "social"
 }
 ---
 
 # Rede social fitness
 
-## Estado
+## Estado observado
 
-Planejado, não implementado. Referência: RF-01 nos [requisitos funcionais](../01-requirements/functional-requirements.md).
+RF-01 possui implementação persistida em SQLite/Node e MySQL/PHP. Início apresenta Amigos, Grupos e Desafios. A adesão é explícita: contas antigas não se tornam pesquisáveis ao abrir o aplicativo. Publicar ou ativar o perfil permite participar; o usuário pode desativar a busca do seu nome.
 
-## Objetivo
+Calendário, pendências e registro de atividades foram movidos para Perfil reutilizando StudentTrainingOverview, DailySessions e RegisterActivity, com os mesmos endpoints. Professor, acompanhamento, convite e saída da conta permanecem nessa página. Finalizar treino retorna a `/` e oferece compartilhamento opcional. Feedback privado não vira legenda automaticamente.
 
-Publicar fotos de treinos e compartilhar atividades com amigos.
+## Rotas e componentes
 
-## Fluxo proposto
+| Rota | Conteúdo |
+| --- | --- |
+| `/` e `/social` | Feed paginado, grupos e desafios |
+| `/social/nova` | Composição; parâmetros sessao, editar, grupo e desafio |
+| `/social/comentarios?publicacao=id` | Comentários e compositor |
+| `/social/amigos` | Busca, pedidos, amizades e bloqueios |
+| `/social/perfil?id=id` | Perfil social e publicações autorizadas |
+| `/perfil` | Identidade privada, treinos, calendário, professor e conta |
 
-Selecionar atividade e foto → revisar visibilidade → publicar → visualizar no feed autorizado.
+SocialPostCard, PostMediaGallery, ReactionControl, ReactionSummary, SocialAvatar, SocialSelect e PostMediaEditor são reutilizados entre as telas. O layout fornece marca, tema, sino e navegação inferior. Compositor permanece acima da navegação; iOS ajusta o teclado e Android usa resize.
 
-## Critérios de aceitação propostos
+## Persistência e contratos
 
-Uma publicação privada não aparece para alguém sem acesso; falha no envio preserva o rascunho e não cria duplicata.
+`shared/social.ts` centraliza limites, modalidades e validação. Existem 12 modelos novos: SocialProfile, SocialAsset, Friendship, SocialBlock, SocialPost, SocialPostMedia, SocialPostReaction, SocialComment, SocialCommentReaction, SocialHiddenPost, SocialReport e SocialNotification. FitnessChallenge.metric tem padrão WORKOUTS, mantendo a regra anterior.
 
-Erros devem ser apresentados sem perder dados já preenchidos. Acesso deve respeitar as permissões do usuário, inclusive ao consultar registros diretamente.
+As migrações `prisma/migrations/20261130190000_social_community/migration.sql` e `backend-php/migrations/20261130-social-community.sql` criam tabelas e acrescentam uma coluna, sem recriar tabelas existentes. Aplicar a migração MySQL uma vez após backup, antes de publicar o servidor. `schema --apply` só aceita banco vazio.
 
-## Dados e dependências
+Todos os endpoints `/api/social` exigem sessão. Escritas respeitam origem, cabeçalho antifalsificação e limite por usuário. Perfil, usuários, amizades, bloqueios, posts, mídia, comentários, reações, denúncias, grupos, desafios e notificações possuem rotas próprias. Requests de publicação/upload/comentário, pares de amizade e reações têm unicidade no banco.
 
-Depende de identidade e autorização futuras e do [modelo conceitual](../02-architecture/data-model.md). Persistência e serviços ainda não foram definidos.
+## Autorização
 
-## Questões em aberto
+PRIVATE permite somente o autor; FRIENDS exige amizade aceita; GROUP exige participação com vínculo ativo de aluno com o dono do grupo, ou autoria do grupo; PUBLIC permite a comunidade autenticada. Bloqueios funcionam nos dois sentidos. Comentários, reatores, notificações e bytes de fotografia revalidam o acesso à publicação. Ocultar afeta apenas o feed do próprio usuário.
 
-Amizade, edição, exclusão, limites de mídia e denúncias.
+Sair do grupo revoga a leitura das publicações, conversas e URLs de mídia desse grupo, inclusive quando o ex-participante é autor de uma publicação. Suas fotos originais e sessões particulares continuam pertencendo à conta.
 
-## Validação futura
+DTOs sociais incluem nome, ID, avatar, bio e marca de demonstração. Não expõem e-mail, saúde, credenciais, prescrições ou feedback privado. Autor pode editar/excluir seus posts e comentários; o dono do post também remove comentários. Exclusão social é lógica e revoga a mídia. Denúncias persistem motivo e estado OPEN; painel de triagem administrativa ainda não existe.
 
-Cobrir fluxo principal, entrada inválida, acesso indevido e repetição de operação. Estes cenários são requisitos de testes futuros, não evidência de testes existentes.
+## Fotografias e interações
+
+JPEG e miniatura ficam em SocialAsset ou TrainingSessionPhoto; SocialPostMedia contém referências e ordem. Seis fotos por post, compressão no seletor existente, validação de bytes/dimensões no servidor e endpoints autenticados com cache `private, no-store`. Feed não retorna base64. Avatares/resumos usam miniaturas. Fotos já registradas na sessão são reutilizadas. Ao salvar foto nova no calendário, a referência usa TrainingSessionPhoto sem manter cópia social desnecessária.
+
+Toque curto adiciona STRONG ou remove a reação atual. Gesto de 450 ms abre FIRE, STRONG, CLAP, LOVE e LAUGH; botão explícito oferece a mesma escolha no desktop. Abrir, cancelar ou arrastar o gesto não adiciona reação. Contagens são agregadas; amostra de avatares é limitada por alvo e lista completa é paginada. Comentários permitem 500 caracteres, emojis e quebras de linha; falha preserva o texto e envio mostra o comentário salvo mesmo com páginas anteriores.
+
+Feed usa cursor por data/ID com 12 itens, comentários com 20, reatores com 30. Refresh recupera estado persistido. Não há feed em tempo real nem rascunho durável após fechar o aplicativo.
+
+## Sessões e calendário
+
+Compartilhar exige sessão própria COMPLETED. Sessão em andamento deve ser concluída pelos controles existentes. Publicação não cria WorkoutCompletion, não avança ABC e não altera cargas. Nova atividade complementar pode criar uma sessão no calendário, sem inventar prescrição de musculação. Republicar, reagir e fotografar não contam outra execução.
+
+Desativar feed e manter calendário salva atividade privada, com recibo interno `published=false` que não aparece no feed. Excluir post mantém sessão, fotografias do calendário, conclusão e feedback privado.
+
+## Grupos, desafios e notificações
+
+FitnessGroup, FitnessGroupMember, convites e vínculo existente são reutilizados. Conteúdo de grupo não se mistura ao feed de amigos. Detalhes e publicações têm links entre a página de grupo existente e a área social, e os dois rankings usam a mesma função de pontuação. Desafios usam participação derivada do grupo: WORKOUTS conta conclusões válidas do professor; DAYS conta dias distintos; ACTIVITIES conta atividades. Sessão e conclusão legada do mesmo evento não são somadas duas vezes. Período, ingresso no grupo e vínculo são considerados. Fotos/publicações não geram pontos.
+
+O sino mantém publicações do professor e acrescenta solicitação/aceite, reação de post, comentário e reação de comentário. Autointeração, bloqueios e preferência são respeitados; eventos têm chave única e leitura pertence ao destinatário. Consulta a cada 30 segundos. Convites individuais de grupo, eventos automáticos de desafio, push social, inscrição individual e premiação ainda não foram implementados.
+
+## Demonstração e validação
+
+`npm run seed:social-demo` exige SQLite dentro de data/, recusa produção/banco remoto, faz backup consistente e verifica hashes dos registros preexistentes. Cria oito contas fictícias sem senha de login, 40 posts, 130 reações, 72 comentários, quatro grupos, três desafios e seis notificações. A conta de testes existente conserva cadastro, vínculo, ABC e histórico. IDs reservados e campos demo identificam dados. `npm run seed:social-demo -- --remove` remove apenas a demonstração. Nunca executar em produção.
+
+Origem das fotos sintéticas: `assets/demo-social/README.md`. Testes Node/seed: `tests/personal/social*.test.ts`; navegador: `tests/personal/browser/social-*.spec.ts`; MySQL/PHP: `npm run php:social-test`, incluindo ensaio da migração. Capturas locais da conta autorizada exigem SOCIAL_LOCAL_REVIEW=1 e ficam em data/social-review, fora do corpus de conhecimento.

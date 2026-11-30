@@ -4,7 +4,7 @@
   "title": "Navegação",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-26",
+  "updated_at": "2026-11-30",
   "language": "pt-BR",
   "tags": [
     "02-architecture"
@@ -41,7 +41,12 @@
     "src/components/workouts/workout-screen.tsx",
     "src/components/workouts/plan-form.tsx",
     "src/components/workouts/workout-editor.tsx",
-    "src/components/workouts/series-editor.tsx"
+    "src/components/workouts/series-editor.tsx",
+    "src/components/social/feed.tsx",
+    "src/components/social/create-post.tsx",
+    "src/components/social/comments.tsx",
+    "src/components/student/profile.tsx",
+    "src/components/student/home.tsx"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
@@ -137,3 +142,8 @@ WorkoutScreen organiza as etapas com título e retorno, sem Modal ou backdrop. O
 ## Catálogo e presets na navegação profissional
 
 O item Catálogo de treinos substitui o nome Treinos preparados e mantém a rota `/treinos-preparados`. A nova rota `/presets` tem proteção de perfil profissional em `src/app/_layout.tsx`, usa o mesmo shell Studio e aparece no menu lateral, inclusive no drawer móvel. A navegação das contas de aluno permanece separada.
+
+
+## Comunidade do aluno
+
+Início (`/`) agora apresenta o feed social com Amigos, Grupos e Desafios. `/social/nova`, `/social/comentarios`, `/social/amigos` e `/social/perfil` pertencem ao grupo autenticado. O calendário, as pendências e o registro de atividades anteriores são reutilizados em `/perfil`, junto aos dados da conta e do professor. Treinos mantém a execução e as rotinas. Finalização continua retornando a `/`, com convite opcional para compartilhar a sessão; o acesso ao calendário aponta para `/perfil`. A identidade pública social não contém o e-mail exibido no perfil privado da conta.

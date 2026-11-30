@@ -268,3 +268,8 @@ Para a instalação PHP atual, seguir o [guia Hostinger Single](docs/06-operatio
 Personal → Alunos → perfil → Treinos permite criar planos e sessões com exercícios da biblioteca privada. Alunos leem planos publicados em Treinos. Consulte [fluxo, migration, autorização e teste manual](docs/03-features/workouts.md). A biblioteca começa vazia e é preenchida manualmente.
 
 A seção **Treinos preparados** permite ao personal montar modelos sem aluno e copiá-los para uma rotina pelo perfil → Treinos → Usar treino preparado. Ajustes nas cópias não alteram o modelo. Após atualizar, aplique as migrações e recompile a web conforme o guia de [treinos](docs/03-features/workouts.md).
+
+
+## Comunidade social do aluno
+
+Início apresenta o feed com Amigos, Grupos e Desafios. Calendário e pendências ficam em Perfil. Após aplicar as migrações locais e recompilar a web, `npm run seed:social-demo` prepara somente o banco local autorizado com contas e conteúdo fictícios, preservando o histórico existente. `npm run seed:social-demo -- --remove` remove apenas esse cenário. O seed recusa produção e banco remoto. [Contratos, privacidade, migração MySQL, testes e limites](docs/03-features/social-feed.md).
