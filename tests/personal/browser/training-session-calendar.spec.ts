@@ -6,7 +6,50 @@ import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
 import { createDb } from '../../../server/db';
 import { createTestApp, provisionBrowserPersonal } from '../fixtures';
-import { brazilToday } from '../../../shared/notifications';
+
+for (const theme of ['dark', 'light']) test(`registro de atividade com calendário brasileiro: ${theme}`, async ({ page }) => {
+  // Em UTC já é dia 30; a data vigente em São Paulo ainda é 29.
+  await page.clock.setFixedTime(new Date('2026-11-30T01:30:00Z'));
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  await page.setViewportSize({ width: 320, height: 852 });
+  expect((await page.request.post(base+'/api/auth/register', { headers, data: { name: 'Aluno calendário', email: `activity-date-${theme}@example.test`, password: 'teste123', role: 'student' } })).status()).toBe(201);
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Registrar atividade', exact: true }).click();
+  const date = page.getByRole('button', { name: 'Escolher data: 29/11/2026', exact: true });
+  await expect(date).toBeVisible();
+  await expect(page.getByLabel('Data (AAAA-MM-DD)', { exact: true })).toHaveCount(0);
+  await date.click();
+  const calendar = page.getByTestId('activity-date-calendar');
+  await expect(calendar.getByText('novembro de 2026', { exact: true })).toBeVisible();
+  await expect(calendar.getByRole('button', { name: '29/11/2026, hoje', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await calendar.getByRole('button', { name: 'Próximo mês da atividade', exact: true }).click();
+  await calendar.getByRole('button', { name: 'Próximo mês da atividade', exact: true }).click();
+  await expect(calendar.getByText('janeiro de 2027', { exact: true })).toBeVisible();
+  for (let i = 0; i < 3; i++) await calendar.getByRole('button', { name: 'Mês anterior da atividade', exact: true }).click();
+  await calendar.getByRole('button', { name: '31/10/2026', exact: true }).click();
+  await expect(calendar).toHaveCount(0);
+  await page.getByRole('button', { name: 'Escolher data: 31/10/2026', exact: true }).click();
+  await expect(calendar.getByRole('button', { name: '31/10/2026', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await calendar.getByRole('button', { name: 'Selecionar hoje', exact: true }).click();
+  await date.click();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 852 });
+    await calendar.scrollIntoViewIfNeeded();
+    const box = await calendar.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `data/activity-calendar-${theme}-${width}.png`, animations: 'disabled' });
+  }
+  await calendar.getByRole('button', { name: '28/11/2026', exact: true }).click();
+  await page.getByLabel('Nome da atividade', { exact: true }).fill('Corrida calendário');
+  const saved = page.waitForResponse(response => response.url() === base+'/api/me/training-sessions' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Salvar atividade', exact: true }).click();
+  const response = await saved;
+  expect(response.status(), await response.text()).toBe(200);
+  expect(response.request().postDataJSON().startedAt).toBe('2026-11-28T11:00:00.000Z');
+  const session = await response.json();
+  expect((await db.trainingSession.findUniqueOrThrow({ where: { id: session.id } })).localDate).toBe('2026-11-28');
+});
+
 const folder = mkdtempSync(path.join(tmpdir(),'tapago-session-browser-')), url = `file:${folder}/test.db`, db = createDb(url);
 let server: Server, now = +new Date('2026-11-29T20:00:00Z');
 const base = 'http://127.0.0.1:3207', headers = { 'X-Requested-With': 'TaPago' };
