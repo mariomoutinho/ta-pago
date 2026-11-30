@@ -14,7 +14,7 @@ import { selectSessionPhoto } from '@/features/personal/session-photo';
 import { CompletionDialog } from '../workouts/completion-dialog';
 type Historical = TrainingSession & { legacy?: boolean; sessionSnapshot?: SessionSnapshot | null };
 export const sessionTime = (value: string | null) => value ? new Intl.DateTimeFormat('pt-BR',{ hour: '2-digit',minute: '2-digit',timeZone: 'America/Sao_Paulo' }).format(new Date(value)) : 'Horário de início não registrado';
-export function DailySessions({ date, changed }: { date: string; changed: () => void }) {
+export function DailySessions({ date, changed, register }: { date: string; changed: () => void; register: () => void }) {
   const t = useTheme(), resource = useResource<Historical[]>(`/me/workout-calendar/day?date=${date}`), [open,setOpen] = useState(true), [selected,setSelected] = useState<Historical | null>(null);
   const weekday = new Intl.DateTimeFormat('pt-BR',{ weekday: 'long',timeZone: 'UTC' }).format(new Date(date+'T12:00:00Z'));
   return <View style={{ marginTop: 12,borderRadius: 14,borderWidth: 1,borderColor: t.accent,backgroundColor: t.background,overflow: 'hidden' }}>
@@ -22,7 +22,7 @@ export function DailySessions({ date, changed }: { date: string; changed: () => 
     {open && <View style={{ padding: 8,paddingTop: 0,gap: 6 }}><Notice error>{resource.error}</Notice>{resource.loading && <Label muted>Carregando atividades…</Label>}{resource.error && <Button onPress={() => void resource.reload()}>Tentar novamente</Button>}{resource.data?.map(session => <Pressable key={session.id} accessibilityRole="button" accessibilityLabel={`Consultar sessão ${session.name}`} onPress={() => setSelected(session)} style={{ flexDirection: 'row',gap: 12,alignItems: 'center',padding: 10,borderRadius: 10,borderWidth: 1,borderColor: t.border,backgroundColor: t.backgroundElement,minHeight: 68 }}>
       {!!session.photos?.length && <PrivatePhoto uri={session.photos[0].thumbnail} label={`Foto de ${session.name}`} style={{ width: 44,height: 44,borderRadius: 22 }} />}
       <View style={{ flex: 1,gap: 2,borderLeftWidth: 2,borderColor: t.accent,paddingLeft: 10 }}><Label size={13} bold>{session.modality} · ✓</Label><Label size={11} muted>{session.name}</Label><Label size={11} muted>{sessionTime(session.startedAt)}{session.durationSeconds !== null ? ` · ${Math.floor(session.durationSeconds/60)} min` : ' · Duração não registrada'}</Label></View><Label>›</Label>
-    </Pressable>)}</View>}
+    </Pressable>)}<Button variant="secondary" onPress={register}>Registrar mais atividades</Button></View>}
     {selected && <SessionHistory key={selected.id} value={selected} close={() => setSelected(null)} changed={() => { void resource.reload(); changed(); }} />}
   </View>;
 }
