@@ -36,7 +36,7 @@ function useHomeData(month: string, today: string) {
 export function StudentHome() {
   const { width } = useWindowDimensions();
   const t = useTheme(), { user } = useSession();
-  const [today,setToday] = useState(brazilToday), [month,setMonth] = useState(() => brazilToday().slice(0,7)), [selected,setSelected] = useState<string | null>(null), [register,setRegister] = useState(false);
+  const [today,setToday] = useState(brazilToday), [month,setMonth] = useState(() => brazilToday().slice(0,7)), [selected,setSelected] = useState<string | null>(null), [register,setRegister] = useState<string | null>(null);
   const resource = useHomeData(month,today), recommendations = resource.recommendation?.recommendations ?? [], active = resource.recommendation?.active;
   const pendingRecommendations = recommendations.filter(item => item.workout && !item.advancedToday);
   useEffect(() => { const timer = setInterval(() => setToday(brazilToday()),60000); return () => clearInterval(timer); },[]);
@@ -59,7 +59,7 @@ export function StudentHome() {
         <View style={{ gap: 4 }}>{Array.from({ length: cells.length/7 },(_,row) => <View key={row} style={{ flexDirection: 'row',gap: 4 }}>{cells.slice(row*7,row*7+7).map((date,i) => {
           const day = date ? trained.get(date) : null, future = !!date && date > today, count = future ? 0 : day?.count ?? 0, isToday = !!date && date === today, chosen = !!date && date === selected, photos = day?.photos ?? [];
           const dateLabel = date ? date.slice(8)+'/'+date.slice(5,7)+'/'+date.slice(0,4) : '';
-          return <Pressable key={date ?? i} accessibilityRole={date ? 'button' : undefined} accessible={!!date} disabled={!count || future} accessibilityState={{ selected: chosen }} accessibilityLabel={date ? `${dateLabel}${isToday ? ', Hoje' : ''}, ${count ? `${count} ${count === 1 ? 'treino concluído' : 'treinos concluídos'}, ${day?.totalPhotos ?? 0} fotografias` : future ? 'Futuro' : 'Sem registro'}` : undefined} onPress={() => setSelected(date)} style={{ flex: 1,minWidth: 0,height: 44,borderRadius: 7,borderWidth: chosen ? 2 : 1,borderColor: chosen ? t.text : isToday ? t.accent : 'transparent',backgroundColor: !date ? 'transparent' : count && !future ? t.accent : t.backgroundSelected,opacity: future ? 0.4 : 1,alignItems: 'center',overflow: 'hidden',paddingTop: 2 }}>
+          return <Pressable key={date ?? i} accessibilityRole={date ? 'button' : undefined} accessible={!!date} disabled={!date} accessibilityState={{ selected: chosen }} accessibilityLabel={date ? `${dateLabel}${isToday ? ', Hoje' : ''}, ${count ? `${count} ${count === 1 ? 'treino concluído' : 'treinos concluídos'}, ${day?.totalPhotos ?? 0} fotografias` : future ? 'Futuro' : 'Sem registro'}` : undefined} onPress={() => { if (!date) return; if (count) setSelected(date); else { setSelected(null); setRegister(date); } }} style={{ flex: 1,minWidth: 0,height: 44,borderRadius: 7,borderWidth: chosen ? 2 : 1,borderColor: chosen ? t.text : isToday ? t.accent : 'transparent',backgroundColor: !date ? 'transparent' : count && !future ? t.accent : t.backgroundSelected,opacity: future ? 0.4 : 1,alignItems: 'center',overflow: 'hidden',paddingTop: 2 }}>
             {!!date && <Text style={{ color: count && !future ? '#FFFFFF' : t.text,fontFamily: Fonts.sans,fontSize: 12,lineHeight: 16,fontWeight: count ? '700' : '500' }}>{Number(date.slice(-2))}{chosen ? ' ·' : ''}</Text>}
             {!!photos.length && !future && <View style={{ flexDirection: 'row',justifyContent: 'center',maxWidth: '100%',height: 20 }}>{photos.slice(0,3).map((photo,j) => <PrivatePhoto key={photo.id} uri={photo.thumbnail} label={`Fotografia ${j+1} do dia ${dateLabel}`} style={{ width: 16,height: 16,borderRadius: 8,borderWidth: 1,borderColor: '#FFFFFF',marginLeft: j ? -9 : 0 }} />)}{width >= 390 && (day?.totalPhotos ?? 0) > 3 && <Text style={{ color: '#FFFFFF',fontSize: 8,alignSelf: 'center' }}>+{day!.totalPhotos!-3}</Text>}</View>}
           </Pressable>;
@@ -69,8 +69,8 @@ export function StudentHome() {
     </View>
     {selected && <DailySessions key={selected} date={selected} changed={() => void resource.reload()} />}
     <View style={{ ...card,marginTop: 12,minHeight: 55,paddingHorizontal: 14,paddingVertical: 8,flexDirection: 'row',alignItems: 'center',gap: 14 }}><Text testID="student-month-total" accessibilityLiveRegion="polite" style={{ fontFamily: Fonts.sans,color: t.text,fontSize: 26,fontWeight: '700' }}>{resource.data?.total ?? '—'}</Text><View style={{ flex: 1 }}><Label size={12} muted>treinos concluídos neste mês</Label><Label size={10} muted>{resource.data?.days.length ?? 0} dias treinados</Label></View></View>
-    <View style={{ marginTop: 12 }}><Button variant="secondary" onPress={() => setRegister(true)}>Registrar atividade</Button></View>
-    {register && <RegisterActivity close={() => setRegister(false)} saved={() => void resource.reload()} />}
+    <View style={{ marginTop: 12 }}><Button variant="secondary" onPress={() => setRegister(brazilToday())}>Registrar atividade</Button></View>
+    {register && <RegisterActivity initialDate={register} close={() => setRegister(null)} saved={() => void resource.reload()} />}
   </ScrollView>;
 }
 function Legend({ label,color,outline = false }: { label: string; color: string; outline?: boolean }) { const t = useTheme(); return <View style={{ flexDirection: 'row',alignItems: 'center',gap: 5 }}><View style={{ width: 8,height: 8,borderRadius: outline ? 2 : 4,backgroundColor: color,borderWidth: outline ? 1 : 0,borderColor: t.accent }} /><Text style={{ fontFamily: Fonts.sans,fontSize: 9,color: t.textSecondary }}>{label}</Text></View>; }

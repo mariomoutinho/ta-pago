@@ -40,7 +40,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -93,6 +93,8 @@ A conclusão e reconciliação usam a mesma transação. SQLite serializa as esc
 A referência diária é a data local de início em America/Sao_Paulo. Instantes são UTC. Uma sessão iniciada às 23h30 continua no mesmo dia do calendário após terminar de madrugada. Conclusões antigas preservam completedOn e horários desconhecidos continuam explicitamente ausentes. Atividades complementares informam início e duração; o servidor rejeita término futuro.
 
 Registrar atividade apresenta a data em DD/MM/AAAA e abre um calendário ao tocar no campo, sem exigir digitação. Cada novo registro começa com o dia atual de America/Sao_Paulo selecionado. O calendário usa meses e dias da semana em português, permite navegar entre meses e retornar a Hoje, mantém a seleção ao reabrir e acompanha os temas claro e escuro. A data enviada ao servidor conserva o formato interno ISO e o horário informado.
+
+Na tela inicial, tocar em um dia sem atividades abre Registrar atividade com aquela data preenchida, inclusive ao navegar entre meses. Dias com atividades continuam abrindo o histórico. O botão Registrar atividade inicia um registro com a data atual. Abrir ou cancelar o formulário não cria uma atividade; o salvamento mantém a validação do servidor, inclusive a rejeição de término futuro.
 
 GET workout-calendar delimita o mês e retorna contagem de sessões por data, até três links de miniatura e total de fotos. Soma sessões COMPLETED e conclusões legadas sem sessionId, sem contar duas vezes as ocorrências convertidas. O total mensal conta sessões, e o número complementar conta dias. Fotos, abandonos e sessões incompletas não são conclusões.
 

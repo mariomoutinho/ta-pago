@@ -12,6 +12,7 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
   await page.clock.setFixedTime(new Date('2026-11-30T01:30:00Z'));
   await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
   await page.setViewportSize({ width: 320, height: 852 });
+  const initialCount = await db.trainingSession.count();
   expect((await page.request.post(base+'/api/auth/register', { headers, data: { name: 'Aluno calendário', email: `activity-date-${theme}@example.test`, password: 'teste123', role: 'student' } })).status()).toBe(201);
   await page.goto(base);
   await page.getByRole('button', { name: 'Registrar atividade', exact: true }).click();
@@ -40,6 +41,19 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
     await page.screenshot({ path: `data/activity-calendar-${theme}-${width}.png`, animations: 'disabled' });
   }
   await calendar.getByRole('button', { name: '28/11/2026', exact: true }).click();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  const homeCalendar = page.getByTestId('student-calendar');
+  await homeCalendar.getByRole('button', { name: '30/11/2026, Futuro', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Escolher data: 30/11/2026', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await homeCalendar.getByRole('button', { name: 'Mês anterior', exact: true }).click();
+  await homeCalendar.getByRole('button', { name: '31/10/2026, Sem registro', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Escolher data: 31/10/2026', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await homeCalendar.getByRole('button', { name: 'Próximo mês', exact: true }).click();
+  await homeCalendar.getByRole('button', { name: '28/11/2026, Sem registro', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Escolher data: 28/11/2026', exact: true })).toBeVisible();
+  expect(await db.trainingSession.count()).toBe(initialCount);
   await page.getByLabel('Nome da atividade', { exact: true }).fill('Corrida calendário');
   const saved = page.waitForResponse(response => response.url() === base+'/api/me/training-sessions' && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Salvar atividade', exact: true }).click();
@@ -48,6 +62,12 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
   expect(response.request().postDataJSON().startedAt).toBe('2026-11-28T11:00:00.000Z');
   const session = await response.json();
   expect((await db.trainingSession.findUniqueOrThrow({ where: { id: session.id } })).localDate).toBe('2026-11-28');
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await homeCalendar.getByRole('button', { name: /^28\/11\/2026, 1 treino concluído/ }).click();
+  await expect(page.getByRole('button', { name: 'Consultar sessão Corrida calendário', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Escolher data:/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Registrar atividade', exact: true }).click();
+  await expect(date).toBeVisible();
 });
 
 const folder = mkdtempSync(path.join(tmpdir(),'tapago-session-browser-')), url = `file:${folder}/test.db`, db = createDb(url);
