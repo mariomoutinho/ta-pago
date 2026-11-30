@@ -1,0 +1,24 @@
+import { beforeAll,afterAll,it,expect } from 'vitest';
+import { mkdtempSync,writeFileSync,rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createDb } from '../../server/db';
+import { seedSocialDemo,removeSocialDemo,socialPreservation,assertLocalSocialDatabase } from '../../server/scenarios/social-demo';
+const folder=mkdtempSync(path.join(tmpdir(),'tapago-social-demo-')),url=`file:${folder}/test.db`,db=createDb(url);let original='';
+beforeAll(async()=>{
+  writeFileSync(path.join(folder,'test.db'),'');
+  execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});
+  await db.user.create({data:{id:'teacher',name:'Professor sintético',email:'teacher@example.test',passwordHash:'disabled-test'}});
+  await db.user.create({data:{id:'ronaldo',name:'Ronaldo',email:'ronaldo.aluno@example.test',passwordHash:'disabled-test',role:'student'}});
+  await db.student.create({data:{id:'student',accountId:'ronaldo',personalId:'teacher',name:'Ronaldo',startDate:'2026-01-01',mainGoal:'Manter histórico',linkStatus:'active'}});
+  await db.workoutPlan.create({data:{id:'abc',studentId:'student',title:'ABC preservado',objective:'Força',difficulty:'Intermediário',startsAt:'2026-01-01',status:'ativo',sequenceState:{next:2}}});
+  await db.workout.create({data:{id:'workout',planId:'abc',name:'Treino ABC',orderIndex:0}});
+  await db.workoutCompletion.create({data:{id:'old-completion',workoutId:'workout',completedOn:'2026-11-20',loads:[{exerciseId:'test',loads:[20]}],sessionSnapshot:{exercises:[]}}});
+  await db.trainingSession.create({data:{id:'old-session',accountId:'ronaldo',requestId:'old-session',name:'Corrida preservada',modality:'Corrida',status:'COMPLETED',localDate:'2026-11-19',startedAt:new Date('2026-11-19T10:00:00Z'),endedAt:new Date('2026-11-19T10:30:00Z'),durationSeconds:1800,prescription:{exercises:[]}}});
+  original=JSON.stringify(await socialPreservation(db));
+});
+afterAll(async()=>{await db.$disconnect();if(!path.resolve(folder).startsWith(path.resolve(tmpdir())+path.sep))throw Error('Diretório de teste inválido');rmSync(folder,{recursive:true,force:true});});
+it('bloqueia banco remoto, produção e SQLite fora de data',()=>{expect(()=>assertLocalSocialDatabase('mysql://example.test/prod')).toThrow();expect(()=>assertLocalSocialDatabase('file:../outside.db')).toThrow();expect(assertLocalSocialDatabase('file:./data/test-social.db')).toContain('data');});
+it('cria cenário persistido, repete sem duplicação e preserva ABC, sessões e cargas',async()=>{const one=await seedSocialDemo(db,+new Date('2026-11-30T18:00:00Z'));expect(one).toMatchObject({users:8,posts:40,reactions:130,comments:72,groups:4,challenges:3,preserved:true});const two=await seedSocialDemo(db,+new Date('2026-11-30T18:00:00Z'));expect(two).toEqual(one);expect(JSON.stringify(await socialPreservation(db))).toBe(original);expect(await db.user.count()).toBe(10);expect(await db.trainingSession.count({where:{accountId:'ronaldo'}})).toBe(1);expect(await db.workoutCompletion.count({where:{workoutId:'workout'}})).toBe(1);expect(await db.fitnessGroupMember.count({where:{accountId:'ronaldo'}})).toBe(3);expect(await db.socialPostReaction.count({where:{postId:'social-demo-v1-post-00',userId:'ronaldo'}})).toBe(0);});
+it('remove somente a demonstração e permite recriar sem alterar registros preexistentes',async()=>{await removeSocialDemo(db);expect(await db.user.count()).toBe(2);expect(await db.socialPost.count()).toBe(0);expect(JSON.stringify(await socialPreservation(db))).toBe(original);expect((await seedSocialDemo(db,+new Date('2026-11-30T18:00:00Z'))).posts).toBe(40);expect(JSON.stringify(await socialPreservation(db))).toBe(original);});

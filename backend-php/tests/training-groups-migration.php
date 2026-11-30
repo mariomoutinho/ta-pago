@@ -8,9 +8,14 @@ foreach(['FitnessGroup','FitnessGroupMember','FitnessChallenge'] as $table)if((i
 $before=$db->query('SELECT id,series,`load`,studentLoads FROM WorkoutExercise ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 if(!$before)throw new RuntimeException('Ensaio exige prescrições');
 $db->query('ALTER TABLE WorkoutFeedback DROP FOREIGN KEY fk_WorkoutFeedback_groupId');
+$db->query('ALTER TABLE SocialPost DROP FOREIGN KEY fk_SocialPost_groupId');
+$db->query('ALTER TABLE SocialPost DROP FOREIGN KEY fk_SocialPost_challengeId');
 foreach(['FitnessChallenge','FitnessGroupMember','FitnessGroup'] as $table)$db->query("DROP TABLE `$table`");
 $db->query('ALTER TABLE WorkoutExercise DROP COLUMN studentProgress');
 $db->query('ALTER TABLE WorkoutFeedback DROP COLUMN photo,DROP COLUMN groupId');
 $db->pdo->exec(file_get_contents(dirname(__DIR__).'/migrations/20261102_training_groups.sql'));
+$db->query("ALTER TABLE FitnessChallenge ADD COLUMN metric LONGTEXT NOT NULL DEFAULT 'WORKOUTS'");
+$db->query('ALTER TABLE SocialPost ADD CONSTRAINT fk_SocialPost_groupId FOREIGN KEY (groupId) REFERENCES FitnessGroup(id) ON DELETE SET NULL');
+$db->query('ALTER TABLE SocialPost ADD CONSTRAINT fk_SocialPost_challengeId FOREIGN KEY (challengeId) REFERENCES FitnessChallenge(id) ON DELETE SET NULL');
 if($before!==$db->query('SELECT id,series,`load`,studentLoads FROM WorkoutExercise ORDER BY id')->fetchAll(PDO::FETCH_ASSOC))throw new RuntimeException('Prescrição alterada');
 echo "Migração de progresso e grupos preservou as prescrições e cargas existentes.\n";

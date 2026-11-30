@@ -1807,6 +1807,13 @@
   },
   "FitnessChallenge": {
     "fields": {
+      "metric": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "WORKOUTS"
+      },
       "id": {
         "type": "String",
         "nullable": false,
@@ -2348,5 +2355,932 @@
       ]
     ],
     "indexes": []
+  },
+  "SocialProfile": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "userId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "bio": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": ""
+      },
+      "discoverable": {
+        "type": "Boolean",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": true
+      },
+      "notificationsEnabled": {
+        "type": "Boolean",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": true
+      },
+      "avatarAssetId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "demo": {
+        "type": "Boolean",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      },
+      "updatedAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": true
+      }
+    },
+    "relations": [
+      {
+        "field": "userId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "avatarAssetId",
+        "target": "SocialAsset",
+        "reference": "id",
+        "onDelete": "SetNull"
+      }
+    ],
+    "unique": [
+      [
+        "userId"
+      ]
+    ],
+    "indexes": []
+  },
+  "SocialAsset": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "ownerId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "requestId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "image": {
+        "type": "Bytes",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "thumbnail": {
+        "type": "Bytes",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      }
+    },
+    "relations": [
+      {
+        "field": "ownerId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "ownerId",
+        "requestId"
+      ]
+    ],
+    "indexes": []
+  },
+  "Friendship": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "pairKey": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "requesterId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "recipientId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "status": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "PENDING"
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      },
+      "updatedAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": true
+      }
+    },
+    "relations": [
+      {
+        "field": "requesterId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "recipientId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "pairKey"
+      ]
+    ],
+    "indexes": [
+      [
+        "recipientId",
+        "status"
+      ],
+      [
+        "requesterId",
+        "status"
+      ]
+    ]
+  },
+  "SocialBlock": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "blockerId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "blockedId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      }
+    },
+    "relations": [
+      {
+        "field": "blockerId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "blockedId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "blockerId",
+        "blockedId"
+      ]
+    ],
+    "indexes": [
+      [
+        "blockedId"
+      ]
+    ]
+  },
+  "SocialPost": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "authorId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "requestId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "sessionId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "groupId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "challengeId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "caption": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": ""
+      },
+      "modality": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "activityName": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": ""
+      },
+      "activityDate": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "visibility": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "FRIENDS"
+      },
+      "published": {
+        "type": "Boolean",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": true
+      },
+      "demo": {
+        "type": "Boolean",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      },
+      "updatedAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": true
+      },
+      "deletedAt": {
+        "type": "DateTime",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      }
+    },
+    "relations": [
+      {
+        "field": "authorId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "sessionId",
+        "target": "TrainingSession",
+        "reference": "id",
+        "onDelete": "SetNull"
+      },
+      {
+        "field": "groupId",
+        "target": "FitnessGroup",
+        "reference": "id",
+        "onDelete": "SetNull"
+      },
+      {
+        "field": "challengeId",
+        "target": "FitnessChallenge",
+        "reference": "id",
+        "onDelete": "SetNull"
+      }
+    ],
+    "unique": [
+      [
+        "authorId",
+        "requestId"
+      ]
+    ],
+    "indexes": [
+      [
+        "visibility",
+        "createdAt",
+        "id"
+      ],
+      [
+        "authorId",
+        "createdAt",
+        "id"
+      ],
+      [
+        "groupId",
+        "createdAt",
+        "id"
+      ],
+      [
+        "challengeId"
+      ]
+    ]
+  },
+  "SocialPostMedia": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "postId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "assetId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "sessionPhotoId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "position": {
+        "type": "Int",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      }
+    },
+    "relations": [
+      {
+        "field": "postId",
+        "target": "SocialPost",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "assetId",
+        "target": "SocialAsset",
+        "reference": "id",
+        "onDelete": "SetNull"
+      },
+      {
+        "field": "sessionPhotoId",
+        "target": "TrainingSessionPhoto",
+        "reference": "id",
+        "onDelete": "SetNull"
+      }
+    ],
+    "unique": [
+      [
+        "postId",
+        "position"
+      ]
+    ],
+    "indexes": [
+      [
+        "assetId"
+      ],
+      [
+        "sessionPhotoId"
+      ]
+    ]
+  },
+  "SocialPostReaction": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "postId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "userId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "type": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      },
+      "updatedAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": true
+      }
+    },
+    "relations": [
+      {
+        "field": "postId",
+        "target": "SocialPost",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "userId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "postId",
+        "userId"
+      ]
+    ],
+    "indexes": []
+  },
+  "SocialComment": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "postId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "authorId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "requestId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "content": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      },
+      "updatedAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": true
+      },
+      "deletedAt": {
+        "type": "DateTime",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      }
+    },
+    "relations": [
+      {
+        "field": "postId",
+        "target": "SocialPost",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "authorId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "authorId",
+        "requestId"
+      ]
+    ],
+    "indexes": [
+      [
+        "postId",
+        "createdAt",
+        "id"
+      ]
+    ]
+  },
+  "SocialCommentReaction": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "commentId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "userId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "type": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      },
+      "updatedAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": true
+      }
+    },
+    "relations": [
+      {
+        "field": "commentId",
+        "target": "SocialComment",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "userId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "commentId",
+        "userId"
+      ]
+    ],
+    "indexes": []
+  },
+  "SocialHiddenPost": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "postId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "userId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      }
+    },
+    "relations": [
+      {
+        "field": "postId",
+        "target": "SocialPost",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "userId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      }
+    ],
+    "unique": [
+      [
+        "postId",
+        "userId"
+      ]
+    ],
+    "indexes": []
+  },
+  "SocialReport": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "userId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "postId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "commentId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "targetKey": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "reason": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "status": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "OPEN"
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      }
+    },
+    "relations": [
+      {
+        "field": "userId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "postId",
+        "target": "SocialPost",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "commentId",
+        "target": "SocialComment",
+        "reference": "id",
+        "onDelete": "SetNull"
+      }
+    ],
+    "unique": [
+      [
+        "userId",
+        "targetKey"
+      ]
+    ],
+    "indexes": []
+  },
+  "SocialNotification": {
+    "fields": {
+      "id": {
+        "type": "String",
+        "nullable": false,
+        "id": true,
+        "updatedAt": false,
+        "default": "cuid()"
+      },
+      "recipientId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "actorId": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "eventKey": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "kind": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "postId": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "content": {
+        "type": "String",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false
+      },
+      "readAt": {
+        "type": "DateTime",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "createdAt": {
+        "type": "DateTime",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": "now()"
+      }
+    },
+    "relations": [
+      {
+        "field": "recipientId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "actorId",
+        "target": "User",
+        "reference": "id",
+        "onDelete": "Cascade"
+      },
+      {
+        "field": "postId",
+        "target": "SocialPost",
+        "reference": "id",
+        "onDelete": "SetNull"
+      }
+    ],
+    "unique": [
+      [
+        "eventKey"
+      ]
+    ],
+    "indexes": [
+      [
+        "recipientId",
+        "readAt",
+        "createdAt"
+      ]
+    ]
   }
 }

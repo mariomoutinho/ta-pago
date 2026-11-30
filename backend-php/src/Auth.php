@@ -32,14 +32,14 @@ trait Auth {
     private function adminUser(array $user): array {
         return [...array_intersect_key($user,array_flip(['id','name','email','role'])),'isAdmin'=>$user['role']==='personal'&&in_array($user['id'],$this->config['authorizedAdminIds']??[],true)];
     }
-    private function rate(string $bucket, int $limit = 20): void {
+    private function rate(string $bucket, int $limit = 20, int $windowSeconds = 900): void {
         // Não confiar em X-Forwarded-For enviado pelo cliente.
         $key=hash('sha256',$bucket.'|'.($_SERVER['REMOTE_ADDR']??'cli'));
         $time=time();
         $this->db->query('DELETE FROM RateLimit WHERE expires<?',[$time]);
-        $this->db->query('INSERT INTO RateLimit (id,hits,expires) VALUES (?,1,?) ON DUPLICATE KEY UPDATE hits=hits+1',[$key,$time+900]);
+        $this->db->query('INSERT INTO RateLimit (id,hits,expires) VALUES (?,1,?) ON DUPLICATE KEY UPDATE hits=hits+1',[$key,$time+$windowSeconds]);
         $hits=$this->db->query('SELECT hits FROM RateLimit WHERE id=?',[$key])->fetchColumn();
-        ensure((int)$hits<=$limit,'Muitas tentativas. Aguarde 15 minutos.',429);
+        ensure((int)$hits<=$limit,$windowSeconds===900?'Muitas tentativas. Aguarde 15 minutos.':'Aguarde um momento antes de interagir novamente.',429);
     }
     private function sessionUser(): ?array {
         $token=$_COOKIE['tapago_session_php']??'';

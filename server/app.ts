@@ -35,6 +35,7 @@ import {passwordHasMinimum,PASSWORD_MINIMUM_MESSAGE} from '../shared/password';
 import { studentAccessRoutes } from "./student-access";
 import { adminRoutes } from "./admin";
 import { trainingSessionRoutes } from './training-sessions';
+import { socialRoutes } from './social';
 
 type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean };
 const persistentSessionExpiry = new Date("9999-12-31T23:59:59.000Z");
@@ -233,6 +234,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
   app.use('/api', trainingSessionRoutes(db, options.executionNow, notify));
   app.use("/api", workoutRoutes(db,notify));
   app.use('/api',groupRoutes(db));
+  app.use('/api/social', socialRoutes(db, options.executionNow));
   app.use("/api/workout-templates", workoutTemplateRoutes(db));
 
   app.post("/api/auth/logout", async (req, res) => {

@@ -1,3 +1,5 @@
+import { challengeRanking } from './group-ranking';
+import { socialContext } from './social-access';
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import type { Db } from './db';
@@ -28,8 +30,9 @@ export function groupRoutes(db:Db){
   router.get('/fitness-groups/:id',async(req,res)=>{
     const g=await db.fitnessGroup.findUnique({where:{id:String(req.params.id)}}),user=res.locals.user;
     if(!g||!(g.ownerId===user.id||await activeMember(g.id,user.id,g.ownerId)))throw new HttpError(404,'Grupo não encontrado');
-    const members=await db.fitnessGroupMember.findMany({where:{groupId:g.id,account:{profiles:{some:{personalId:g.ownerId,linkStatus:'active'}}}},include:{account:{select:{name:true}}}});
-    const challenges=[];for(const c of await db.fitnessChallenge.findMany({where:{groupId:g.id},orderBy:{createdAt:'desc'}})){const ranking=[];for(const m of members)ranking.push({name:m.account.name,count:await db.workoutCompletion.count({where:{createdAt:{gte:m.joinedAt},completedOn:{gte:c.startsAt,lte:c.endsAt},workout:{plan:{student:{accountId:m.accountId,personalId:g.ownerId}}}}})});ranking.sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));challenges.push({...c,ranking});}
+    const context=await socialContext(db,user.id);
+    const members=await db.fitnessGroupMember.findMany({where:{groupId:g.id,accountId:{notIn:context.blocked},account:{profiles:{some:{personalId:g.ownerId,linkStatus:'active'}}}},include:{account:{select:{name:true}}}});
+    const challenges=[];for(const c of await db.fitnessChallenge.findMany({where:{groupId:g.id},orderBy:{createdAt:'desc'}})){const ranking=await challengeRanking(db,{...c,group:{ownerId:g.ownerId}},context.blocked);challenges.push({...c,ranking:ranking.map(({name,count})=>({name,count}))});}
     const posts=await db.workoutFeedback.findMany({where:{groupId:g.id,workout:{plan:{student:{personalId:g.ownerId,linkStatus:'active',accountId:{in:members.map(m=>m.accountId)}}}}},orderBy:{createdAt:'desc'},take:30,select:{id:true,comment:true,photo:true,createdAt:true,workout:{select:{plan:{select:{student:{select:{account:{select:{name:true}}}}}}}}}});
     res.json({...await summary(g,user.id,`${req.protocol}://${req.get('host')}`),challenges,posts:posts.map(({workout,...p})=>({...p,name:workout.plan.student.account?.name??'Aluno'}))});
   });return router;

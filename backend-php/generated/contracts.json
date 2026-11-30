@@ -3093,7 +3093,12 @@
           "Ciclismo",
           "Alongamento",
           "Mobilidade",
-          "Outra atividade"
+          "Outra atividade",
+          "Natação",
+          "Yoga",
+          "Pilates",
+          "Dança",
+          "Esportes"
         ]
       },
       "startedAt": {
@@ -3136,7 +3141,12 @@
           "Ciclismo",
           "Alongamento",
           "Mobilidade",
-          "Outra atividade"
+          "Outra atividade",
+          "Natação",
+          "Yoga",
+          "Pilates",
+          "Dança",
+          "Esportes"
         ]
       },
       "startedAt": {
@@ -3188,6 +3198,511 @@
     },
     "required": [
       "requestId"
+    ],
+    "additionalProperties": false
+  },
+  "socialCommentEditSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "content"
+    ],
+    "additionalProperties": false
+  },
+  "socialCommentSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "requestId": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 100
+      }
+    },
+    "required": [
+      "content",
+      "requestId"
+    ],
+    "additionalProperties": false
+  },
+  "socialMediaReferenceSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "assetId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "sessionPhotoId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "additionalProperties": false
+  },
+  "socialPostEditSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "caption": {
+        "type": "string",
+        "maxLength": 500
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "PRIVATE",
+          "FRIENDS",
+          "GROUP",
+          "PUBLIC"
+        ]
+      },
+      "groupId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "media": {
+        "maxItems": 6,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "assetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "sessionPhotoId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "caption",
+      "visibility"
+    ],
+    "additionalProperties": false
+  },
+  "socialPostSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "requestId": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 100
+      },
+      "caption": {
+        "default": "",
+        "type": "string",
+        "maxLength": 500
+      },
+      "modality": {
+        "type": "string",
+        "enum": [
+          "Musculação",
+          "Aeróbico",
+          "Corrida",
+          "Caminhada",
+          "Ciclismo",
+          "Alongamento",
+          "Mobilidade",
+          "Outra atividade",
+          "Natação",
+          "Yoga",
+          "Pilates",
+          "Dança",
+          "Esportes"
+        ]
+      },
+      "sessionId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "groupId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "challengeId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "visibility": {
+        "default": "FRIENDS",
+        "type": "string",
+        "enum": [
+          "PRIVATE",
+          "FRIENDS",
+          "GROUP",
+          "PUBLIC"
+        ]
+      },
+      "media": {
+        "default": [],
+        "maxItems": 6,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "assetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "sessionPhotoId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "activity": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "Aeróbico",
+              "Corrida",
+              "Caminhada",
+              "Ciclismo",
+              "Alongamento",
+              "Mobilidade",
+              "Outra atividade",
+              "Natação",
+              "Yoga",
+              "Pilates",
+              "Dança",
+              "Esportes"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "comment": {
+            "default": "",
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name",
+          "modality",
+          "startedAt",
+          "durationSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "saveToCalendar": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "requestId",
+      "modality"
+    ],
+    "additionalProperties": false
+  },
+  "socialProfileSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "bio": {
+        "default": "",
+        "type": "string",
+        "maxLength": 160
+      },
+      "discoverable": {
+        "default": true,
+        "type": "boolean"
+      },
+      "notificationsEnabled": {
+        "default": true,
+        "type": "boolean"
+      },
+      "avatarAssetId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "socialReactionSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "type": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "FIRE",
+              "STRONG",
+              "CLAP",
+              "LOVE",
+              "LAUGH"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "type"
+    ],
+    "additionalProperties": false
+  },
+  "socialReportSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "reason": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "reason"
+    ],
+    "additionalProperties": false
+  },
+  "socialSubmissionSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "requestId": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 100
+      },
+      "caption": {
+        "default": "",
+        "type": "string",
+        "maxLength": 500
+      },
+      "modality": {
+        "type": "string",
+        "enum": [
+          "Musculação",
+          "Aeróbico",
+          "Corrida",
+          "Caminhada",
+          "Ciclismo",
+          "Alongamento",
+          "Mobilidade",
+          "Outra atividade",
+          "Natação",
+          "Yoga",
+          "Pilates",
+          "Dança",
+          "Esportes"
+        ]
+      },
+      "sessionId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "groupId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "challengeId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "visibility": {
+        "default": "FRIENDS",
+        "type": "string",
+        "enum": [
+          "PRIVATE",
+          "FRIENDS",
+          "GROUP",
+          "PUBLIC"
+        ]
+      },
+      "media": {
+        "default": [],
+        "maxItems": 6,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "assetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "sessionPhotoId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "activity": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "Aeróbico",
+              "Corrida",
+              "Caminhada",
+              "Ciclismo",
+              "Alongamento",
+              "Mobilidade",
+              "Outra atividade",
+              "Natação",
+              "Yoga",
+              "Pilates",
+              "Dança",
+              "Esportes"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "comment": {
+            "default": "",
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name",
+          "modality",
+          "startedAt",
+          "durationSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "saveToCalendar": {
+        "default": false,
+        "type": "boolean"
+      },
+      "shareToFeed": {
+        "default": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "requestId",
+      "modality"
     ],
     "additionalProperties": false
   },

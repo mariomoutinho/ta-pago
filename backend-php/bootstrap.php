@@ -12,6 +12,10 @@ require_once __DIR__.'/src/Evaluations.php';
 require_once __DIR__.'/src/Workouts.php';
 require_once __DIR__.'/src/TrainingSessions.php';
 require_once __DIR__.'/src/Groups.php';
+require_once __DIR__.'/src/SocialAccess.php';
+require_once __DIR__.'/src/SocialPosts.php';
+require_once __DIR__.'/src/SocialCommunity.php';
+require_once __DIR__.'/src/Social.php';
 require_once __DIR__.'/src/Enrollment.php';
 require_once __DIR__.'/src/App.php';
 

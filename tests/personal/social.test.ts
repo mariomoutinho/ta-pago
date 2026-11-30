@@ -1,0 +1,100 @@
+import { beforeAll, afterAll, it, expect } from 'vitest';
+import request from 'supertest';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createDb } from '../../server/db';
+import { createTestApp, provisionPersonal } from './fixtures';
+const folder = mkdtempSync(path.join(tmpdir(), 'tapago-social-')), url = `file:${folder}/test.db`, db = createDb(url), app = createTestApp(db);
+const headers = { 'X-Requested-With': 'TaPago' }, agents = [request.agent(app), request.agent(app), request.agent(app), request.agent(app)];
+const ids: string[] = []; let teacherId: string, groupId: string, challengeId: string, sessionId: string, assetId: string, publicPost: any, friendsPost: any, privatePost: any, groupPost: any, commentId: string;
+const send = (who: number, method: 'post'|'put'|'delete', route: string, data = {}) => agents[who][method]('/api/social'+route).set(headers).send(data);
+const get = (who: number, route: string) => agents[who].get('/api/social'+route);
+beforeAll(async () => {
+  writeFileSync(path.join(folder,'test.db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});
+  const teacher = await provisionPersonal(db, { name:'Professor privado', email:'social-owner@example.test', password:'teste123' }); teacherId=teacher.id;
+  for (let i=0;i<4;i++) { const r=await agents[i].post('/api/auth/register').set(headers).send({name:['Autora Social','Amigo Social','Visitante Social','Sem adesão'][i],email:`social-${i}@example.test`,password:'teste123',role:'student'});ids.push(r.body.user.id);if(i<3)expect((await send(i,'put','/profile',{bio:'Perfil público de teste'})).status).toBe(200);await db.student.create({data:{name:'Aluno social',accountId:ids[i],personalId:teacherId,startDate:'2026-01-01',mainGoal:'',linkStatus:'active'}}); }
+  const group = await db.fitnessGroup.create({data:{ownerId:teacherId,name:'Grupo privado',inviteCode:'social-test-invite',members:{create:[{accountId:ids[0],joinedAt:new Date('2026-01-01')},{accountId:ids[1],joinedAt:new Date('2026-01-01')}]}}});groupId=group.id;
+  const challenge=await db.fitnessChallenge.create({data:{groupId,title:'Dias distintos',metric:'DAYS',startsAt:'2026-01-01',endsAt:'2026-12-31',goal:30}});challengeId=challenge.id;
+  const s=await agents[0].post('/api/me/training-sessions').set(headers).send({requestId:'social-existing-session',name:'Corrida concluída',modality:'Corrida',startedAt:'2026-01-03T08:00:00-03:00',durationSeconds:1800});sessionId=s.body.id;
+});
+afterAll(async()=>{await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
+
+it('rankings social e legado usam a mesma métrica e os mesmos eventos elegíveis',async()=>{
+  const legacy=await agents[0].get(`/api/fitness-groups/${groupId}`);
+  const social=(await get(0,'/challenges')).body.find((c:any)=>c.id===challengeId);
+  expect(legacy.status).toBe(200);expect(legacy.body.challenges[0].metric).toBe('DAYS');
+  expect(legacy.body.challenges[0].ranking).toEqual(social.ranking.map(({name,count}:any)=>({name,count})));
+});
+
+it('adesão explícita, busca sem dados privados, amizade aceita e notificações idempotentes',async()=>{
+  const users=(await get(0,'/users?q=Social')).body;expect(users).toHaveLength(2);expect(users.every((u:any)=>!('email'in u)&&!('role'in u))).toBe(true);
+  expect((await get(0,`/users/${ids[3]}`)).status).toBe(404);
+  const a=await send(0,'post',`/friends/${ids[1]}`), b=await send(0,'post',`/friends/${ids[1]}`);expect(a.body.id).toBe(b.body.id);
+  expect((await get(1,'/notifications')).body.unreadCount).toBe(1);
+  expect((await send(2,'put',`/friends/${a.body.id}`,{action:'ACCEPT'})).status).toBe(404);
+  expect((await send(1,'put',`/friends/${a.body.id}`,{action:'ACCEPT'})).status).toBe(200);
+  expect((await send(1,'put',`/friends/${a.body.id}`,{action:'ACCEPT'})).status).toBe(200);
+  expect((await get(0,'/friends')).body[0].status).toBe('ACCEPTED');
+  expect((await get(0,'/notifications')).body.unreadCount).toBe(1);
+});
+it('publicações respeitam amigos, privado, grupo e mídia protegida sem base64 no feed',async()=>{
+  const uploaded=await send(0,'post','/assets',{requestId:'social-photo-fixture',image:'data:image/jpeg;base64,'+readFileSync('assets/demo-social/camila.jpg').toString('base64'),thumbnail:'data:image/jpeg;base64,'+readFileSync('assets/demo-social/camila-thumb.jpg').toString('base64')});expect(uploaded.status,JSON.stringify(uploaded.body)).toBe(200);assetId=uploaded.body.id;
+  const data={requestId:'social-post-public',caption:'Texto com emoji 💪\nSegunda linha',modality:'Musculação',visibility:'PUBLIC',media:[{assetId}]};
+  const created=await send(0,'post','/posts',data);expect(created.status,JSON.stringify(created.body)).toBe(200);publicPost=created.body;expect((await send(0,'post','/posts',data)).body.id).toBe(publicPost.id);
+  friendsPost=(await send(0,'post','/posts',{requestId:'social-post-friends',caption:'Amigos',modality:'Corrida',visibility:'FRIENDS'})).body;
+  privatePost=(await send(0,'post','/posts',{requestId:'social-post-private',caption:'Só eu',modality:'Corrida',visibility:'PRIVATE'})).body;
+  groupPost=(await send(0,'post','/posts',{requestId:'social-post-group',caption:'Grupo',modality:'Corrida',visibility:'GROUP',groupId,challengeId})).body;
+  expect((await get(1,`/posts/${friendsPost.id}`)).status).toBe(200);expect((await get(2,`/posts/${friendsPost.id}`)).status).toBe(404);expect((await get(1,`/posts/${privatePost.id}`)).status).toBe(404);expect((await get(2,`/posts/${groupPost.id}`)).status).toBe(404);
+  expect((await get(2,`/assets/${assetId}`)).status).toBe(404);
+  const feed=(await get(1,'/feed')).body;expect(feed.items.some((p:any)=>p.id===publicPost.id)).toBe(true);expect(feed.items.some((p:any)=>p.id===groupPost.id)).toBe(false);expect(JSON.stringify(feed)).not.toContain('base64');expect(JSON.stringify(feed)).not.toContain('example.test');
+  const photo=await agents[2].get(publicPost.media[0].url);expect(photo.status).toBe(200);expect(photo.headers['cache-control']).toBe('private, no-store');
+  expect((await send(2,'post','/posts',{requestId:'social-unauthorized-group',caption:'Invadir',modality:'Corrida',visibility:'GROUP',groupId})).status).toBe(403);
+});
+it('reações únicas, alteração de emoji, remoção e notificações sem autointeração',async()=>{
+  const target=`/posts/${publicPost.id}/reaction`;
+  const result=await Promise.all([send(1,'put',target,{type:'STRONG'}),send(1,'put',target,{type:'STRONG'})]);expect(result.every(r=>r.status===200)).toBe(true);expect((await db.socialPostReaction.count({where:{postId:publicPost.id}}))).toBe(1);
+  expect((await send(1,'put',target,{type:'FIRE'})).body).toMatchObject({total:1,mine:'FIRE'});
+  const who=(await get(0,`/posts/${publicPost.id}/reactions`)).body.items;expect(who[0]).toMatchObject({id:ids[1],type:'FIRE'});expect(who[0].email).toBeUndefined();
+  expect((await send(1,'put',target,{type:null})).body.total).toBe(0);
+  expect((await send(1,'put',target,{type:'INVALID'})).status).toBe(400);
+  await send(0,'put',target,{type:'LOVE'});expect(await db.socialNotification.count({where:{recipientId:ids[0],actorId:ids[0]}})).toBe(0);
+  expect(await db.socialNotification.count({where:{recipientId:ids[0],kind:'POST_REACTION',postId:publicPost.id}})).toBe(1);
+});
+it('comentários, propriedade, reação, denúncia, moderação e exclusão sem tocar em sessões',async()=>{
+  expect((await send(1,'post',`/posts/${publicPost.id}/comments`,{content:'   ',requestId:'empty-comment-request'})).status).toBe(400);
+  const data={content:'Ótimo treino! 💪\nContinue assim.',requestId:'social-comment-request'};
+  const result=await send(1,'post',`/posts/${publicPost.id}/comments`,data);commentId=result.body.id;expect(result.status).toBe(200);expect((await send(1,'post',`/posts/${publicPost.id}/comments`,data)).body.id).toBe(commentId);
+  expect((await get(0,`/posts/${publicPost.id}`)).body.commentCount).toBe(1);
+  expect((await send(2,'put',`/comments/${commentId}`,{content:'Invasão'})).status).toBe(403);
+  expect((await send(1,'put',`/comments/${commentId}`,{content:'Comentário editado 🔥'})).status).toBe(200);
+  expect((await send(0,'put',`/comments/${commentId}/reaction`,{type:'CLAP'})).body.total).toBe(1);
+  expect((await send(2,'post',`/comments/${commentId}/report`,{reason:'Conteúdo para revisão'})).status).toBe(200);expect((await send(2,'post',`/comments/${commentId}/report`,{reason:'Novamente'})).status).toBe(200);expect(await db.socialReport.count()).toBe(1);
+  expect((await send(0,'delete',`/comments/${commentId}`,{confirm:true})).status).toBe(200);expect((await get(0,`/posts/${publicPost.id}`)).body.commentCount).toBe(0);
+});
+it('visibilidade altera acesso imediato à fotografia; ocultação e bloqueio isolam ambos os sentidos',async()=>{
+  await send(0,'put',`/posts/${publicPost.id}`,{caption:'Privado agora',visibility:'PRIVATE'});expect((await agents[2].get(publicPost.media[0].url)).status).toBe(404);
+  await send(0,'put',`/posts/${publicPost.id}`,{caption:'Público novamente',visibility:'PUBLIC'});
+  await send(2,'post',`/posts/${publicPost.id}/hide`);expect((await get(2,'/feed?scope=discover')).body.items.some((p:any)=>p.id===publicPost.id)).toBe(false);
+  await send(1,'put',`/blocks/${ids[0]}`,{blocked:true});expect((await get(1,`/posts/${publicPost.id}`)).status).toBe(404);expect((await get(0,`/users/${ids[1]}`)).status).toBe(404);expect((await send(0,'post',`/friends/${ids[1]}`)).status).toBe(404);expect((await send(1,'put',`/posts/${publicPost.id}/reaction`,{type:'FIRE'})).status).toBe(404);
+  await send(1,'put',`/blocks/${ids[0]}`,{blocked:false});expect((await get(1,`/posts/${publicPost.id}`)).status).toBe(200);expect((await get(1,`/posts/${friendsPost.id}`)).status).toBe(404);
+});
+it('sessões e calendário não duplicam, fotos reutilizam bytes e publicações não geram pontos',async()=>{
+  const before=await db.trainingSession.count(), completionBefore=await db.workoutCompletion.count();
+  const score=(await get(0,'/challenges')).body.find((c:any)=>c.id===challengeId).progress;
+  const upload=await send(0,'post','/assets',{requestId:'calendar-social-photo',image:'data:image/jpeg;base64,'+readFileSync('assets/demo-social/lucas.jpg').toString('base64'),thumbnail:'data:image/jpeg;base64,'+readFileSync('assets/demo-social/lucas-thumb.jpg').toString('base64')});expect(upload.status).toBe(200);
+  const data={requestId:'social-shared-session',caption:'Minha sessão',modality:'Corrida',sessionId,saveToCalendar:true,media:[{assetId:upload.body.id}]};
+  const first=await send(0,'post','/posts',data);expect(first.status,JSON.stringify(first.body)).toBe(200);expect((await send(0,'post','/posts',data)).body.id).toBe(first.body.id);expect(await db.trainingSession.count()).toBe(before);expect(await db.trainingSessionPhoto.count({where:{sessionId}})).toBe(1);expect(await db.socialAsset.findUnique({where:{id:upload.body.id}})).toBeNull();
+  expect((await get(0,'/challenges')).body.find((c:any)=>c.id===challengeId).progress).toBe(score);
+  expect((await send(0,'delete',`/posts/${first.body.id}`,{confirm:true})).status).toBe(200);expect(await db.trainingSession.findUnique({where:{id:sessionId}})).not.toBeNull();expect(await db.workoutCompletion.count()).toBe(completionBefore);
+  const account=ids[0], active=await db.trainingSession.create({data:{accountId:account,requestId:'unfinished-fixture',status:'IN_PROGRESS',name:'Treino pendente',startedAt:new Date(),localDate:'2026-01-04',prescription:{exercises:[]}}});
+  expect((await send(0,'post','/posts',{requestId:'invalid-session-share',caption:'Burlar',modality:'Musculação',sessionId:active.id})).status).toBe(409);
+  const privateData={requestId:'private-calendar-activity',caption:'Registro privado',modality:'Yoga',saveToCalendar:true,shareToFeed:false,activity:{name:'Yoga pessoal',modality:'Yoga',startedAt:'2026-01-05T08:00:00-03:00',durationSeconds:1800}};
+  const privateResult=await send(0,'post','/posts',privateData);expect(privateResult.status,JSON.stringify(privateResult.body)).toBe(200);expect(privateResult.body.published).toBe(false);expect((await send(0,'post','/posts',privateData)).body.id).toBe(privateResult.body.id);expect((await get(0,'/feed')).body.items.some((p:any)=>p.id===privateResult.body.id)).toBe(false);
+});
+it('paginação por cursor estável e leitura de notificações limitada ao destinatário',async()=>{
+  for(let i=0;i<15;i++)await db.socialPost.create({data:{authorId:ids[2],requestId:`page-${i}`,caption:`Página ${i}`,modality:'Corrida',visibility:'PUBLIC',createdAt:new Date('2026-01-10T10:00:00Z')}});
+  const first=(await get(2,'/feed?scope=discover')).body;expect(first.items).toHaveLength(12);expect(first.nextCursor).toBeTruthy();const next=(await get(2,'/feed?scope=discover&cursor='+first.nextCursor)).body;expect(next.items.every((p:any)=>!first.items.some((old:any)=>old.id===p.id))).toBe(true);expect((await get(0,'/feed?cursor=invalid')).status).toBe(400);
+  const news=(await get(0,'/notifications')).body;expect(news.unreadCount).toBeGreaterThan(0);await send(2,'post','/notifications/read',{ids:news.items.map((n:any)=>n.id)});expect((await get(0,'/notifications')).body.unreadCount).toBe(news.unreadCount);await send(0,'post','/notifications/read',{ids:news.items.map((n:any)=>n.id)});expect((await get(0,'/notifications')).body.unreadCount).toBe(0);
+});

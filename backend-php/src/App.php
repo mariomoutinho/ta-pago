@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace TaPago;
 
 final class App {
-    use Auth, Students, Evaluations, Workouts, TrainingSessions, Enrollment, Media, Groups, Admin;
+    use Auth, Students, Evaluations, Workouts, TrainingSessions, Enrollment, Media, Groups, Admin, Social;
     public int $status=200;
     public ?array $user=null;
     public array $deferredNotifications=[];
@@ -42,6 +42,7 @@ final class App {
         if (preg_match('~^/public/enrollment/([^/]+)$~D',$path,$m)) return $this->publicEnrollment($method,$m[1],$body);
         if (preg_match('~^/public/student-access/([^/]+)$~D',$path,$m)) return $this->studentAccess($method,$m[1],$body);
         ensure($this->user!==null,'Entre na sua conta para continuar',401);
+        if(str_starts_with($path,'/social/'))return $this->socialRoute($method,$path,$body);
         [$sessionHandled,$sessionResult]=$this->trainingRoute($method,$path,$body);
         if($sessionHandled)return $sessionResult;
         if($method==='GET'&&$path==='/admin/profiles')return $this->adminProfiles();

@@ -7,13 +7,14 @@ import * as workouts from '../../shared/workouts';
 import * as groups from '../../shared/groups';
 import * as admin from '../../shared/admin';
 import * as training from '../../shared/training-session';
+import * as social from '../../shared/social';
 import { programRoutineSchema } from '../../shared/programs';
 import { enrollmentSchema, policyVersion } from '../../shared/enrollment';
 import { initialQuestions, technicalCriteria } from '../../shared/questionnaire';
 import exerciseCatalog from '../../shared/exercise-catalog.json';
 
 mkdirSync('backend-php/generated', { recursive: true });
-const schemas = { ...validation, ...workouts, ...groups, ...admin, ...training, programRoutineSchema, enrollmentSchema };
+const schemas = { ...validation, ...workouts, ...groups, ...admin, ...training, ...social, programRoutineSchema, enrollmentSchema };
 const contracts = Object.fromEntries(Object.entries(schemas).filter(([name, value]) => name.endsWith('Schema') && value instanceof z.ZodType)
   .map(([name, value]) => [name, z.toJSONSchema(value as z.ZodType, { io: 'input', unrepresentable: 'any', override: ({ zodSchema, jsonSchema }) => {
     const def = (zodSchema as any)._zod.def;

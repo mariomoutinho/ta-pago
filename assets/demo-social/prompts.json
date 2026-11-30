@@ -1,0 +1,10 @@
+{
+  "tool": "image_gen integrado",
+  "generated_at": "2026-11-30",
+  "purpose": "Pessoas fictícias para demonstração local; não representam usuários reais.",
+  "prompts": {
+    "camila": "Create a natural photorealistic landscape fitness social-media snapshot of a fictional adult Brazilian woman, 29 years old, medium brown shoulder-length hair tied back, smiling after a strength workout, wearing a plain black sports tank top. Modern dark gym with restrained red LED lights and weight machines behind her, waist-up framing, face clearly visible in upper center, candid phone photo, authentic skin texture and modest athletic outfit. No text, no logos, no watermark. This is an explicitly fictional demo person for a training app. 3:2 landscape photo.",
+    "lucas": "Create a natural photorealistic landscape fitness social-media selfie of a fictional adult Brazilian man, 32 years old, medium brown skin, short dark hair and trimmed beard, smiling after a run in a sunny green park, wearing a plain teal running shirt, making a relaxed peace sign. Frame chest-up with face clearly visible in upper center, park running path and trees behind him, authentic casual phone photography. No text, no logos, no watermark. Fictional demo person for a training app. 3:2 landscape photo.",
+    "helena": "Create a natural photorealistic landscape fitness social-media photograph of a fictional adult Brazilian woman, 34 years old, dark curly hair tied in a bun, warm brown skin, smiling gently while stretching one arm overhead on a yoga mat in a bright neutral studio. Plain charcoal athletic top, modest athletic outfit, face clearly visible in upper center, waist-up photo, soft warm light and plants in background, authentic candid phone snapshot. No text, no logos, no watermark. Fictional demo person for a training app. 3:2 landscape photo."
+  }
+}

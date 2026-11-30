@@ -6,6 +6,20 @@ datasource db {
   provider = "sqlite"
 }
 model User {
+  socialProfile SocialProfile?
+  socialAssets SocialAsset[]
+  socialPosts SocialPost[]
+  socialComments SocialComment[]
+  socialPostReactions SocialPostReaction[]
+  socialCommentReactions SocialCommentReaction[]
+  friendshipsSent Friendship[] @relation("FriendshipSender")
+  friendshipsReceived Friendship[] @relation("FriendshipRecipient")
+  blocksMade SocialBlock[] @relation("BlockSender")
+  blocksReceived SocialBlock[] @relation("BlockRecipient")
+  hiddenSocialPosts SocialHiddenPost[]
+  socialNotifications SocialNotification[] @relation("SocialRecipient")
+  socialNotificationEvents SocialNotification[] @relation("SocialActor")
+  socialReports SocialReport[]
   trainingSessions TrainingSession[]
   id String @id @default(cuid())
   name String
@@ -329,6 +343,7 @@ model WorkoutFeedback {
 }
 
 model FitnessGroup {
+  socialPosts SocialPost[]
   id String @id @default(cuid())
   ownerId String
   owner User @relation(fields:[ownerId], references:[id], onDelete:Restrict)
@@ -350,6 +365,8 @@ model FitnessGroupMember {
   @@unique([groupId,accountId])
 }
 model FitnessChallenge {
+  socialPosts SocialPost[]
+  metric String @default("WORKOUTS")
   id String @id @default(cuid())
   groupId String
   group FitnessGroup @relation(fields:[groupId], references:[id], onDelete:Cascade)
@@ -376,6 +393,7 @@ model WorkoutCompletion {
 }
 
 model TrainingSession {
+  socialPosts SocialPost[]
   id String @id @default(cuid())
   accountId String
   account User @relation(fields:[accountId], references:[id], onDelete:Cascade)
@@ -405,6 +423,7 @@ model TrainingSession {
 }
 
 model TrainingSessionPhoto {
+  socialMedia SocialPostMedia[]
   id String @id @default(cuid())
   sessionId String
   session TrainingSession @relation(fields:[sessionId], references:[id], onDelete:Cascade)
@@ -449,4 +468,174 @@ model WorkoutFolder {
   templates WorkoutTemplate[]
   createdAt DateTime @default(now())
   @@unique([ownerId,name])
+}
+
+model SocialProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  bio String @default("")
+  discoverable Boolean @default(true)
+  notificationsEnabled Boolean @default(true)
+  avatarAssetId String?
+  avatar SocialAsset? @relation(fields:[avatarAssetId], references:[id], onDelete:SetNull)
+  demo Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model SocialAsset {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields:[ownerId], references:[id], onDelete:Cascade)
+  requestId String
+  image Bytes
+  thumbnail Bytes
+  media SocialPostMedia[]
+  avatars SocialProfile[]
+  createdAt DateTime @default(now())
+  @@unique([ownerId,requestId])
+}
+model Friendship {
+  id String @id @default(cuid())
+  pairKey String @unique
+  requesterId String
+  requester User @relation("FriendshipSender", fields:[requesterId], references:[id], onDelete:Cascade)
+  recipientId String
+  recipient User @relation("FriendshipRecipient", fields:[recipientId], references:[id], onDelete:Cascade)
+  status String @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([recipientId,status])
+  @@index([requesterId,status])
+}
+model SocialBlock {
+  id String @id @default(cuid())
+  blockerId String
+  blocker User @relation("BlockSender", fields:[blockerId], references:[id], onDelete:Cascade)
+  blockedId String
+  blocked User @relation("BlockRecipient", fields:[blockedId], references:[id], onDelete:Cascade)
+  createdAt DateTime @default(now())
+  @@unique([blockerId,blockedId])
+  @@index([blockedId])
+}
+model SocialPost {
+  notifications SocialNotification[]
+  id String @id @default(cuid())
+  authorId String
+  author User @relation(fields:[authorId], references:[id], onDelete:Cascade)
+  requestId String
+  sessionId String?
+  session TrainingSession? @relation(fields:[sessionId], references:[id], onDelete:SetNull)
+  groupId String?
+  group FitnessGroup? @relation(fields:[groupId], references:[id], onDelete:SetNull)
+  challengeId String?
+  challenge FitnessChallenge? @relation(fields:[challengeId], references:[id], onDelete:SetNull)
+  caption String @default("")
+  modality String
+  activityName String @default("")
+  activityDate String?
+  visibility String @default("FRIENDS")
+  published Boolean @default(true)
+  demo Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  media SocialPostMedia[]
+  reactions SocialPostReaction[]
+  comments SocialComment[]
+  hiddenBy SocialHiddenPost[]
+  reports SocialReport[]
+  @@unique([authorId,requestId])
+  @@index([visibility,createdAt,id])
+  @@index([authorId,createdAt,id])
+  @@index([groupId,createdAt,id])
+  @@index([challengeId])
+}
+model SocialPostMedia {
+  id String @id @default(cuid())
+  postId String
+  post SocialPost @relation(fields:[postId], references:[id], onDelete:Cascade)
+  assetId String?
+  asset SocialAsset? @relation(fields:[assetId], references:[id], onDelete:SetNull)
+  sessionPhotoId String?
+  sessionPhoto TrainingSessionPhoto? @relation(fields:[sessionPhotoId], references:[id], onDelete:SetNull)
+  position Int
+  @@unique([postId,position])
+  @@index([assetId])
+  @@index([sessionPhotoId])
+}
+model SocialPostReaction {
+  id String @id @default(cuid())
+  postId String
+  post SocialPost @relation(fields:[postId], references:[id], onDelete:Cascade)
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  type String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([postId,userId])
+}
+model SocialComment {
+  id String @id @default(cuid())
+  postId String
+  post SocialPost @relation(fields:[postId], references:[id], onDelete:Cascade)
+  authorId String
+  author User @relation(fields:[authorId], references:[id], onDelete:Cascade)
+  requestId String
+  content String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  reactions SocialCommentReaction[]
+  reports SocialReport[]
+  @@unique([authorId,requestId])
+  @@index([postId,createdAt,id])
+}
+model SocialCommentReaction {
+  id String @id @default(cuid())
+  commentId String
+  comment SocialComment @relation(fields:[commentId], references:[id], onDelete:Cascade)
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  type String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([commentId,userId])
+}
+model SocialHiddenPost {
+  id String @id @default(cuid())
+  postId String
+  post SocialPost @relation(fields:[postId], references:[id], onDelete:Cascade)
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@unique([postId,userId])
+}
+model SocialReport {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  postId String
+  post SocialPost @relation(fields:[postId], references:[id], onDelete:Cascade)
+  commentId String?
+  comment SocialComment? @relation(fields:[commentId], references:[id], onDelete:SetNull)
+  targetKey String
+  reason String
+  status String @default("OPEN")
+  createdAt DateTime @default(now())
+  @@unique([userId,targetKey])
+}
+model SocialNotification {
+  id String @id @default(cuid())
+  recipientId String
+  recipient User @relation("SocialRecipient", fields:[recipientId], references:[id], onDelete:Cascade)
+  actorId String
+  actor User @relation("SocialActor", fields:[actorId], references:[id], onDelete:Cascade)
+  eventKey String @unique
+  kind String
+  postId String?
+  post SocialPost? @relation(fields:[postId], references:[id], onDelete:SetNull)
+  content String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([recipientId,readAt,createdAt])
 }
