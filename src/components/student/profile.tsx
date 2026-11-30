@@ -7,17 +7,16 @@ import { api, message } from '@/features/personal/api';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/constants/theme';
 import { Focus } from '@/constants/focus';
-import type { Plan } from '../../../shared/workouts';
 import { Page } from '@/components/personal/shell';
 import { Button, Field, Label, Notice } from '@/components/personal/ui';
 import { ConnectTeacherButton, ProfileCard, ProfileGlow, StudentIdentity } from './profile-visuals';
+import { StudentTrainingOverview } from './home';
 
 type LinkSummary = { id: string;name: string;mainGoal: string;linkStatus: string;personal: { name: string } };
 
 export default function StudentProfile() {
   const t = useTheme(), { user,logout } = useSession();
   const { data,error,loading,reload } = useResource<LinkSummary[]>('/me/students');
-  const plans = useResource<Plan[]>('/me/workout-plans');
   const [showInvitation,setShowInvitation] = useState(false), [code,setCode] = useState(''), [failure,setFailure] = useState(''), [busy,setBusy] = useState(false), [signingOut,setSigningOut] = useState(false);
   return <Page contentStyle={{ paddingHorizontal: Focus.padding,paddingTop: 12,paddingBottom: 32,gap: 16 }}>
     <ProfileGlow />
@@ -29,14 +28,9 @@ export default function StudentProfile() {
     </View>
     <Notice error>{error || failure}</Notice>
     <StudentIdentity name={user?.name ?? ''} email={user?.email ?? ''} />
-    <ProfileCard id="student-profile-workouts">
-      <View style={{ gap: 3 }}><Label size={17} bold>Meus treinos</Label>
-        <Notice error>{plans.error}</Notice>
-        {plans.loading ? <Label size={13} muted>Carregando treinos…</Label> : plans.error ? <Button variant="secondary" onPress={() => void plans.reload()}>Tentar carregar treinos</Button> : <Label size={13} muted>{plans.data?.some(plan=>plan.status==='ativo') ? 'Consulte as rotinas e as orientações que seu professor liberou para você.' : data?.some(link=>link.linkStatus==='active') ? 'Aguardando liberação do professor. Seus treinos aparecerão aqui assim que forem publicados.' : 'Conecte-se ao seu professor para receber seus treinos. Rotinas já publicadas continuam no seu histórico.'}</Label>}
-      </View>
-      <Button onPress={() => router.push('/treinos')}>Ver meus treinos</Button>
-      <Button variant="secondary" onPress={() => router.push('/grupos')}>Grupos e desafios</Button>
-    </ProfileCard>
+    <View testID="student-profile-workouts"><StudentTrainingOverview key={data?.map(link=>link.id).join(':')??'loading'} /></View>
+    <Button variant="secondary" onPress={() => router.push('/grupos')}>Grupos e desafios</Button>
+    <Button variant="secondary" onPress={() => router.push(`/social/perfil?id=${user?.id}` as Href)}>Meu perfil social</Button>
     {loading && <Notice>Carregando seu perfil…</Notice>}
     {error && <Button variant="secondary" onPress={() => void reload()}>Tentar novamente</Button>}
     {data?.map(link=><ProfileCard id={`student-profile-teacher-${link.id}`} key={link.id}>
@@ -51,7 +45,7 @@ export default function StudentProfile() {
       <Label size={17} bold>Conectar com meu personal</Label>
       <Label size={13} muted>Ao aceitar o convite, você autoriza o profissional indicado no seu acompanhamento a acessar seus registros. Você pode encerrar esse vínculo a qualquer momento.</Label>
       <Field label="Código de convite" value={code} onChangeText={setCode} autoCapitalize="none" editable={!busy} />
-      <Button disabled={busy} onPress={async () => { setFailure('');setBusy(true);try { await api('/me/claim','POST',{ code });setCode('');setShowInvitation(false);await reload();await plans.reload(); }catch(e){setFailure(message(e));}finally{setBusy(false);} }}>{busy ? 'Aceitando convite…' : 'Aceitar convite'}</Button>
+      <Button disabled={busy} onPress={async () => { setFailure('');setBusy(true);try { await api('/me/claim','POST',{ code });setCode('');setShowInvitation(false);await reload(); }catch(e){setFailure(message(e));}finally{setBusy(false);} }}>{busy ? 'Aceitando convite…' : 'Aceitar convite'}</Button>
     </ProfileCard>}
     <ProfileCard id="student-profile-account">
       <Label size={17} bold>Conta</Label>

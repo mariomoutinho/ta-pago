@@ -12,6 +12,7 @@ import { PrivatePhoto } from './private-photo';
 import { selectSessionPhoto } from '@/features/personal/session-photo';
 import { CompletionDialog } from '../workouts/completion-dialog';
 import { EditActivity } from './edit-activity';
+import { router, type Href } from 'expo-router';
 type Historical = TrainingSession & { legacy?: boolean; sessionSnapshot?: SessionSnapshot | null; editableComment?: string };
 export const sessionTime = (value: string | null) => value ? new Intl.DateTimeFormat('pt-BR',{ hour: '2-digit',minute: '2-digit',timeZone: 'America/Sao_Paulo' }).format(new Date(value)) : 'Horário de início não registrado';
 export function DailySessions({ date, changed, register, close }: { date: string; changed: () => void; register: () => void; close: () => void }) {
@@ -51,6 +52,7 @@ function SessionHistory({ value, close, dismiss, changed }: { value: Historical;
     {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}
     <Button disabled={busy} variant="secondary" onPress={async () => { setBusy(true);setError('');try { await materialize(); setEditing(true); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Editar atividade</Button>
     <Button disabled={busy} variant="secondary" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>
+    <Button disabled={busy} variant="secondary" onPress={async () => { setBusy(true);setError('');try { const record=await materialize();dismiss();router.push(`/social/nova?sessao=${record.id}` as Href); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Compartilhar no feed</Button>
     {!session.legacy && session.workoutId && <Button disabled={busy} variant="secondary" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}
     {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant="secondary" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await refresh(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}
   </>}<Button variant="secondary" onPress={close}>Fechar histórico</Button></View></Dialog>;

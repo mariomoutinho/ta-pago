@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams } from 'expo-router';
+import { router, type Href, useLocalSearchParams } from 'expo-router';
 import { Page } from '@/components/personal/shell';
 import { Button, Card, Confirm, Field, Heading, Label, Notice } from '@/components/personal/ui';
 import { useSession } from '@/features/personal/auth';
@@ -26,6 +26,7 @@ export default function GroupsPage(){
           {personal&&detail.data.inviteUrl&&<Button variant="secondary" onPress={()=>void run(async()=>{await Clipboard.setStringAsync(detail.data!.inviteUrl!);setSuccess('Link do grupo copiado. O aluno precisa aceitar o convite.');})}>Copiar convite do grupo</Button>}
           {!personal&&<Button variant="secondary" onPress={()=>setLeave(true)}>Sair do grupo</Button>}
         </Card>
+        {!personal&&<Button variant="secondary" onPress={()=>router.push(`/social?grupo=${selected}` as Href)}>Ver publicações do grupo</Button>}
         {personal&&<Button onPress={()=>setChallenge(!challenge)}>Criar desafio</Button>}
         {challenge&&<Card><Field label="Nome do desafio" value={title} onChangeText={setTitle}/>
           <Field label="Início do desafio" placeholder={datePlaceholder} value={starts} onChangeText={v=>setStarts(formatDateInput(v))} keyboardType="number-pad"/>
@@ -33,8 +34,8 @@ export default function GroupsPage(){
           <Field label="Meta de treinos por participante" value={goal} onChangeText={setGoal} keyboardType="number-pad"/>
           <Button disabled={busy} onPress={()=>void run(async()=>{const data=fitnessChallengeSchema.parse({title,startsAt:dateInputToIso(starts),endsAt:dateInputToIso(ends),goal:Number(goal)});await api(`/fitness-groups/${selected}/challenges`,'POST',data);setChallenge(false);setTitle('');await detail.reload();})}>Salvar desafio</Button>
         </Card>}
-        {detail.data.challenges.map(c=><Card key={c.id}><Label size={18} bold>{c.title}</Label><Label>{formatDate(c.startsAt)} a {formatDate(c.endsAt)} · meta: {c.goal} treinos</Label><Label size={12} muted>Contam treinos concluídos após entrar no grupo, dentro do período. Sem pontos extras por foto ou comentário.</Label>
-          {!c.ranking.length&&<Label muted>Aguardando participantes.</Label>}{c.ranking.map((r,i)=><Label key={i}>{i+1}. {r.name}: {r.count} / {c.goal} treinos {r.count>=c.goal?'✓':''}</Label>)}
+        {detail.data.challenges.map(c=><Card key={c.id}><Label size={18} bold>{c.title}</Label><Label>{formatDate(c.startsAt)} a {formatDate(c.endsAt)} · meta: {c.goal} {c.metric==='DAYS'?'dias ativos':c.metric==='ACTIVITIES'?'atividades':'treinos'}</Label><Label size={12} muted>{c.metric==='DAYS'?'Contam dias distintos com atividade concluída':c.metric==='ACTIVITIES'?'Contam atividades concluídas':'Contam treinos concluídos'} após entrar no grupo, dentro do período. Sem pontos extras por foto ou comentário.</Label>
+          {!c.ranking.length&&<Label muted>Aguardando participantes.</Label>}{c.ranking.map((r,i)=><Label key={i}>{i+1}. {r.name}: {r.count} / {c.goal} {c.metric==='DAYS'?'dias':c.metric==='ACTIVITIES'?'atividades':'treinos'} {r.count>=c.goal?'✓':''}</Label>)}
         </Card>)}
         <Label size={20} bold>Conquistas do grupo</Label>
         {!detail.data.posts.length&&<Notice>Nenhum registro compartilhado ainda.</Notice>}

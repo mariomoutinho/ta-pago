@@ -27,7 +27,7 @@ for (const theme of ['dark', 'light']) test(`janela do dia: fechar fora, editar 
   const completion = await db.workoutCompletion.create({ data: { workoutId: plan.workouts[0].id, completedOn: '2026-11-20', loads: [], sessionSnapshot: { exercises: [] } } });
   const activityResponse = await page.request.post(base+'/api/me/training-sessions', { headers, data: { requestId: `day-modal-activity-${theme}`, name: 'Corrida original', modality: 'Corrida', startedAt: '2026-11-21T08:00:00-03:00', durationSeconds: 1800 } });
   expect(activityResponse.status()).toBe(200); const activity = await activityResponse.json();
-  await page.goto(base);
+  await page.goto(base+'/perfil');
   const calendar = page.getByTestId('student-calendar');
   await expect(calendar.getByRole('button', { name: /^20\/11\/2026, 1 treino/ })).toBeVisible();
   await page.request.get(base+'/api/me/workout-recommendation');

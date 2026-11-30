@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import { Button, Field, Label, Notice } from '@/components/personal/ui';
 import { api, message } from '@/features/personal/api';
@@ -37,7 +37,7 @@ export function SessionFinalization({ sessionId, name, finalized, persisted, alr
     </View>
     <Notice error>{error}</Notice><Button disabled={busy} onPress={() => void save()}>{busy ? 'Salvando…' : completed ? error ? 'Tentar enviar fotos novamente' : photos.some(p => !uploadedIds.includes(p.requestId)) ? 'Salvar fotografias' : 'Fotos salvas' : 'Finalizar treino'}</Button>
     {!completed && review && <Button disabled={busy} variant="secondary" onPress={review}>Rever séries realizadas</Button>}
-    {completed && <><Button variant="secondary" onPress={() => router.replace('/treinos')}>Voltar à minha rotina</Button><Button variant="secondary" onPress={() => router.replace('/perfil')}>Voltar ao meu perfil</Button><Button variant="secondary" onPress={() => router.replace('/')}>Ver calendário de treinos</Button></>}
+    {completed && <><Button variant="secondary" onPress={() => router.push(`/social/nova?sessao=${sessionId}` as Href)}>Compartilhar no feed (opcional)</Button><Button variant="secondary" onPress={() => router.replace('/treinos')}>Voltar à minha rotina</Button><Button variant="secondary" onPress={() => router.replace('/perfil')}>Voltar ao meu perfil</Button><Button variant="secondary" onPress={() => router.replace('/perfil')}>Ver calendário de treinos</Button></>}
     {completed && workout && <Button variant="secondary" disabled={busy} onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${workout.id}/sessions`);const record=records.find(s=>s.trainingSession?.id===sessionId);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}
     {shareCompletion && workout && <CompletionDialog workout={workout} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={reload ?? finalized} recording={false} error="" retry={() => {}} totalSets={workout.exercises.reduce((sum,item)=>sum+(item.series.length?item.series.reduce((n,r)=>n+r.sets,0):item.sets??1),0)} />}
   </View>;

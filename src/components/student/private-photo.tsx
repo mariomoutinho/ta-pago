@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Image, Platform, type ImageStyle } from 'react-native';
 import { apiBase } from '@/features/personal/api';
 import { readSession } from '@/features/personal/session-storage';
-export function PrivatePhoto({ uri, label, style }: { uri: string; label: string; style: ImageStyle }) {
+export function PrivatePhoto({ uri, label, style, resizeMode = 'cover' }: { uri: string; label: string; style: ImageStyle; resizeMode?: 'cover' | 'contain' }) {
   const [token,setToken] = useState<string | null>(null);
   useEffect(() => { let active = true; if (Platform.OS !== 'web') void readSession().then(value => { if (active) setToken(value); }); return () => { active = false; }; },[]);
-  return <Image source={{ uri: uri.startsWith('/') ? apiBase()+uri : uri, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) }} accessibilityLabel={label} style={style} resizeMode="cover" />;
+  return <Image source={{ uri: uri.startsWith('/') ? apiBase()+uri : uri, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) }} accessibilityLabel={label} style={style} resizeMode={resizeMode} />;
 }

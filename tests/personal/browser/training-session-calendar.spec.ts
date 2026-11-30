@@ -14,7 +14,7 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
   await page.setViewportSize({ width: 320, height: 852 });
   const initialCount = await db.trainingSession.count();
   expect((await page.request.post(base+'/api/auth/register', { headers, data: { name: 'Aluno calendário', email: `activity-date-${theme}@example.test`, password: 'teste123', role: 'student' } })).status()).toBe(201);
-  await page.goto(base);
+  await page.goto(base+'/perfil');
   await page.getByRole('button', { name: 'Registrar atividade', exact: true }).click();
   const date = page.getByRole('button', { name: 'Escolher data: 29/11/2026', exact: true });
   await expect(date).toBeVisible();
@@ -100,7 +100,7 @@ test('pendências somem por rotina concluída e reaparecem somente no dia seguin
   await page.route('**/api/auth/status',route => route.fulfill({ json: { user: { id: 'pending-fixture',name: 'Aluno teste',email: 'pending@example.test',role: 'student' } } }));
   await page.route('**/api/me/workout-calendar?*',route => route.fulfill({ json: { month: '2026-11',days: [],total: 0 } }));
   await page.route('**/api/me/workout-recommendation',route => route.fulfill({ json: { active: null,recommendations: ['Força','Mobilidade'].map((name,i)=>({ planId: name,planTitle: name,workout: { id: name,name: `${name} ${nextDay ? 'B' : 'A'}` },advancedToday: completed.includes(name) })) } }));
-  await page.goto(base);
+  await page.goto(base+'/perfil');
   await expect(page.getByRole('button',{name:'Treino do dia: Força A',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Treino do dia: Mobilidade A',exact:true})).toBeVisible();
   completed=['Força'];await page.reload();
@@ -125,7 +125,7 @@ for (const theme of ['dark','light']) test(`sessões, sequência, calendário e 
     const exercises = []; for (const name of names) exercises.push(await (await teacher.request.post(base+'/api/exercises',{ headers,data: { name,muscleGroup: 'Peito',category: names.indexOf(name)<4 ? 'Mobilidade' : 'Musculação' } })).json());
     const plan = await (await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{ headers,data: { title: 'Hipertrofia ABC — fixture',instructions: 'Orientações da rotina: respeite a prescrição do professor e registre somente as séries realizadas.',startsAt: '2026-06-01',objective: 'Hipertrofia',difficulty: 'Intermediário',status: 'ativo',workouts: ['A','B','C'].map(letter => ({ name: `Treino ${letter} — Peito, Tríceps e Ombros`,instructions: 'Orientações específicas deste treino. Priorize a execução técnica.',exercises: exercises.map((e,i) => ({ exerciseId: e.id,...(i<4 ? { groupId: 'mobility' } : {}),restSeconds: i<4 ? 0 : 90,series: [{ sets: i<4 ? 1 : 3,repetitions: i<4 ? '10' : '8-12',load: i<4 ? null : 10,restSeconds: i<4 ? 0 : 60 }] })) })) } })).json();
     expect(plan.id,JSON.stringify(plan)).toBeTruthy(); const workout = plan.workouts[0], executionUrl = `${base}/treinos?rotina=${plan.id}&treino=${workout.id}`;
-    await page.addInitScript(value => localStorage.setItem('tapago.theme',value),theme); await page.setViewportSize({ width: 390,height: 844 }); await page.goto(base);
+    await page.addInitScript(value => localStorage.setItem('tapago.theme',value),theme); await page.setViewportSize({ width: 390,height: 844 }); await page.goto(base+'/perfil');
     const fixture = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d')!; x.fillStyle = '#242424';x.fillRect(0,0,128,128);x.fillStyle = '#ff1744';x.fillRect(10,10,108,108);x.fillStyle = 'white';x.font = 'bold 18px sans-serif';x.fillText('FICTÍCIO',20,60);x.font='12px sans-serif';x.fillText('FOTO TESTE',24,85);return c.toDataURL('image/jpeg',0.7); });
     const file = path.join(folder,`fixture-${theme}.jpg`); writeFileSync(file,Buffer.from(fixture.slice(23),'base64'));
     for (let day=1;day<=7;day++) {
@@ -135,7 +135,7 @@ for (const theme of ['dark','light']) test(`sessões, sequência, calendário e 
       if (day>=6) for (let n=0;n<day-5;n++) await page.request.post(base+'/api/me/training-sessions',{ headers,data: { requestId: `fixture-${theme}-${day}-extra-${n}`,name: n ? 'Mobilidade fictícia' : 'Aeróbico fictício',modality: n ? 'Mobilidade' : 'Aeróbico',startedAt: `2026-11-0${day}T18:00:00-03:00`,durationSeconds: 900 } });
     }
     const shot = async (state: string) => { await page.evaluate(() => { document.querySelectorAll('*').forEach(e => { if(e instanceof HTMLElement && e.scrollTop)e.scrollTop=0; }); window.scrollTo(0,0); }); if(state==='day-multiple'||state==='selected-day')await page.getByRole('button',{name:'Consultar sessão Mobilidade fictícia',exact:true}).scrollIntoViewIfNeeded(); if(state==='day-strength')await page.getByRole('button',{name:'Consultar sessão '+workout.name,exact:true}).scrollIntoViewIfNeeded(); if(state.startsWith('finalization'))await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeInViewport(); await page.screenshot({ path: `data/student-session-${state}-${theme}.png`,animations: 'disabled' }); };
-    await page.reload(); await expect(page.getByRole('button',{ name: /^Treino do dia:/ })).toBeVisible(); await shot('home'); await shot('calendar-no-photo'); await shot('calendar-one-photo'); await shot('calendar-two-photos'); await shot('calendar-three-photos');
+    await page.goto(base+'/perfil'); await expect(page.getByRole('button',{ name: /^Treino do dia:/ })).toBeVisible(); await shot('home'); await shot('calendar-no-photo'); await shot('calendar-one-photo'); await shot('calendar-two-photos'); await shot('calendar-three-photos');
     for (const width of [320,360,390,430,768,1440]) { await page.setViewportSize({ width,height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth)).toBe(true); }
     await page.setViewportSize({ width: 390,height: 844 });
     await page.getByRole('button',{ name: /^07\/11\/2026,/ }).click(); await expect(page.getByText('3 atividades realizadas')).toBeVisible(); await shot('day-multiple'); await shot('selected-day');
@@ -161,7 +161,7 @@ for (const theme of ['dark','light']) test(`sessões, sequência, calendário e 
     await expect(page).toHaveURL(base+'/');
     const photos = await db.trainingSessionPhoto.findMany({ where: { sessionId: session.id } }); expect(photos).toHaveLength(1); expect((await stranger.request.get(base+`/api/me/session-photos/${photos[0].id}`)).status()).toBe(404); expect((await stranger.request.get(base+`/api/me/training-sessions/${session.id}`)).status()).toBe(404);
     const completion = await db.workoutCompletion.findFirstOrThrow({ where: { sessionId: session.id } }); expect((completion.sessionSnapshot as any).exercises[4].sets[0].repetitions).toBe(10); expect((completion.loads as any[])[0].load).toBe(12.5);
-    await expect(page.getByRole('button',{ name: /^(Próximo treino|Treino do dia):/ })).toHaveCount(0);await expect(page.getByText('Treinos de hoje concluídos',{exact:true})).toBeVisible(); await shot('home-updated');
+    await page.getByRole('tab',{name:'Perfil',exact:true}).click();await expect(page.getByRole('button',{ name: /^(Próximo treino|Treino do dia):/ })).toHaveCount(0);await expect(page.getByText('Treinos de hoje concluídos',{exact:true})).toBeVisible(); await shot('home-updated');
     await page.getByRole('button',{ name: /^29\/11\/2026,/ }).click(); await expect(page.getByRole('button',{ name: 'Consultar sessão '+workout.name,exact: true })).toBeVisible(); await shot('day-strength');
     await page.getByRole('button',{ name: 'Consultar sessão '+workout.name,exact: true }).click(); await expect(page.getByText('Feedback desta sessão de testes',{ exact: true })).toBeVisible(); await page.getByRole('button',{ name: 'Excluir fotografia 1' }).click(); await expect(page.getByRole('img',{ name: 'Fotografia privada 1' })).toHaveCount(0); await page.getByRole('button',{ name: 'Fechar histórico',exact: true }).click();
     await page.goto(executionUrl); await expect(page.getByRole('button',{ name: 'Iniciar treino',exact: true })).toBeVisible(); await expect(page.getByText('0 de 25 séries realizadas')).toBeVisible(); await shot('restart');

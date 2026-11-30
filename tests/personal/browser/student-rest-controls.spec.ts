@@ -101,6 +101,6 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
     const group = page.getByRole('button', { name: /^Expandir Mobilidade de ombros/ }); await group.click(); await expect(page.getByLabel('Carga 1 (kg)', { exact: true }).filter({ visible: true })).toHaveCount(0); await shot('mobility'); await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
     for (const exercise of exercises.slice(5)) { await advance(500); await page.getByRole('button', { name: `Registrar série de ${exercise.name}: 1 restantes`, exact: true }).click(); await expect(page.getByRole('timer')).toHaveCount(0); }
     await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click(); await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
-    await page.goto(base); await expect(page.getByTestId('student-month-total')).toHaveText('2'); expect(errors).toEqual([]);
+    await page.goto(base+'/perfil'); await expect(page.getByTestId('student-month-total')).toHaveText('2'); expect(errors).toEqual([]);
   } finally { await teacher.close(); }
 });

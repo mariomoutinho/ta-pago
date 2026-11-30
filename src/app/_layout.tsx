@@ -43,6 +43,11 @@ function Navigation() {
           <Stack.Screen name="index" />
           <Stack.Screen name="explore" />
           <Stack.Screen name="grupos" />
+          <Stack.Screen name="social/index" />
+          <Stack.Screen name="social/nova" />
+          <Stack.Screen name="social/comentarios" />
+          <Stack.Screen name="social/amigos" />
+          <Stack.Screen name="social/perfil" />
         </Stack.Protected>
         <Stack.Protected guard={user?.role === "personal"}>
           <Stack.Screen name="alunos/index" />
