@@ -213,7 +213,7 @@
     },
     {
       "source_path": "src/components/student/daily-sessions.tsx",
-      "sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f"
+      "sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50"
     },
     {
       "source_path": "src/components/student/execution-history.tsx",
@@ -286106,7 +286106,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -286162,7 +286162,7 @@
         "Pressable",
         "View"
       ],
-      "sha256": "4d8c567da79e8a46a3267c63e3b6f0c5ff7c959f293b855f7e57796377506f7d"
+      "sha256": "18316aaafe8b9f9698a4061a2321ee767f5d3b0533b62c2230e6a783cf781866"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:component:SessionHistory",
@@ -286357,7 +286357,7 @@
               "source_path": "src/components/student/daily-sessions.tsx",
               "start_line": 29,
               "end_line": 49,
-              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
             }
           ],
           "confidence": "observed"
@@ -286369,7 +286369,7 @@
               "source_path": "src/components/student/daily-sessions.tsx",
               "start_line": 29,
               "end_line": 49,
-              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
             }
           ],
           "confidence": "observed"
@@ -286441,7 +286441,7 @@
               "source_path": "src/components/student/daily-sessions.tsx",
               "start_line": 29,
               "end_line": 49,
-              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
             }
           ],
           "confidence": "observed"
@@ -286455,12 +286455,12 @@
           "source_path": "src/components/student/daily-sessions.tsx",
           "start_line": 29,
           "end_line": 49,
-          "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+          "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -286530,7 +286530,7 @@
       "native_components": [
         "View"
       ],
-      "sha256": "b39e0719c2b8a3faff5259256322dcaec7dfe1825fdfe4208869465a2ea62816"
+      "sha256": "e1b56e126513b2cbe2ab47c89706702980a3670bf078a3929683ab43b962e587"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3Achanged",
@@ -286706,7 +286706,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -286722,7 +286722,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "e9a26b93d372a9283834f914b95473a11e57d1ce85c538af5bb698b9e94f983a"
+      "sha256": "efe3b0e466e87b9808fdf726cd5d04e9d44ac407bafc1837cbbd16090fd11d05"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3Aclose",
@@ -286898,7 +286898,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -286913,7 +286913,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "c0c9d251fdd82877084e767f320f20e3d3a63b502e864f6a788286225d51ee23"
+      "sha256": "dd0ad7d4e2b23ea06987f9a8a5586fc64dceceddccb785157bc2a28a8bdd6aa0"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3AonPress",
@@ -287091,7 +287091,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -287106,7 +287106,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "e37fef6a16a81b0179ca9ea6d9c1db6e8be494060107b3fc29aee97b9b376923"
+      "sha256": "4b76274cd3aa560805052f94f37b86193998e9a0e7ab39bcc69e0878b1061064"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3AonPress%2Fcallback%3AsetOpen",
@@ -287284,7 +287284,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -287297,7 +287297,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "74cb6eaada573e7f3df732a0f19391008d16143a89ad063af0a4eff6776d89ce"
+      "sha256": "a6c9b2efcdbf412550714c071124ba701e16c9f34a535b4ad79f344868085eec"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3AonPress%3A2",
@@ -287475,7 +287475,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -287490,7 +287490,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "9c7282c431edfb5f5b65efbfe768f9490a63347727c67b62fa62c844eb70a203"
+      "sha256": "6a42b9f48100cdabc41917f3b6f24c1fba0e5c526cebb787cf4c58a04f641243"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3Aresource.data%3F.map",
@@ -287696,7 +287696,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -287728,7 +287728,7 @@
         "Pressable",
         "View"
       ],
-      "sha256": "122f2f495294567d7ce3f3ca15576415459ca185fa2f9461adba61b684df3eeb"
+      "sha256": "aed5a1790324744b63993fddf0c2bb630de173862f23684cd4f0abacd824a84f"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3Aresource.data%3F.map%2Fcallback%3AonPress",
@@ -287906,7 +287906,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -287921,7 +287921,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "165d230dfe94e6aa43af980dffe099a6176bbf477afaba0b29725a081338090b"
+      "sha256": "976ad01e3fa10247a1232530394677c7696eb46eaec13332ea9d51ccc6798bfb"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2FaddPhoto",
@@ -288099,7 +288099,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -288124,7 +288124,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "b6c45d29c7b1cbd96e255eb9bdc84205237f4ba7607f6aaefe5be22dd48a2608"
+      "sha256": "7c6232c176e6b3b544c734b860ff14107d7ccf2e0d50049d9b9af6a027b28687"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Aclose",
@@ -288300,7 +288300,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -288315,7 +288315,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "734572fd341aa952d7f434b850d2ea3ec2e1af7886c6c1f74d46462b60141332"
+      "sha256": "f7d38ad90472646f67199ebb79534bb379f4000dbe0f24bcb58044c7951a960b"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3AonPress",
@@ -288494,7 +288494,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -288509,7 +288509,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "831d6af14184f874964f3d8b6ab368ad5694a05bb42275f15faab813fec4cd16"
+      "sha256": "833160f8a2fc0da0d6ced8f754f17c52b619bbebbba45c5990a597f6eeb93e00"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3AonPress%3A2",
@@ -288687,7 +288687,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -288707,7 +288707,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "0a00ff8ddbdca044e5a1cc5e7a7755449073812037c1ad4791560538c8e85fb5"
+      "sha256": "f0b942a871cfcfb341c54a6b488a95f07fae002e92db3d0d730740d12672a11f"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3AonPress%3A2%2Fcallback%3Arecords.find",
@@ -288885,7 +288885,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -288898,7 +288898,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "66f8853d22450602632f0894c047a80b6a9ead96d66328aaefa5211aa0147bde"
+      "sha256": "82b7baed0a9ae17c48a3d3d921b754e83c6bf78fad6189583e327d9cd4ad4656"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Areload",
@@ -289074,7 +289074,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -289090,7 +289090,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "ecb986f83c3eff5763306d8b00b050d9527994bc11b871286ccac6f37076264e"
+      "sha256": "edbd81ee2789be5614aa993adfcccff8e3a0a863423c3b01b69a56adbcaee7f7"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Aretry",
@@ -289266,7 +289266,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -289279,7 +289279,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "bb878573027765cc2bc9daa2796c708fd226c66bedcb665caad42d433eda803e"
+      "sha256": "87d0d1bcee6fbee449a02b3ffbdaaf533427bbfc4ad2b2029e0c69a72117a1a2"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Asession.photos%3F.map",
@@ -289473,7 +289473,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -289506,7 +289506,7 @@
       "native_components": [
         "View"
       ],
-      "sha256": "68f45b65f95f778c5cca7ae7f15ef26134226e756a3ef0ee08d6a6c0f347c23a"
+      "sha256": "f9078ba08ff5cb637eccc583a9df775236c3d9003e80da5c0fde876bbf62a9ed"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Asession.photos%3F.map%2Fcallback%3AonPress",
@@ -289684,7 +289684,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -289704,7 +289704,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "95f2dba7c5d38f310bee72247d5725e2273dd2c93894039a55861a3628b93117"
+      "sha256": "a91d1201eb3581584c52aa7dfb897a5b7b21fd3cbab186c5da09648913f71552"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Asession.sessionSnapshot%3F.exercises.map",
@@ -289896,7 +289896,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -289917,7 +289917,7 @@
       "native_components": [
         "View"
       ],
-      "sha256": "bd32474e0cdd9afdfcb444cc1491b0ba253a4ef71c4f814561a020ddf861a9bc"
+      "sha256": "9534188f36701656e703e79252ad47af883318a3ef5726f92af82af1a0d6e9b1"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Asession.sessionSnapshot%3F.exercises.map%2Fcallback%3Aitem.sets.map",
@@ -290110,7 +290110,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -290127,7 +290127,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "ccd2dc0b747025f4ec263a5a24a3b12d2300ca6d828fa6b6c8adeea4b61c8ce0"
+      "sha256": "6fa6b796a67214cbe6227f123e0b21e54332aaea7969c60054aabcf94e783032"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Asession.sessionSnapshot%3F.exercises.reduce",
@@ -290306,7 +290306,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -290319,7 +290319,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "4a9099d59776430d0bb5efbc0926266f7615ecc2adc0ca80902c43a1ce70b0f4"
+      "sha256": "b7dec1fdade29c6e984fb4bbdfa973173ce00539eaf52aa9365afd2c910663e3"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:function:sessionTime",
@@ -290497,7 +290497,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -290518,7 +290518,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "ec34608229a64e29cf2d84ef5d17aa0b9c213f6eb8ee2b1d1c31f53037ca861f"
+      "sha256": "10d1061142481ffec676ede428b82538e5e625b7cea272cf938b3363712f3771"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions",
@@ -290776,7 +290776,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -290832,7 +290832,7 @@
         "Pressable",
         "View"
       ],
-      "sha256": "e382e245a86a44947e9614a9741682a16f9d0015ee0b84e08059247a272c836a"
+      "sha256": "7d6adc64d3a5a6646924b141c8f0952e6913b6ac0c46ed77e366be5a3e5703e3"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions%2Fcallback%3Achanged",
@@ -291010,7 +291010,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -291026,7 +291026,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "168e2435242ceba5606516938348e0502c51eecd0df1895e56e1d753db172549"
+      "sha256": "ca5dfc22e74b0454f0b142b8ea0ed491f4e1959a5366fdcd6bf814ac5eeec82e"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions%2Fcallback%3Aclose",
@@ -291204,7 +291204,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -291219,7 +291219,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "581d4166876fe9b0dca7eafb2b5d3dccb6ff86d419d6f1218665209f8abc2798"
+      "sha256": "2a9b6793d2c83e90a9598340090c16b94ff78d2bce03499cd8db5a8e58bd424e"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions%2Fcallback%3AonPress",
@@ -291398,7 +291398,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -291413,7 +291413,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "33b305b85cb3415d2bfa9b7d25d9a8c3e0877cd38e9a7581250fed6f96f81756"
+      "sha256": "6ac14b254c59c79cfedb01ea5185de76d7f93f56e3b93cb599c2b13bcfe2aaf0"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions%2Fcallback%3AonPress%2Fcallback%3AsetOpen",
@@ -291591,7 +291591,7 @@
       ],
       "confidence": "unknown",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -291604,7 +291604,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "e3b0445472a30dba0d1595bac5fc473d80df324cff12c853f8805bf7fadcc177"
+      "sha256": "936143f1d91bbdb9f2b851ec895f2a1a275988fe9ee34e077857dae9e3007ce1"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions%2Fcallback%3AonPress%3A2",
@@ -291783,7 +291783,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -291798,7 +291798,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "e46343458aef183d63a052ddd0c08e842476ccc6edf84e0de16a0139b361aecc"
+      "sha256": "7c6ddb319fe1118390dfd66bd152f662c0056d4b5fcc0835890edc44d1c6747f"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions%2Fcallback%3Aresource.data%3F.map",
@@ -292003,7 +292003,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -292035,7 +292035,7 @@
         "Pressable",
         "View"
       ],
-      "sha256": "98cc6fd22334a87687cbccd5d8019ac85aa1d37c89461e4b8d4aa98f1399b6fa"
+      "sha256": "ec1e1266671ae3d245174d8d9e7a660785686b552e6da614ddb4893b1a07fdd8"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:DailySessions%2Fcallback%3Aresource.data%3F.map%2Fcallback%3AonPress",
@@ -292214,7 +292214,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -292229,7 +292229,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "f61c0c09498ceed2c43bdaa9cbe632c87b8f85f813f3759014d44d9a58117b27"
+      "sha256": "5393ef33dfc6e7a86c79c7d41ad4153b675747b781fb13bf36209738355758c4"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory",
@@ -292398,7 +292398,7 @@
               "source_path": "src/components/student/daily-sessions.tsx",
               "start_line": 29,
               "end_line": 49,
-              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
             }
           ],
           "confidence": "observed"
@@ -292410,7 +292410,7 @@
               "source_path": "src/components/student/daily-sessions.tsx",
               "start_line": 29,
               "end_line": 49,
-              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
             }
           ],
           "confidence": "observed"
@@ -292482,7 +292482,7 @@
               "source_path": "src/components/student/daily-sessions.tsx",
               "start_line": 29,
               "end_line": 49,
-              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+              "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
             }
           ],
           "confidence": "observed"
@@ -292496,12 +292496,12 @@
           "source_path": "src/components/student/daily-sessions.tsx",
           "start_line": 29,
           "end_line": 49,
-          "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia privada'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
+          "snippet": "function SessionHistory({ value, close, changed }: { value: Historical; close: () => void; changed: () => void }) {\n  const resource = useResource<Historical>(value.legacy ? null : `/me/training-sessions/${value.id}`), session = value.legacy ? value : resource.data;\n  const [error,setError] = useState(''), [busy,setBusy] = useState(false);\n  const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);\n  const [shareCompletion,setShareCompletion] = useState<string | null>(null);\n  async function addPhoto() {\n    setBusy(true); setError('');\n    try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); await api(`/me/training-sessions/${value.id}/photos`,'POST',photo); setPending(null); await resource.reload(); changed(); }\n    catch(e) { setError(message(e)); } finally { setBusy(false); }\n  }\n  if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await resource.reload(); changed(); }} recording={false} error=\"\" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel=\"Voltar ao histórico\" />;\n  return <Dialog title=\"Histórico da sessão\" onClose={close}><View style={{ gap: 12 }}><Notice error>{resource.error || error}</Notice>{!session ? <Label muted>Carregando sessão…</Label> : <>\n    <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>\n    {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}\n    <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>\n    {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}\n    {!value.legacy && <Button disabled={busy} variant=\"secondary\" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>}\n    {!value.legacy && session.workoutId && <Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true);setError('');try { const records=await api<WorkoutSession[]>(`/me/workouts/${session.workoutId}/sessions`);const record=records.find(s=>s.trainingSession?.id===session.id);if(!record)throw new Error('Sessão ainda não disponível. Tente novamente.');setShareCompletion(record.id); }catch(e){setError(message(e));}finally{setBusy(false);} }}>Compartilhar com grupo (opcional)</Button>}\n    {session.photos?.map((photo,i) => <View key={photo.id} style={{ gap: 6 }}><PrivatePhoto uri={photo.url} label={`Fotografia privada ${i+1}`} style={{ width: '100%',height: 240,borderRadius: 12 }} /><Button disabled={busy} variant=\"secondary\" onPress={async () => { setBusy(true); setError(''); try { await api(`/me/session-photos/${photo.id}`,'DELETE'); await resource.reload(); changed(); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Excluir fotografia {i+1}</Button></View>)}\n  </>}<Button variant=\"secondary\" onPress={close}>Fechar histórico</Button></View></Dialog>;\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -292571,7 +292571,7 @@
       "native_components": [
         "View"
       ],
-      "sha256": "e11ef66a0f9ded05db053c5fa3e898e2152297c7c8d21b10c4e914016d3cbb96"
+      "sha256": "c3ca0ac91e481c841586d6d8de6552b2b85fc6d5e4f748fcda2e534523387b3d"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2FaddPhoto",
@@ -292750,7 +292750,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -292775,7 +292775,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "04796c849044bd336e8ccc2689b6ebc74918b88197feb5beb6104d7dd9f08cbf"
+      "sha256": "f60f04ba6a29b4ca23c37eae04cb8410fd7a4ae5c542b91275911aa562f4067f"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Aclose",
@@ -292953,7 +292953,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -292968,7 +292968,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "caaf3246dc196391d9a2045095ae22d304b8375f3cc5158cee5ee0066ce9af68"
+      "sha256": "eb784c0ad748da3618b3f00a38905d1bbbc55d2e291b4d249f10b4545837fbfe"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3AonPress",
@@ -293148,7 +293148,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -293163,7 +293163,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "81cfe2ae24b537b6d94ab8d4bcbe05af60c40e58ac329af66819cef036eea2b4"
+      "sha256": "a8b8f5d1049ed3f2844d8a39121663cccce3c4c12fa273ed09881f3f658f6322"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3AonPress%3A2",
@@ -293342,7 +293342,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -293362,7 +293362,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "97ab63ddbec06a578c739cd48559e36753875ff8bfad2b295db12de88cf22284"
+      "sha256": "bf7ed6a1cb329b0b115c0345b086d8a1995b56ef17233cd37d6588be33121b2e"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3AonPress%3A2%2Fcallback%3Arecords.find",
@@ -293540,7 +293540,7 @@
       ],
       "confidence": "unknown",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -293553,7 +293553,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "408f4e5ad0f059ec44ae654ff6bd7f6afe2842e534760860a25f967eece823d7"
+      "sha256": "97427fc1cb997180b5505476a13588cdc262371db022948040751055305dd72a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Areload",
@@ -293731,7 +293731,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -293747,7 +293747,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "2188b50005c419e6e0ae80dedc7b9476b8bb8795a2a5f560c6c78d760268e20c"
+      "sha256": "a59d288b19cb831c12c20a636ff0a196fe8e40a52b948d8c3708d562e4060792"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Aretry",
@@ -293925,7 +293925,7 @@
       ],
       "confidence": "unknown",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -293938,7 +293938,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "fd741b31469dab9171fb1a416cfbf68ef82b485ae724bfaea2ee65ccaa00e49b"
+      "sha256": "7c52f4765378f9ad24a895567d153b4c972550ea1f093d69f3a42eca78895bc2"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Asession.photos%3F.map",
@@ -294130,7 +294130,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -294163,7 +294163,7 @@
       "native_components": [
         "View"
       ],
-      "sha256": "a2ec24886d13de6120bc9ef77dc624885f432053cba8ee061778f4d8494fe313"
+      "sha256": "431bea7d2e67a451b11cf1e9b6220ed8e240bc35f65de613c7a81b879020086e"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Asession.photos%3F.map%2Fcallback%3AonPress",
@@ -294342,7 +294342,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -294362,7 +294362,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "1b3e92b18c16c3b3bd728d4bbb50d43e03ab18968ab1c7fe6dc999229e94b694"
+      "sha256": "fed1b78405ee635e63dcc1f9acb7adc54f60d27401c22b9207eeee82bc103351"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Asession.sessionSnapshot%3F.exercises.map",
@@ -294553,7 +294553,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -294574,7 +294574,7 @@
       "native_components": [
         "View"
       ],
-      "sha256": "8574248096bc38c2e1770ca3b8701fdadc1d9509286a49dc4b2403b63c6aed31"
+      "sha256": "59d04b1e41d9c1aa65e8cdab0ca5ad387abeb3bfd15d21fb158d9e38e2a8114b"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Asession.sessionSnapshot%3F.exercises.map%2Fcallback%3Aitem.sets.map",
@@ -294765,7 +294765,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -294782,7 +294782,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "42881e76b80e137c02e6768a81e0b10be03cf17ac86e7b7af5a4df967f93afda"
+      "sha256": "21b9dfbabf18877d8866d98e6850d92c7fb667002b55eb7d5c3c904b88603944"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:SessionHistory%2Fcallback%3Asession.sessionSnapshot%3F.exercises.reduce",
@@ -294960,7 +294960,7 @@
       ],
       "confidence": "unknown",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -294973,7 +294973,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "5f0d0ba3f7a67153afdfbf31f4b529c7b9dede18201efac5e1bff51d140a3fc5"
+      "sha256": "e803629055a7fc388268cc8ca72cbcc48ff01ecc3196155dd4c7d8fb80f30e26"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:interface-behavior:sessionTime",
@@ -295151,7 +295151,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -295172,7 +295172,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "1c0a5f6caf922bd04780b9fb77c8a6af23b6a216d61eaa05f6e6d27b4b5de3ef"
+      "sha256": "4c65981214f300bdd5ac2a8f5ce7e9eeda7a606c61487d9441b70ec02592b834"
     },
     {
       "id": "ta-pago.code:src/components/student/execution-history.tsx:component:ExecutionHistory",
@@ -814695,7 +814695,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -814716,7 +814716,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:function:sessionTime",
         "kind": "calls"
       },
-      "sha256": "71d897c21980505507bfa890258ae7014b7822600ae6cc272824a38911ac9cd8"
+      "sha256": "2b51eb7f9e8ef40ab8a51a184627cd18b70697ab66899b90f54e6bd37df30d6a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AButton",
@@ -814768,7 +814768,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -814789,7 +814789,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
         "kind": "references"
       },
-      "sha256": "2e72179b3ec6485bbf10fa55466dc5410a0717ea5e5fbb2ac77689f3189a8f18"
+      "sha256": "380ba4b7f5b2f8c9817c0262a9786906694d552d11966ab8c4107de68c2b7dc7"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -814841,7 +814841,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -814862,7 +814862,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "references"
       },
-      "sha256": "2bd4b1f5d2dbc86dfa4960100518acce08a4999f5ad2803901e63888fa2b548c"
+      "sha256": "bf37d15229baa337374f73112b43922c6bdddff45c440ab43affcf42ccb19e78"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -814914,7 +814914,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -814935,7 +814935,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
         "kind": "references"
       },
-      "sha256": "8f96d65fb87c5c41975db90e1785258f40cedc5a0548b2198d9758770e8d3041"
+      "sha256": "00b3bc6aa7f09103477c3b17cc4117ade1be4c98f4bc4a706b0da74232dd1868"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AButton",
@@ -814987,7 +814987,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815008,7 +815008,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
         "kind": "renders"
       },
-      "sha256": "53b2addd54fff8f40f5d24bcf7a3436dd8e8193aad92a13fdac4c76b5206b6fe"
+      "sha256": "2ffdb9cd35acbfa8ad6cec5f4703520951722c20db53b3a1109f9e0c5f4605ed"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -815060,7 +815060,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815081,7 +815081,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "renders"
       },
-      "sha256": "d620233b2f724d643d88252d3d89cb97831ebab18923a01048bcc67031e1994a"
+      "sha256": "c7e53de9272a2c6d3055f1d0eb651bc0f001d4a0cac357a177310ea8b7a96a89"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -815133,7 +815133,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815154,7 +815154,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
         "kind": "renders"
       },
-      "sha256": "5791b14482df884983df04e47888bcd32ff9657f5987f63170d8e12ddff35f94"
+      "sha256": "aaac6ae236584e502085fc95da2dd3a1255a1c94b8eb5b5d6936f70ae38fd70a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory",
@@ -815206,7 +815206,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815227,7 +815227,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:component:SessionHistory",
         "kind": "renders"
       },
-      "sha256": "e221edb52ba9a1f4d1e689677798824c26d21168b257776b9eba41247824de1a"
+      "sha256": "2a6e46190a35f38a1f0e8dd60e321c1d9feabdd6694dcfb603c5e8d4b2d033c5"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fprivate-photo.tsx%3Acomponent%3APrivatePhoto",
@@ -815279,7 +815279,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815300,7 +815300,7 @@
         "to": "ta-pago.code:src/components/student/private-photo.tsx:component:PrivatePhoto",
         "kind": "renders"
       },
-      "sha256": "58f1911986b6928f6a594e84f4a6b603d147571415d576b8a064bb7290c249d2"
+      "sha256": "da42d3cff75c1511261e7606d0aed27b4eaa27ae1b7549bd6e0d8bce35769338"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Cuses-hook%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fuse-resource.ts%3Ahook%3AuseResource",
@@ -815352,7 +815352,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815373,7 +815373,7 @@
         "to": "ta-pago.code:src/features/personal/use-resource.ts:hook:useResource",
         "kind": "uses-hook"
       },
-      "sha256": "3284854680a00cb3e6e2a3219d65e0b459cbc91bc7a875bf4ee6e9ebddd0fa2f"
+      "sha256": "08fa75adec5695f5fc0cb1f21f2ed09ad8564f66143be557094d9922115e08c9"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions%7Cuses-hook%7Cta-pago.code%3Asrc%2Fhooks%2Fuse-theme.ts%3Ahook%3AuseTheme",
@@ -815425,7 +815425,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815446,7 +815446,7 @@
         "to": "ta-pago.code:src/hooks/use-theme.ts:hook:useTheme",
         "kind": "uses-hook"
       },
-      "sha256": "3469f920e50bcefb2394d154f064d07270083ad12747be2d8764e404404ea2d1"
+      "sha256": "33f3935cf9001b21c7a447ecc77416290abd0596e7d00591cb794c922d11ce14"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Ccalls%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252FaddPhoto",
@@ -815498,7 +815498,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815518,7 +815518,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2FaddPhoto",
         "kind": "calls"
       },
-      "sha256": "5cb42256bcafdfc022e7b08f3c1f671bb8dfdcc4b4b360e0e568d166457ae042"
+      "sha256": "cc00471c0d0b72c2222b7dfa51a959b4cda03e30f1dcd3112116dec4b86bc20a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Ccalls%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3AsessionTime",
@@ -815570,7 +815570,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815590,7 +815590,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:function:sessionTime",
         "kind": "calls"
       },
-      "sha256": "faf5635378485b894585a3cf888dc9d62574ff439bb13e0be3ab9d5da9fa0974"
+      "sha256": "e9547556f169e66c984485b01fa8268da509f027ac54447e76a8f5b5f561ec95"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.ts%3Afunction%3AselectSessionPhoto",
@@ -815642,7 +815642,7 @@
       ],
       "confidence": "inferred",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815662,7 +815662,7 @@
         "to": "ta-pago.code:src/features/personal/session-photo.ts:function:selectSessionPhoto",
         "kind": "calls"
       },
-      "sha256": "ea279b649e4c63eb9884b86bd4bef00b34c63a858ab002879594d8ff45e485e1"
+      "sha256": "3587eea8e27f2d76a81f9b6b41d884c5d2940916a94147c30bd97baeacf99d4b"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AButton",
@@ -815714,7 +815714,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815734,7 +815734,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
         "kind": "references"
       },
-      "sha256": "02815ea103f545010a39759086cf8915edfad494fa1dd2a0b8a77933015a8622"
+      "sha256": "839d811a29cf5a660bdd8c2766dd59c388e1515daa895a3638ec49a8d4fb5194"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ADialog",
@@ -815786,7 +815786,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815806,7 +815806,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Dialog",
         "kind": "references"
       },
-      "sha256": "8708d7ff4b53768f9e511ead6e5aa2cd1837f663c9edc1216cd9ec47dfc0340e"
+      "sha256": "e8177386af6ef0c3d5cf1fe14fb2a5524f8a6759b7f1e7e9ba28073728d30b43"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -815858,7 +815858,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815878,7 +815878,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "references"
       },
-      "sha256": "63e55909b36eafde8458a0c49440ee36d5ed1a0cd360c9f4ff956b63972aabcf"
+      "sha256": "921b6c123c666db5f98209bb39a8e4f19d45c6b03bb0cf93096f2e488ab05d5a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -815930,7 +815930,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -815950,7 +815950,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
         "kind": "references"
       },
-      "sha256": "e7633dff61895e472ace0d2e62ee0af3a16f5a0a80c3d56a4cadb5a2d6e4f9bd"
+      "sha256": "ca1bf5e87f25d0b82071d630498238acda8cc53fb38ab91362dc2a6cb67d5ba6"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Creferences%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.ts%3Afunction%3AselectSessionPhoto",
@@ -816002,7 +816002,7 @@
       ],
       "confidence": "inferred",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816022,7 +816022,7 @@
         "to": "ta-pago.code:src/features/personal/session-photo.ts:function:selectSessionPhoto",
         "kind": "references"
       },
-      "sha256": "f89163ebcb8cc313a6879c8a2776a75a632ce24aac30e444f20dd2dcd75ff963"
+      "sha256": "fbfff82c38a749c98955510350db312791b603673771272cb66b7bca2584e648"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AButton",
@@ -816074,7 +816074,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816094,7 +816094,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
         "kind": "renders"
       },
-      "sha256": "871cb340d5ece6e882e7d73ceb97d6542d26358879cd1c6d6694007cfcb7fcfd"
+      "sha256": "76711f97f75c3a166ae855d1a0d96adcb8e34479589b20569233f741b90c173e"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ADialog",
@@ -816146,7 +816146,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816166,7 +816166,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Dialog",
         "kind": "renders"
       },
-      "sha256": "4ffa86a09459b5b72b262668c4aba2a697438a0429f21847d34858beb9e5d65c"
+      "sha256": "caf1720e248275655d8a81b9a5b21c0858556ec3a936bcfa3f3382b88711dca2"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -816218,7 +816218,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816238,7 +816238,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "renders"
       },
-      "sha256": "04f758d26c120cd366c04856134b6675781422c31222c1b94f50283fcf0df560"
+      "sha256": "b156d81598c63ec1fbe9030d385114adf7a99dee7b5de7ef6f739fe09a9e5541"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -816290,7 +816290,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816310,7 +816310,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
         "kind": "renders"
       },
-      "sha256": "d60aa8919c543e624b7f3c4f8e1ee44644bb71c8c16aaaba8f2bf7261b25d3b5"
+      "sha256": "9decf54530b0421d73df90b3a96a2799d79aafa4b75edce8eca6f0d8c2604f82"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fprivate-photo.tsx%3Acomponent%3APrivatePhoto",
@@ -816362,7 +816362,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816382,7 +816382,7 @@
         "to": "ta-pago.code:src/components/student/private-photo.tsx:component:PrivatePhoto",
         "kind": "renders"
       },
-      "sha256": "c7a38e10bd6fcf6a7ca3f5d7234c7fc3ad139fd700f90b45f3dba45754de1ba8"
+      "sha256": "d5a1486751f6bc755b7a729a779177452037dea192d7c6991f8877fb044fc68a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fworkouts%2Fcompletion-dialog.tsx%3Acomponent%3ACompletionDialog",
@@ -816434,7 +816434,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816454,7 +816454,7 @@
         "to": "ta-pago.code:src/components/workouts/completion-dialog.tsx:component:CompletionDialog",
         "kind": "renders"
       },
-      "sha256": "5aefcb51573225a337cba5e9dd7438d620e816e62110824e40712b000ee082af"
+      "sha256": "93f1ec4e3d5a814ecd27c08ff8cf553e497431d8d320499cb9ad1bd768d2916a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory%7Cuses-hook%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fuse-resource.ts%3Ahook%3AuseResource",
@@ -816506,7 +816506,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816526,7 +816526,7 @@
         "to": "ta-pago.code:src/features/personal/use-resource.ts:hook:useResource",
         "kind": "uses-hook"
       },
-      "sha256": "08c871c917a351e09f54f70d3dd169ee840a39091435e832f8b283a786fc3389"
+      "sha256": "515415cd836180ef9afb42b6be580e69c6f9ce0c59baf03447d3b66b6b43d9d9"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253AonPress%253A2%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions",
@@ -816578,7 +816578,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816596,7 +816596,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:component:DailySessions",
         "kind": "handles-event"
       },
-      "sha256": "59cd7fc62099f316429fdb6d49924cf17fa9b98bcd9f5b0b83dfb20e8d540102"
+      "sha256": "5b2857118f388272cfbaa021a0e48f62f24ac5dc6fd55d1cec9ad80389e7c6fd"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253AonPress%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ADailySessions",
@@ -816648,7 +816648,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816666,7 +816666,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:component:DailySessions",
         "kind": "handles-event"
       },
-      "sha256": "762fe2b92fab50f4b9525d246f693caaed614a9e39c9aa070f4d074f753cb5dd"
+      "sha256": "3d6135c809c982114f15800163cbc7dc7ce043dcc14c59396bdb171bd8ca3fd8"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253Aresource.data%253F.map%252Fcallback%253AonPress%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253Aresource.data%253F.map",
@@ -816718,7 +816718,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816736,7 +816736,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:function:DailySessions%2Fcallback%3Aresource.data%3F.map",
         "kind": "handles-event"
       },
-      "sha256": "ed832bc5c6a31fc934c45f1f8d0e843b318cd992e088a85b06111aef97dcf46a"
+      "sha256": "fd6a53bab3dc715ff17e43eb33a7939cbe0786cc17f8fbee6d543f2f8a83d550"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253Aresource.data%253F.map%7Ccalls%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3AsessionTime",
@@ -816788,7 +816788,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816809,7 +816809,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:function:sessionTime",
         "kind": "calls"
       },
-      "sha256": "4c413a00700987af875229d5f9ee7200e628e2d342c5a1bdc8e02d29b34d122d"
+      "sha256": "b10792335307b0d63a0a269da12665e713b12240d383de762079ee82ca44c1e8"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253Aresource.data%253F.map%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -816861,7 +816861,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816882,7 +816882,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "references"
       },
-      "sha256": "f5dd8df8bebc5bc16f30d9f621875c66bb08defb4fa06c0a47624fad79cc0a6d"
+      "sha256": "41d2c74c608981c6bd20a24dde77c59c9447915e6a899cb6da26f788271b261a"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253Aresource.data%253F.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -816934,7 +816934,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -816955,7 +816955,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "renders"
       },
-      "sha256": "24c6f28f6b503d28dcec0e2bc579fbbf92ef6087ffdb76a79f430b301c6235f3"
+      "sha256": "980673225de04c2825ce3123f5dbadd459022bd011f52978199321192bcfc43b"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ADailySessions%252Fcallback%253Aresource.data%253F.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fprivate-photo.tsx%3Acomponent%3APrivatePhoto",
@@ -817007,7 +817007,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817028,7 +817028,7 @@
         "to": "ta-pago.code:src/components/student/private-photo.tsx:component:PrivatePhoto",
         "kind": "renders"
       },
-      "sha256": "b80b099d67988ba8826ea5749d5b9c5ca7e2d8203911116ebfbba4fdcbf1439d"
+      "sha256": "b1749ded0e58b531cfe9858f920056d04c68ae30e786634022301e4c1395e1e0"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252FaddPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.ts%3Afunction%3AselectSessionPhoto",
@@ -817080,7 +817080,7 @@
       ],
       "confidence": "inferred",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817098,7 +817098,7 @@
         "to": "ta-pago.code:src/features/personal/session-photo.ts:function:selectSessionPhoto",
         "kind": "calls"
       },
-      "sha256": "3622ac412a9a2555a466e0517797d4586e94cea27f4b0b7c83e63ecc0f100e34"
+      "sha256": "286f35da7b9f3ab0ed05b0da3a92462417a1b602c3ddddcb12dd2a3c28fbd369"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253AonPress%253A2%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory",
@@ -817150,7 +817150,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817168,7 +817168,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:component:SessionHistory",
         "kind": "handles-event"
       },
-      "sha256": "423f53f3f489ec6e41914f8cf76952aef75c57235735701f483591d6a6ebbb28"
+      "sha256": "d36b328c2630e5f13dfcaf42c33537eea8c8b21242a87821b8ebf56c85cf1a20"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253AonPress%7Ccalls%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252FaddPhoto",
@@ -817220,7 +817220,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817238,7 +817238,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2FaddPhoto",
         "kind": "calls"
       },
-      "sha256": "1fb1c77e5099b73fee967112ed2b0db615d9551b056275361e6bf3f9054fe719"
+      "sha256": "25c8a160d7a635262aba59f44ff4ac01a823b4a392d325a51d76afe821319645"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253AonPress%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Acomponent%3ASessionHistory",
@@ -817290,7 +817290,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817308,7 +817308,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:component:SessionHistory",
         "kind": "handles-event"
       },
-      "sha256": "bb80e5d6962c5bf6c92245e2b994e71ea0b96a64d9a354f426a2ff244468c9f5"
+      "sha256": "d48364dbb0c821ac3f110a60538450f6499ec6acb8cbf688aad89597dd356d5d"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.photos%253F.map%252Fcallback%253AonPress%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.photos%253F.map",
@@ -817360,7 +817360,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817378,7 +817378,7 @@
         "to": "ta-pago.code:src/components/student/daily-sessions.tsx:function:SessionHistory%2Fcallback%3Asession.photos%3F.map",
         "kind": "handles-event"
       },
-      "sha256": "576da6e238a8937c5368b8eba932364f6f46263072151813a9c72f7038ae13ee"
+      "sha256": "dd0d5a93f6c8bda500d3d2f80a25b458f62ffcd292fbb6bdc3e0e3f1db78f0ab"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.photos%253F.map%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AButton",
@@ -817430,7 +817430,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817450,7 +817450,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
         "kind": "references"
       },
-      "sha256": "911c6eae5569b3962ab5cf194d0803d02189dbee6261b3cdf58aa0096cda40a5"
+      "sha256": "5af983904eda84f219e19db7d93695dfdeb1d955b3c774b8313faea3827c83ca"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.photos%253F.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AButton",
@@ -817502,7 +817502,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817522,7 +817522,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
         "kind": "renders"
       },
-      "sha256": "bd1c34d17fc5b103917ae15e7667fe96e0516bb26f66ac36d1939777c0417ea3"
+      "sha256": "2dbe5cfcd6b2a14a22353807ecf245af54e3d85b5c9cbb4510406f8a10bb9fea"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.photos%253F.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fprivate-photo.tsx%3Acomponent%3APrivatePhoto",
@@ -817574,7 +817574,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817594,7 +817594,7 @@
         "to": "ta-pago.code:src/components/student/private-photo.tsx:component:PrivatePhoto",
         "kind": "renders"
       },
-      "sha256": "45a86d566aae161e3fc267cd7626f4c636a4b4ccec5d3efe627e818c04dae8ec"
+      "sha256": "787b738d22a378c974f68ead733ade3fb071f4bc7570ce7f98def8d906107e98"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.sessionSnapshot%253F.exercises.map%252Fcallback%253Aitem.sets.map%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -817646,7 +817646,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817664,7 +817664,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "references"
       },
-      "sha256": "b6780868d8d4b571909a3e51b9dd9cea250739c8325a368c890e289f89a31578"
+      "sha256": "8dff9c547fab23df0b45a37ff9037739243444f1f15ce3523f27a81421aefb3e"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.sessionSnapshot%253F.exercises.map%252Fcallback%253Aitem.sets.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -817716,7 +817716,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817734,7 +817734,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "renders"
       },
-      "sha256": "763dde3910a9679aaf018ec1acf06c445d351a0ab564035e488a8d1e712c9d9f"
+      "sha256": "72779f0132698ea32e4e5c33607e42e9458bd08da5320ab8c17e20d54d89a395"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.sessionSnapshot%253F.exercises.map%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -817786,7 +817786,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817806,7 +817806,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "references"
       },
-      "sha256": "5cd0ba6fb68c5821e18de32b51f7285c821d01dc312f15b275cfab16f5e29f36"
+      "sha256": "5f5289af8aec4dec80fd06d61e2a9aadb9d22dc4f296fcb8fd30393d1676fac8"
     },
     {
       "id": "ta-pago.code:src/components/student/daily-sessions.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fdaily-sessions.tsx%3Afunction%3ASessionHistory%252Fcallback%253Asession.sessionSnapshot%253F.exercises.map%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
@@ -817858,7 +817858,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "94ad3071f03d18b66181a9455ef865a7470a10de777ef23f0dfcc36b4ce27b3f",
+      "source_sha256": "86b4259ead6073e30a641ecdc1cb4a1ccad2e301cda211a2b61012c946cd3c50",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "shared",
@@ -817878,7 +817878,7 @@
         "to": "ta-pago.code:src/components/personal/ui.tsx:component:Label",
         "kind": "renders"
       },
-      "sha256": "e60fa2275f39ef069fd34e20e667c7028531b344d2f2fcb3f1f6b34f175eae5e"
+      "sha256": "dbf022911ec1d24390dd46760d651f0cd2de3f5472156471025ca6960bf42c73"
     },
     {
       "id": "ta-pago.code:src/components/student/execution-history.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fexecution-history.tsx%3Acomponent%3AExecutionHistory%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",
