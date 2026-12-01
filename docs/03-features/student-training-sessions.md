@@ -4,7 +4,7 @@
   "title": "Sessões, sequência de treinos e calendário particular do aluno",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-30",
+  "updated_at": "2026-12-01",
   "language": "pt-BR",
   "tags": ["03-features", "student", "workout"],
   "indexable": true,
@@ -30,6 +30,8 @@
     "src/components/personal/ui.tsx",
     "src/features/personal/session-photo.ts",
     "src/features/personal/session-photo.web.ts",
+    "src/features/personal/browser-camera.web.ts",
+    "tests/personal/browser/browser-camera.spec.ts",
     "backend-php/src/TrainingSessions.php",
     "backend-php/migrations/20261129_training_sessions.sql",
     "backend-php/migrations/20261129_session_pause_duration.sql",
@@ -44,7 +46,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -141,3 +143,11 @@ A suíte Personal passou com 180 testes; a revisão funcional também aprovou 12
 ## Próximas verificações operacionais
 
 Os fluxos descritos estão implementados nas fontes citadas. Permanecem para os ambientes correspondentes: ensaio integrado PHP 8.3+/MySQL, teste de câmera/galeria em aparelho físico, geração de novo binário nativo para incluir os módulos e implantação remota com backup/migração. Nenhum desses passos é presumido como concluído pelo build web local.
+
+## Câmera no navegador
+
+“Usar câmera” abre um diálogo com prévia ao vivo e botão “Fotografar”, por `getUserMedia`, em vez de depender da indicação `capture` de um seletor de arquivos. Solicita somente vídeo, prefere a câmera traseira e permite trocar para a frontal. O diálogo acompanha os temas claro/escuro e permite cancelar pelo botão, Escape ou toque fora. A câmera é encerrada ao fotografar, cancelar, trocar de câmera, ocultar a página ou sair dela; uma permissão que chega após o cancelamento também tem seu stream encerrado.
+
+A captura produz JPEG de até 1280 px e 350.000 caracteres, com miniatura de 128 × 128 px pelo fluxo compartilhado de fotografia da sessão. A imagem permanece local até o salvamento explícito já existente. Negação de permissão, câmera ausente ou ocupada têm mensagens em português e não abrem a galeria automaticamente. O acesso requer contexto seguro (HTTPS no site ou localhost para desenvolvimento), suporte do navegador e permissão do usuário. O APK identificado pelo agente `TaPagoAndroid/` mantém `launchCameraAsync` e a captura nativa corrigida na versão 1.1.3. “Adicionar foto” mantém o seletor existente.
+
+Validação em 01/12/2026: dez cenários Playwright passaram em Chrome com dispositivo de vídeo virtual, usando a política CSP do site. Conferem captura, miniatura e limites, dois temas, troca de câmera, ausência de áudio, encerramento dos tracks, cancelamento por três caminhos, erros de dispositivo/permissão, permissão tardia, galeria e preservação da rota nativa do APK. Os seletores Expo são substituídos apenas no ensaio para observar o encaminhamento; o stream do navegador é real, fornecido pelo dispositivo virtual do Chrome. Isso não substitui a verificação em Safari ou em câmera de celular físico. Build web, tipos, lint das fontes alteradas e checagens documentais/dos catálogos passaram. Permanecem docs:test 31/33 e code:test 17/20 com as falhas preexistentes de symlink/proveniência; a busca local knowledge:context também retornou INVALID_EVIDENCE após regeneração, apesar de knowledge:check passar. Não houve alteração na camada RAG nesta tarefa.

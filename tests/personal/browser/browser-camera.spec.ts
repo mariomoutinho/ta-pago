@@ -1,0 +1,79 @@
+import {test,expect} from '@playwright/test';
+import {build} from 'esbuild';
+import {createServer,type Server} from 'node:http';
+import {mkdirSync,readFileSync} from 'node:fs';
+
+const origin='http://127.0.0.1:3226';
+let server:Server;
+test.use({launchOptions:{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args:['--use-fake-device-for-media-stream']},permissions:['camera']});
+test.beforeAll(async()=>{
+  const bundled=await build({stdin:{contents:"import {selectSessionPhoto} from './src/features/personal/session-photo.web'; window.selectPhoto=selectSessionPhoto;",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser',plugins:[{
+    name:'file-pickers',setup(builder){
+      builder.onResolve({filter:/^expo-(image|document)-picker$/},args=>({path:args.path,namespace:'picker'}));
+      builder.onLoad({filter:/.*/,namespace:'picker'},args=>({contents:args.path==='expo-image-picker'
+        ? 'export async function launchCameraAsync(){window.nativeCapture=true;return {canceled:true};}'
+        : 'export async function getDocumentAsync(){window.galleryOpened=true;return {canceled:true};}'}));
+    },
+  }]});
+  const csp=readFileSync('backend-php/public/.htaccess','utf8').match(/Content-Security-Policy "([^"]+)"/)![1];
+  server=createServer((req,res)=>{
+    res.setHeader('Content-Security-Policy',csp);
+    if(req.url==='/camera.js'){res.setHeader('Content-Type','text/javascript');res.end(bundled.outputFiles[0].text);return;}
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    res.end(`<button id="camera">Usar câmera</button><button id="gallery">Adicionar foto</button><p id="state"></p><script src="/camera.js"></script><script>
+      async function choose(camera){document.querySelector('#state').textContent='aguardando';try{window.photo=await window.selectPhoto(camera);document.querySelector('#state').textContent=window.photo?'selecionada':'cancelada';}catch(e){document.querySelector('#state').textContent=e.message;}}
+      document.querySelector('#camera').onclick=()=>choose(true);document.querySelector('#gallery').onclick=()=>choose(false);
+    </script>`);
+  }).listen(3226,'127.0.0.1');
+  await new Promise<void>(resolve=>server.on('listening',resolve));mkdirSync('data/browser-camera-review',{recursive:true});
+});
+test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));});
+test.beforeEach(async({page})=>{
+  await page.addInitScript(()=>{
+    const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    Object.assign(window,{cameraTracks:[],cameraRequests:[]});
+    navigator.mediaDevices.getUserMedia=async constraints=>{
+      (window as any).cameraRequests.push(constraints);
+      const stream=await original(constraints);(window as any).cameraTracks.push(...stream.getTracks());return stream;
+    };
+  });
+  await page.goto(origin);
+});
+for(const theme of ['dark','light'])test(`captura real da câmera virtual, miniatura e encerramento — ${theme}`,async({page})=>{
+  await page.setViewportSize({width:393,height:852});await page.evaluate(theme=>document.documentElement.style.colorScheme=theme,theme);
+  let files=0;page.on('filechooser',()=>files++);
+  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Câmera do treino'});await expect(dialog).toBeVisible();
+  await expect(page.getByRole('button',{name:'Fotografar',exact:true})).toBeEnabled();
+  await page.screenshot({path:`data/browser-camera-review/${theme}.png`});
+  await page.getByRole('button',{name:'Trocar câmera',exact:true}).click();await expect(page.getByRole('button',{name:'Fotografar',exact:true})).toBeEnabled();
+  await page.getByRole('button',{name:'Fotografar',exact:true}).click();await expect(page.locator('#state')).toHaveText('selecionada');await expect(dialog).toHaveCount(0);
+  const output=await page.evaluate(async()=>{
+    const state=window as any,photo=state.photo,image=new Image(),thumb=new Image();image.src=photo.image;thumb.src=photo.thumbnail;await Promise.all([image.decode(),thumb.decode()]);
+    return {length:photo.image.length,jpeg:photo.image.startsWith('data:image/jpeg;base64,'),width:image.width,height:image.height,thumbnail:[thumb.width,thumb.height],stopped:state.cameraTracks.every((t:MediaStreamTrack)=>t.readyState==='ended'),audio:state.cameraRequests.map((r:MediaStreamConstraints)=>r.audio),facing:state.cameraRequests.map((r:any)=>r.video.facingMode.ideal),id:photo.requestId};
+  });
+  expect(output.jpeg).toBe(true);expect(output.length).toBeLessThanOrEqual(350000);expect(Math.max(output.width,output.height)).toBeLessThanOrEqual(1280);expect(output.thumbnail).toEqual([128,128]);expect(output.stopped).toBe(true);expect(output.audio).toEqual([false,false]);expect(output.facing).toEqual(['environment','user']);expect(output.id).toMatch(/^photo:/);expect(files).toBe(0);
+  await expect(page.getByRole('button',{name:'Usar câmera',exact:true})).toBeFocused();
+});
+for(const method of ['Cancelar','Escape','fora'])test(`cancelar por ${method} encerra câmera sem selecionar foto`,async({page})=>{
+  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.getByRole('button',{name:'Fotografar',exact:true})).toBeEnabled();
+  if(method==='Escape')await page.keyboard.press('Escape');else if(method==='fora')await page.mouse.click(2,2);else await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  await expect(page.locator('#state')).toHaveText('cancelada');expect(await page.evaluate(()=>(window as any).cameraTracks.every((t:MediaStreamTrack)=>t.readyState==='ended'))).toBe(true);
+});
+for(const name of ['NotAllowedError','NotFoundError','NotReadableError'])test(`erro ${name} apresenta orientação sem abrir galeria`,async({page})=>{
+  await page.evaluate(name=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('teste',name);};},name);
+  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.locator('#state')).toContainText(name==='NotAllowedError'?'Permita o acesso':name==='NotFoundError'?'Nenhuma câmera':'Não foi possível abrir');await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(()=>(window as any).galleryOpened)).toBeUndefined();
+});
+test('galeria mantém seu seletor e o APK mantém a captura nativa',async({page})=>{
+  await page.getByRole('button',{name:'Adicionar foto',exact:true}).click();await expect(page.locator('#state')).toHaveText('cancelada');expect(await page.evaluate(()=>(window as any).galleryOpened)).toBe(true);
+  await page.evaluate(()=>Object.defineProperty(navigator,'userAgent',{value:'Android TaPagoAndroid/1.1.3'}));await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.locator('#state')).toHaveText('cancelada');expect(await page.evaluate(()=>(window as any).nativeCapture)).toBe(true);expect(await page.evaluate(()=>(window as any).cameraRequests)).toEqual([]);
+});
+test('cancelar antes da permissão descarta e encerra o stream tardio',async({page})=>{
+  await page.evaluate(()=>{
+    const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia=constraints=>new Promise(resolve=>{(window as any).releaseCamera=async()=>resolve(await get(constraints));});
+  });
+  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await page.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#state')).toHaveText('cancelada');
+  await page.evaluate(()=>(window as any).releaseCamera());await expect.poll(()=>page.evaluate(()=>(window as any).cameraTracks.length)).toBe(1);expect(await page.evaluate(()=>(window as any).cameraTracks[0].readyState)).toBe('ended');
+});
