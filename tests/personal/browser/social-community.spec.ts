@@ -20,7 +20,7 @@ for(const theme of ['dark','light'])test(`foto no feed atualiza calendário e pe
   await page.getByLabel('Legenda',{exact:true}).fill('Foto de hoje com calendário '+theme);
   if(theme==='dark'){
     await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('webcam indisponível','NotReadableError');};});
-    await page.getByRole('button',{name:'Usar câmera para publicação',exact:true}).click();await expect(page.getByRole('status')).toContainText('O navegador não conseguiu');
+    await page.getByRole('button',{name:'Usar câmera para publicação',exact:true}).click();await expect(page.getByRole('status')).toContainText('A câmera selecionada');
     await page.screenshot({path:'data/local-camera-unavailable.png'});
   }
   const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:theme==='dark'?'Escolher fotografia':'Adicionar fotografias',exact:true}).click();await(await chooser).setFiles('assets/demo-social/lucas.jpg');await expect(page.getByRole('img',{name:'Fotografia selecionada 1',exact:true})).toBeVisible();await page.getByRole('button',{name:'Publicar',exact:true}).click();await expect(page).toHaveURL(base+'/');

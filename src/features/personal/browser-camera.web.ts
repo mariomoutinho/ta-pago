@@ -19,6 +19,10 @@ export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null
     Object.assign(title.style, { fontSize: '20px', margin: '0 0 12px' });
     const status = document.createElement('p'); status.textContent = 'Permita o acesso à câmera no navegador.';
     status.setAttribute('role', 'status'); Object.assign(status.style, { fontSize: '14px', margin: '12px 0' });
+    const cameraField = document.createElement('label'); cameraField.textContent = 'Câmera do dispositivo'; cameraField.hidden = true;
+    const cameraChoice = document.createElement('select'); cameraChoice.setAttribute('aria-label', 'Câmera do dispositivo');
+    Object.assign(cameraChoice.style, { display: 'block', width: '100%', minHeight: '44px', margin: '6px 0 12px', padding: '8px', borderRadius: '8px', border: `1px solid ${t.controlBorder}`, background, color: text, font: 'inherit' });
+    cameraField.append(cameraChoice);
     const video = document.createElement('video');
     video.autoplay = true; video.muted = true; video.playsInline = true;
     video.setAttribute('aria-label', 'Prévia da câmera');
@@ -33,8 +37,24 @@ export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null
     const retry = button('Tentar câmera novamente'), gallery = button('Escolher fotografia', true);
     retry.hidden = true; gallery.hidden = true;
     shutter.disabled = true; flip.disabled = true;
-    dialog.append(style, title, video, status, controls); document.body.append(dialog);
+    dialog.append(style, title, cameraField, video, status, controls); document.body.append(dialog);
     let stream: MediaStream | null = null, closed = false, facing: 'user' | 'environment' = 'environment';
+    let selectedDevice = '', deviceWasRestored = false;
+    const cameraKey = 'tapago.camera-device';
+    async function refreshDevices() {
+      try {
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'videoinput' && device.deviceId);
+        if (closed) return;
+        if (!deviceWasRestored) {
+          deviceWasRestored = true;
+          try { const saved = localStorage.getItem(cameraKey); if (devices.some(device => device.deviceId === saved)) selectedDevice = saved!; } catch { /* A seleção funciona mesmo sem armazenamento. */ }
+        }
+        if (selectedDevice && !devices.some(device => device.deviceId === selectedDevice)) selectedDevice = '';
+        cameraChoice.replaceChildren(new Option('Padrão do navegador', ''));
+        devices.forEach((device, index) => cameraChoice.add(new Option(device.label || `Câmera ${index + 1}`, device.deviceId)));
+        cameraChoice.value = selectedDevice; cameraField.hidden = !devices.length;
+      } catch { /* Enumerar dispositivos não deve impedir o pedido de câmera. */ }
+    }
     function stop() { stream?.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null; }
     function cleanup() {
       if (closed) return false; closed = true; stop();
@@ -51,31 +71,39 @@ export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null
     function hidden() { if (document.hidden) finish(null); }
     async function start() {
       stop(); shutter.disabled = true; flip.disabled = true; status.textContent = 'Abrindo câmera…';
+      cameraChoice.disabled = true;
       video.hidden = false; video.style.display = 'block'; shutter.hidden = false; flip.hidden = false; retry.hidden = true; gallery.hidden = true;
       try {
+        await refreshDevices(); if (closed) return;
+        const requestedDevice = selectedDevice;
         let opened: MediaStream;
         try {
-          opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+          opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...(requestedDevice ? { deviceId: { exact: requestedDevice } } : { facingMode: { ideal: facing } }), width: { ideal: 1280 }, height: { ideal: 1280 } } });
         } catch (error) {
           // Algumas webcams/combinações de driver não aceitam as preferências móveis.
           if (closed) return;
           const name = error instanceof Error ? error.name : '';
           if (name !== 'NotReadableError' && name !== 'OverconstrainedError') throw error;
-          opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+          opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: requestedDevice ? { deviceId: { exact: requestedDevice } } : true });
         }
         if (closed) { opened.getTracks().forEach(track => track.stop()); return; }
         stream = opened; video.srcObject = opened; await video.play();
         if (closed) return;
-        shutter.disabled = false; flip.disabled = false; status.textContent = 'Enquadre a foto e toque em Fotografar.';
+        await refreshDevices(); if (closed) return;
+        cameraChoice.disabled = false; shutter.disabled = false; flip.disabled = false; status.textContent = 'Enquadre a foto e toque em Fotografar.';
       } catch (error) {
         if (closed) return;
         const name = error instanceof Error ? error.name : '';
         const message = name === 'NotAllowedError' || name === 'SecurityError'
           ? 'Permita o acesso à câmera nas configurações deste site no navegador e tente novamente.'
           : name === 'NotFoundError' ? 'Nenhuma câmera foi encontrada neste dispositivo.'
-          : 'O navegador não conseguiu acessar a câmera. Confira a permissão de câmera no Windows ou no celular e feche outros aplicativos que a utilizem.';
+          : name === 'NotReadableError' || name === 'OverconstrainedError'
+            ? 'A câmera selecionada não conseguiu iniciar. Escolha outra em Câmera do dispositivo. Câmeras virtuais, como a do OBS, precisam estar ligadas no programa de origem.'
+            : name === 'NotSupportedError' ? 'O navegador abriu a câmera, mas não conseguiu exibir o vídeo. Escolha outra câmera ou tente novamente.'
+            : 'O navegador não conseguiu acessar a câmera. Confira a permissão de câmera no Windows ou no celular e feche outros aplicativos que a utilizem.';
+        await refreshDevices(); if (closed) return;
         stop(); video.hidden = true; video.style.display = 'none'; shutter.hidden = true; flip.hidden = true;
-        status.textContent = message; retry.hidden = false; gallery.hidden = !chooseExisting; retry.focus();
+        cameraChoice.disabled = false; status.textContent = message; retry.hidden = false; gallery.hidden = !chooseExisting; retry.focus();
       }
     }
     shutter.onclick = () => {
@@ -94,7 +122,16 @@ export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null
         throw new Error('Não foi possível reduzir a fotografia. Tente novamente.');
       } catch (error) { finish(null, error instanceof Error ? error : new Error('Não foi possível fotografar.')); }
     };
-    flip.onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; void start(); };
+    cameraChoice.onchange = () => {
+      selectedDevice = cameraChoice.value;
+      try { if (selectedDevice) localStorage.setItem(cameraKey, selectedDevice); else localStorage.removeItem(cameraKey); } catch { /* A escolha continua válida nesta captura. */ }
+      void start();
+    };
+    flip.onclick = () => {
+      selectedDevice = ''; cameraChoice.value = '';
+      try { localStorage.removeItem(cameraKey); } catch { /* Mantém apenas a escolha em memória. */ }
+      facing = facing === 'environment' ? 'user' : 'environment'; void start();
+    };
     retry.onclick = () => void start();
     gallery.onclick = async () => {
       if (!chooseExisting || !cleanup()) return;

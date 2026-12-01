@@ -47,7 +47,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -146,6 +146,10 @@ A suíte Personal passou com 180 testes; a revisão funcional também aprovou 12
 Os fluxos descritos estão implementados nas fontes citadas. Permanecem para os ambientes correspondentes: ensaio integrado PHP 8.3+/MySQL, teste de câmera/galeria em aparelho físico, geração de novo binário nativo para incluir os módulos e implantação remota com backup/migração. Nenhum desses passos é presumido como concluído pelo build web local.
 
 ## Câmera no navegador
+
+O diálogo oferece “Câmera do dispositivo” com as entradas de vídeo disponíveis, inclusive após falha da câmera padrão. A seleção solicita explicitamente aquele dispositivo e guarda a preferência somente no armazenamento local `tapago.camera-device`; nenhum identificador ou quadro é enviado à API. Se o dispositivo salvo não estiver mais disponível, volta ao padrão do navegador. “Trocar câmera” remove essa escolha e retoma a preferência frontal/traseira. A redução de resolução preserva a câmera explicitamente escolhida, sem voltar silenciosamente ao dispositivo padrão.
+
+Em ensaio local de 01/12/2026, uma câmera virtual inativa retornou NotReadableError, enquanto a webcam física abriu a prévia em 1280 × 1280. A recuperação pelo seletor foi verificada com esses dispositivos reais; nenhum quadro foi salvo e os tracks foram encerrados ao cancelar. Isso não comprova qual câmera estava selecionada no perfil habitual do Chrome do usuário. A suíte com câmera virtual do Chrome aprovou 15 cenários, incluindo recuperação do dispositivo padrão inválido, preferência após recarga e câmera desconectada. A validação física foi somente de prévia, sem capturar ou publicar fotografia.
 
 Se a abertura falhar por dispositivo ocupado ou restrições incompatíveis, o navegador tenta uma vez somente vídeo com configurações básicas. Persistindo a falha, o diálogo oferece “Tentar câmera novamente” e “Escolher fotografia”; a galeria só abre após essa escolha explícita e reutiliza o seletor existente. No editor social, “Escolher foto” e “Usar câmera” identificam as duas ações. Em 01/12/2026, passaram 13 cenários de câmera com dispositivo virtual e dois cenários integrados de publicação e calendário, nos temas claro e escuro, incluindo falha de câmera seguida de seleção de arquivo pelo seletor real Expo. A câmera física do usuário não foi capturada nesses testes.
 
