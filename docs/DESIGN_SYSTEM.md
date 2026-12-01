@@ -1,0 +1,81 @@
+---
+{
+  "id": "ta-pago.docs.design-system",
+  "title": "Identidade visual quente e tokens do Tá Pago",
+  "status": "current",
+  "owner": "mariomoutinho",
+  "updated_at": "2026-12-01",
+  "language": "pt-BR",
+  "tags": ["design", "accessibility", "theme"],
+  "indexable": true,
+  "sources": ["src/constants/palette.ts", "src/constants/theme.ts", "src/constants/studio.ts", "src/constants/focus.ts", "src/hooks/theme-preference.tsx", "src/components/personal/brand.tsx", "src/components/personal/ui.tsx", "src/components/student/routine-banner.tsx", "scripts/branding/prepare-assets.mjs", "scripts/branding/check-contrast.mjs", "tests/personal/browser/warm-brand.spec.ts", "app.json", "scripts/php/pwa.mjs"],
+  "repository": "mariomoutinho/ta-pago",
+  "branch": "main",
+  "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+  "version": "1.0.0",
+  "authority": "code",
+  "audience": ["developer", "reviewer"],
+  "sensitivity": "internal",
+  "supersedes": [],
+  "related_documents": ["ta-pago.docs.03-features.student-training-sessions"],
+  "framework_version": "Expo 57",
+  "domain": "architecture"
+}
+---
+
+# Identidade visual quente e tokens do Tá Pago
+
+A identidade usa laranja, creme, areia, marfim e carvão quente para transmitir movimento, constância e pertencimento. A migração conserva tipografia, composição, navegação, fotografias e regras de negócio. O aplicativo mantém um único gerenciamento de temas: AppThemeProvider, com preferência persistida, Colors e os aliases StudioColors e FocusColors.
+
+## Paleta e tokens
+
+O arquivo [palette.ts](../src/constants/palette.ts) é a fonte central, também consumida pelos scripts de recursos institucionais. `theme.ts` mantém a API pública Colors e os tokens de tipografia e espaçamento.
+
+| Token | Claro | Escuro |
+| --- | --- | --- |
+| brand | #FF591A | #FF591A |
+| canvas | #F5EDE0 | #151412 |
+| background | #FFF9F0 | #242220 |
+| backgroundElement | #EFE4D5 | #2C2926 |
+| backgroundSelected | #EADCCB | #37332F |
+| text | #242220 | #FFF9F0 |
+| textSecondary / textMuted | #665D52 | #D5C5B4 / #B1A496 |
+| accent | #AD3407 | #FF824F |
+| accentSoft | #FCE1CD | #3D261C |
+| primaryAction | #C63D08 | #C63D08 |
+| primaryHover | #AD3407 | #AD3407 |
+| onPrimary | #FFFFFF | #FFFFFF |
+| border | #DDC3A5 | #49423A |
+| borderSubtle | #E7D9C8 | #37332F |
+| controlBorder | #8C7964 | #968572 |
+| focusRing | #C63D08 | #FF824F |
+
+`brand` identifica a marca e a iluminação decorativa. `accent` é a derivação legível para textos, ícones e gráficos. `primaryAction` recebe texto `onPrimary`; não usar o laranja institucional vibrante como fundo de texto branco. Os valores propostos para accent e textMuted foram ajustados após o cálculo de contraste, especialmente sobre superfícies bege. Bordas decorativas são discretas; limites de campos e controles relevantes usam controlBorder.
+
+## Estados e componentes
+
+Botões principais usam primaryAction e primaryHover nos estados interativos disponíveis; botões secundários usam superfícies neutras. Pressionado e desabilitado preservam as indicações existentes de opacidade e indisponibilidade. O foco visível usa focusRing, inclusive na web pelos tokens CSS publicados pelo provider. Seleções combinam preenchimento, ícone, contorno ou identificação acessível; o calendário preserva a distinção entre hoje e o dia selecionado.
+
+Erros e ações destrutivas usam danger/dangerSoft, inclusive Remover foto e Encerrar treino. Sucesso usa success/successSoft; avisos usam warning/warningSoft. Essas cores são semânticas e não substituem a marca. Fotografias, vídeos, emojis e a bandeira do seletor de país mantêm suas cores originais.
+
+Exemplos: Button primário usa primaryAction/onPrimary; Notice de erro usa dangerSoft/danger; RoutineAction usa gradiente suave entre primaryAction e primaryHover; gráfico usa accent com preenchimento translúcido e grades neutras. O personal usa a mesma paleta do aluno. Os fundos dos modais e da câmera acompanham o tema ativo ao abrir.
+
+## Logos e recursos
+
+Os originais aprovados estão em `assets/branding/originals/logo-light.png` e `logo-dark.png`. Correspondem respectivamente a “Ícone Tá Pago em Laranja e Grafite” e “Ícone TP com Checkmark Laranja”, fornecidos pelo usuário. Não houve redesenho por IA, vetorização ou alteração dos traços. A preparação recorta apenas margens externas e uniformiza o arquivo em 1024 × 1024 px; o símbolo e o check conservam a geometria de cada original.
+
+O cabeçalho usa `assets/branding/logo-light.png` ou `logo-dark.png` de acordo com o tema, mantendo suas dimensões e o texto institucional separado. A leitura síncrona da preferência web evita apresentar primeiro a logo do tema do sistema quando existe escolha salva.
+
+Favicon, PWA, splash e ícone Android usam a versão escura institucional, sem mudar identificadores ou parâmetros de publicação. A barra do navegador recebe canvas do tema ativo; manifestos de instalação usam canvas escuro. Atualizar o ícone já instalado no APK requer novo binário; alterar fontes e recursos não instala automaticamente um APK.
+
+`scripts/branding/prepare-assets.mjs` regenera os recursos a partir dos originais. Os banners usam novas cópias `routine-light.png` e `routine-dark.png`, com conversão controlada somente da iluminação vermelha incorporada no recurso decorativo. Fotografias de usuário e imagens demo não passam por esse processamento. Os banners continuam distintos nos dois temas.
+
+Gradientes e halos usam laranja com baixa opacidade. Evitar neon, novas cores decorativas, sombras fortes e valores HEX espalhados por componentes. A logo antiga na raiz e as imagens originais dos banners permanecem como histórico sem referência ativa na marca. Os componentes de animação Expo não montados nas rotas conservam cores históricas; não são parte da interface do produto.
+
+## Verificação
+
+`node scripts/branding/check-contrast.mjs` calcula 64 combinações: textos principais, secundários, discretos e de destaque sobre quatro superfícies, texto branco sobre ações, estados semânticos, contornos/foco, barras e switches. Exige AA com 4,5:1 para texto e 3:1 para indicadores relevantes. O menor contraste textual dessa matriz é 4,60:1. Isso verifica os tokens, sem presumir auditoria automática de todos os pixels ou conteúdo externo.
+
+`WARM_BRAND_REVIEW=1 npx playwright test tests/personal/browser/warm-brand.spec.ts` revisa dez interfaces do aluno em cada tema, mais telas profissionais. Usa cópia SQLite do banco local do Ronaldo e confere preservação do original; não recria seu histórico. As capturas ficam em `data/warm-brand`, fora do catálogo de conhecimento por conterem dados da cópia local. O viewport principal é 393 × 852; a rotina também é verificada em 320, 360, 390, 430, 768 e 1440 px.
+
+Essa suíte confere troca dinâmica de logo, persistência do tema após recarga, seleção de foto, gráficos, planilha e cronômetro ativo/pausado. As suítes funcionais existentes complementam a revisão. Execução física em Android/iOS e implantação pública são etapas distintas e não são presumidas pela geração do pacote local.

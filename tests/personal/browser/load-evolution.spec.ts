@@ -92,7 +92,7 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Ativar tema claro', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Notificações', exact: true })).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.getByRole('button', { name: 'Notificações', exact: true })).toHaveCSS('background-color', 'rgb(255, 249, 240)');
     await capture('sheet-light');
     await page.getByRole('tab', { name: 'Gráficos', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Selecionar exercício', exact: true })).toContainText(names[1]);
@@ -129,7 +129,8 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
     await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click();
     await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Voltar à rotina', exact: true }).click();
+    await expect(page).toHaveURL(base + '/');
+    await page.goto(routineUrl);
     await expect(page.getByText(`Executado 7 vezes, última execução em ${formatDate(brazilToday())}`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Evolução de ' + workout.name, exact: true }).click();
     await expect(page.getByText('12,5 kg', { exact: true }).first()).toBeVisible();
@@ -137,7 +138,7 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
     const completed = await db.workoutCompletion.findFirstOrThrow({ where: { workoutId: workout.id, completedOn: brazilToday() } });
     expect((completed.loads as any[])).toHaveLength(5);
     expect((completed.loads as any[]).every(item => item.load === 12.5)).toBe(true);
-    await page.getByRole('tab', { name: 'Início', exact: true }).click();
+    await page.getByRole('tab', { name: 'Perfil', exact: true }).click();
     const monthly = [-60, -28, -21, -14, -7, -1, 0].filter(offset => date(offset).slice(0, 7) === brazilToday().slice(0, 7)).length;
     await expect(page.getByTestId('student-month-total')).toHaveText(String(monthly));
     const historyUrl = base + `/treinos?rotina=${plan.id}&treino=${workout.id}&cargas=graficos`;

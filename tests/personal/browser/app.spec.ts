@@ -169,7 +169,7 @@ test("lista Focus usa prescrições reais, navega por URL e adapta temas e taman
       await page.screenshot({path:'data/student-workouts-'+label+'-dark.png',animations:'disabled'});
     }
     await page.getByRole('button',{name:'Ativar tema claro',exact:true}).click();
-    await expect(page.getByRole('button',{name:'Notificações',exact:true})).toHaveCSS('background-color','rgb(255, 255, 255)');
+    await expect(page.getByRole('button',{name:'Notificações',exact:true})).toHaveCSS('background-color','rgb(255, 249, 240)');
     await page.setViewportSize({width:390,height:844});await page.mouse.move(0,0);
     await page.screenshot({path:'data/student-workouts-mobile-light.png',animations:'disabled'});
     const row=page.getByRole('link',{name:'Abrir rotina '+first.title,exact:true});
@@ -248,7 +248,7 @@ test("Focus do aluno mostra calendário, temas, perfil e estados de carregamento
   await expect(page.getByTestId('student-month-total')).toHaveText('11');
   await page.getByRole('button',{name:'Ativar tema claro',exact:true}).click();
   await expect(page.getByRole('button',{name:'Ativar tema escuro',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Notificações',exact:true})).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(page.getByRole('button',{name:'Notificações',exact:true})).toHaveCSS('background-color','rgb(255, 249, 240)');
   await page.screenshot({path:'data/student-focus-light-390.png',animations:'disabled'});
   await page.getByRole('button',{name:'Notificações',exact:true}).click();
   await expect(page.getByText('Nenhum treino publicado por enquanto.',{exact:true})).toBeVisible();
@@ -1382,7 +1382,7 @@ test("lista compacta busca nome, e-mail e telefone e filtra status", async ({
   await page.reload();
   await expect(
     page.getByRole("link", { name: "Alunos", exact: true }),
-  ).toHaveCSS("background-color", "rgb(57, 22, 29)");
+  ).toHaveCSS("background-color", "rgb(61, 38, 28)");
   await page.screenshot({
     path: "test-results/students-list-dark.png",
     fullPage: true,
@@ -2089,11 +2089,11 @@ test("Studio preserva temas, navegação lateral e drawer responsivo", async ({ 
   await provisionBrowserPersonal(db, page.request, base, { headers: { "X-Requested-With": "TaPago" }, data: { name: "Personal Tema", email: "theme-toggle@example.com", role: "personal", password: "senha-ficticia-12345" } });
   await page.goto(base);
   const card = page.getByRole("button", { name: "Programas", exact: true });
-  await expect(card).toHaveCSS("background-color", "rgb(20, 20, 23)");
+  await expect(card).toHaveCSS("background-color", "rgb(36, 34, 32)");
   await page.getByRole("button", { name: "Ativar tema claro", exact: true }).click();
-  await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(card).toHaveCSS("background-color", "rgb(255, 249, 240)");
   await page.reload();
-  await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(card).toHaveCSS("background-color", "rgb(255, 249, 240)");
   await page.getByRole("link", { name: "Catálogo de treinos", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ativar tema escuro", exact: true })).toBeVisible();
   for (const width of [320, 390, 768, 1280]) {

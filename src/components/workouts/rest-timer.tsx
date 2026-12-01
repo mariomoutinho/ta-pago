@@ -53,7 +53,7 @@ function InlineRest({ remaining, duration }: { remaining: number; duration: numb
   return <View style={{ gap: 8, paddingTop: 10 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Label>Descanso</Label><View accessibilityRole="timer" accessibilityLabel={`Descanso: ${formatRest(remaining)}`}><Label bold>{formatRest(remaining)}</Label></View></View>
     <View accessibilityRole="progressbar" accessibilityLabel="Tempo de descanso restante" accessibilityValue={{ min: 0, max: Math.ceil(duration), now: remaining }} style={{ height: 4, borderRadius: 2, backgroundColor: t.border, overflow: 'hidden' }}>
-      <View style={{ height: 4, width: `${Math.min(100, remaining / duration * 100)}%`, backgroundColor: t.primaryAction }} />
+      <View style={{ height: 4, width: `${Math.min(100, remaining / duration * 100)}%`, backgroundColor: t.accent }} />
     </View>
   </View>;
 }

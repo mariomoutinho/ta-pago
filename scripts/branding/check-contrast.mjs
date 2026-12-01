@@ -14,6 +14,7 @@ for (const [theme,t] of Object.entries(Palette)) {
   }
   for (const surface of ['primaryAction','primaryHover']) results.push({theme,foreground:'onPrimary',surface,ratio:ratio(t.onPrimary,t[surface]),minimum:4.5});
   for (const [foreground,surface] of [['accent','accentSoft'],['danger','dangerSoft'],['success','successSoft'],['warning','warningSoft']]) results.push({theme,foreground,surface,ratio:ratio(t[foreground],t[surface]),minimum:4.5});
+  for (const [foreground,surface] of [['accent','border'],['onPrimary','controlBorder']]) results.push({theme,foreground,surface,ratio:ratio(t[foreground],t[surface]),minimum:3});
 }
 fs.mkdirSync('data/warm-brand',{recursive:true});fs.writeFileSync('data/warm-brand/contrast.json',JSON.stringify(results,null,2));
 for (const row of results) assert.ok(row.ratio>=row.minimum,`${row.theme}: ${row.foreground}/${row.surface}: ${row.ratio.toFixed(2)} < ${row.minimum}`);

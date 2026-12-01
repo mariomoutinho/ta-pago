@@ -52,7 +52,7 @@ export function Chart({
                     style={{
                       height: Math.max(2, (p.value / max) * 130),
                       width: 28,
-                      backgroundColor: t.primaryAction,
+                      backgroundColor: t.accent,
                       borderRadius: 6,
                     }}
                   />
