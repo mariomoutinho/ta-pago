@@ -4,6 +4,9 @@ export async function pickWorkoutPhoto():Promise<string|null>{
   const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});
   if(result.canceled)return null;const file=result.assets[0].file;
   if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});
+  return prepareWorkoutPhoto(file);
+}
+export async function prepareWorkoutPhoto(file:Blob):Promise<string>{
   const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{
     const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;
     for(let attempt=0;attempt<12;attempt++){

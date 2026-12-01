@@ -1,15 +1,23 @@
-import { pickWorkoutPhoto } from './workout-photo.web';
+import { pickWorkoutPhoto, prepareWorkoutPhoto } from './workout-photo.web';
 import { launchCameraAsync } from 'expo-image-picker';
 import { isAndroidApp } from './android-push.web';
 import { captureBrowserPhoto } from './browser-camera.web';
+import { invalidPhotoMessage, validatePhotoFile } from './photo-input';
 export async function selectSessionPhoto(camera = false) {
   let image: string | null;
   if (camera && !isAndroidApp()) image = await captureBrowserPhoto();
   else if (camera) {
     const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;
-    const bitmap = await createImageBitmap(await (await fetch(result.assets[0].uri)).blob()), large = document.createElement('canvas'), scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
-    large.width = Math.round(bitmap.width*scale); large.height = Math.round(bitmap.height*scale); large.getContext('2d')!.drawImage(bitmap,0,0,large.width,large.height); bitmap.close(); image = large.toDataURL('image/jpeg',0.65);
-    if (image.length > 350000) throw new Error('Não foi possível reduzir a foto. Escolha uma imagem da galeria.');
+    const asset = result.assets[0];
+    validatePhotoFile({ fileSize: asset.file?.size ?? asset.fileSize, mimeType: asset.file?.type || asset.mimeType });
+    // O File da WebView é local. fetch(uri) fica sujeito à CSP e falha para blob:.
+    let file: Blob;
+    if (asset.file) file = asset.file;
+    else if (asset.base64) {
+      const binary = atob(asset.base64), bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      file = new Blob([bytes], { type: asset.mimeType || 'image/jpeg' });
+    } else throw new Error(invalidPhotoMessage);
+    image = await prepareWorkoutPhoto(file);
   } else image = await pickWorkoutPhoto();
   if (!image) return null;
   const source = new Image(); source.src = image; await source.decode();

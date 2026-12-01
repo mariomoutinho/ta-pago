@@ -156,7 +156,14 @@ for (const theme of ['dark','light']) test(`sessões, sequência, calendário e 
     await expect(page.getByText('Todas as séries realizadas',{ exact: true })).toBeVisible(); expect(await db.workoutCompletion.count({ where: { workoutId: workout.id } })).toBe(0);
     if(theme==='dark'){await page.getByRole('button',{name:'Rever séries realizadas',exact:true}).click();await page.getByRole('button',{name:'Expandir '+names.at(-1),exact:true}).click();await page.getByRole('button',{name:'Desfazer última série de '+names.at(-1),exact:true}).click();await expect(page.getByText('24 de 25 séries realizadas',{exact:true})).toBeVisible();await counter(names.at(-1)!,1).click();await expect(page.getByText('Todas as séries realizadas',{exact:true})).toBeVisible();}
     await shot('finalization');
-    await page.getByRole('button',{ name: 'Adicionar feedback (opcional)' }).click(); await page.getByLabel('Feedback ao professor (opcional)').fill('Feedback desta sessão de testes'); await page.getByRole('button',{ name: 'Recolher feedback' }).click(); const chooser = page.waitForEvent('filechooser'); await page.getByRole('button',{ name: 'Adicionar foto do treino' }).click(); await (await chooser).setFiles(file); await expect(page.getByRole('img',{ name: 'Fotografia selecionada 1' })).toBeVisible(); await shot('finalization-photo');
+    await page.getByRole('button',{ name: 'Adicionar feedback (opcional)' }).click(); await page.getByLabel('Feedback ao professor (opcional)').fill('Feedback desta sessão de testes'); await page.getByRole('button',{ name: 'Recolher feedback' }).click();
+    const agent = await page.evaluate(() => navigator.userAgent);
+    if (theme === 'dark') await page.evaluate(value => Object.defineProperty(navigator, 'userAgent', { value: value+' TaPagoAndroid/1.1.3', configurable: true }), agent);
+    const chooser = page.waitForEvent('filechooser', { timeout: 10000 });
+    await page.getByRole('button',{ name: theme === 'dark' ? 'Usar câmera' : 'Adicionar foto do treino', exact: true }).click();
+    await (await chooser).setFiles(file); await expect(page.getByRole('img',{ name: 'Fotografia selecionada 1' })).toBeVisible();
+    if (theme === 'dark') await page.evaluate(value => Object.defineProperty(navigator, 'userAgent', { value, configurable: true }), agent);
+    await shot('finalization-photo');
     if (theme === 'dark') await page.route('**/api/me/training-sessions/*/photos',route => route.fulfill({ status:503,json:{error:'Falha simulada no envio da fotografia'} }),{times:1});
     await page.getByRole('button',{ name: 'Finalizar treino',exact: true }).click();
     if (theme === 'dark') { await expect(page.getByText('Treino concluído!',{ exact: true })).toBeVisible(); await expect(page).toHaveURL(executionUrl);await expect(page.getByText('Falha simulada no envio da fotografia')).toBeVisible(); await page.evaluate(()=>window.dispatchEvent(new Event('focus'))); await page.getByRole('button',{name:'Tentar enviar fotos novamente',exact:true}).click(); }

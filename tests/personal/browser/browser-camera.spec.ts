@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import {build} from 'esbuild';
 import {createServer,type Server} from 'node:http';
 import {mkdirSync,readFileSync} from 'node:fs';
+import {validWorkoutJpeg} from '../../../shared/workout-photo';
 
 const origin='http://127.0.0.1:3226';
 let server:Server;
@@ -11,7 +12,7 @@ test.beforeAll(async()=>{
     name:'file-pickers',setup(builder){
       builder.onResolve({filter:/^expo-(image|document)-picker$/},args=>({path:args.path,namespace:'picker'}));
       builder.onLoad({filter:/.*/,namespace:'picker'},args=>({contents:args.path==='expo-image-picker'
-        ? 'export async function launchCameraAsync(){window.nativeCapture=true;return {canceled:true};}'
+        ? 'export async function launchCameraAsync(){window.nativeCapture=true;return window.nativeResult ?? {canceled:true};}'
         : 'export async function getDocumentAsync(){window.galleryOpened=true;return {canceled:true};}'}));
     },
   }]});
@@ -68,6 +69,20 @@ for(const name of ['NotAllowedError','NotFoundError','NotReadableError'])test(`e
 test('galeria mantém seu seletor e o APK mantém a captura nativa',async({page})=>{
   await page.getByRole('button',{name:'Adicionar foto',exact:true}).click();await expect(page.locator('#state')).toHaveText('cancelada');expect(await page.evaluate(()=>(window as any).galleryOpened)).toBe(true);
   await page.evaluate(()=>Object.defineProperty(navigator,'userAgent',{value:'Android TaPagoAndroid/1.1.3'}));await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.locator('#state')).toHaveText('cancelada');expect(await page.evaluate(()=>(window as any).nativeCapture)).toBe(true);expect(await page.evaluate(()=>(window as any).cameraRequests)).toEqual([]);
+});
+for(const format of ['file','base64'])test(`APK prepara a foto retornada como ${format} sem buscar a URL blob bloqueada pela CSP`,async({page})=>{
+  const jpeg=readFileSync('assets/demo-social/lucas.jpg').toString('base64');
+  await page.evaluate(async({jpeg,format})=>{
+    Object.defineProperty(navigator,'userAgent',{value:'Android TaPagoAndroid/1.1.3'});
+    const bytes=Uint8Array.from(atob(jpeg),char=>char.charCodeAt(0)),file=new File([bytes],'captura.jpg',{type:'image/jpeg'});
+    // A leitura de metadados do seletor também pode ser bloqueada pela CSP; o File continua válido.
+    (window as any).nativeResult={canceled:false,assets:[{uri:URL.createObjectURL(file),...(format==='file'?{file}:{}),base64:jpeg,mimeType:file.type,fileSize:file.size,width:0,height:0}]};
+    const originalFetch=window.fetch.bind(window);Object.assign(window,{photoFetches:0});window.fetch=(...args)=>{(window as any).photoFetches++;return originalFetch(...args);};
+  },{jpeg,format});
+  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.locator('#state')).toHaveText('selecionada');
+  const result=await page.evaluate(async()=>{const state=window as any,thumb=new Image();thumb.src=state.photo.thumbnail;await thumb.decode();return {payload:state.photo,image:state.photo.image.startsWith('data:image/jpeg;base64,'),size:state.photo.image.length,thumbnail:[thumb.width,thumb.height],fetches:state.photoFetches};});
+  expect(result.image).toBe(true);expect(result.size).toBeLessThanOrEqual(350000);expect(result.thumbnail).toEqual([128,128]);expect(result.fetches).toBe(0);
+  expect(validWorkoutJpeg(Buffer.from(result.payload.image.split(',')[1],'base64'))).toBe(true);expect(validWorkoutJpeg(Buffer.from(result.payload.thumbnail.split(',')[1],'base64'))).toBe(true);
 });
 test('cancelar antes da permissão descarta e encerra o stream tardio',async({page})=>{
   await page.evaluate(()=>{

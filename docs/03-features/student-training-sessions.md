@@ -30,6 +30,7 @@
     "src/components/personal/ui.tsx",
     "src/features/personal/session-photo.ts",
     "src/features/personal/session-photo.web.ts",
+    "src/features/personal/workout-photo.web.ts",
     "src/features/personal/browser-camera.web.ts",
     "tests/personal/browser/browser-camera.spec.ts",
     "backend-php/src/TrainingSessions.php",
@@ -46,7 +47,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -151,3 +152,13 @@ Os fluxos descritos estão implementados nas fontes citadas. Permanecem para os 
 A captura produz JPEG de até 1280 px e 350.000 caracteres, com miniatura de 128 × 128 px pelo fluxo compartilhado de fotografia da sessão. A imagem permanece local até o salvamento explícito já existente. Negação de permissão, câmera ausente ou ocupada têm mensagens em português e não abrem a galeria automaticamente. O acesso requer contexto seguro (HTTPS no site ou localhost para desenvolvimento), suporte do navegador e permissão do usuário. O APK identificado pelo agente `TaPagoAndroid/` mantém `launchCameraAsync` e a captura nativa corrigida na versão 1.1.3. “Adicionar foto” mantém o seletor existente.
 
 Validação em 01/12/2026: dez cenários Playwright passaram em Chrome com dispositivo de vídeo virtual, usando a política CSP do site. Conferem captura, miniatura e limites, dois temas, troca de câmera, ausência de áudio, encerramento dos tracks, cancelamento por três caminhos, erros de dispositivo/permissão, permissão tardia, galeria e preservação da rota nativa do APK. Os seletores Expo são substituídos apenas no ensaio para observar o encaminhamento; o stream do navegador é real, fornecido pelo dispositivo virtual do Chrome. Isso não substitui a verificação em Safari ou em câmera de celular físico. Build web, tipos, lint das fontes alteradas e checagens documentais/dos catálogos passaram. Permanecem docs:test 31/33 e code:test 17/20 com as falhas preexistentes de symlink/proveniência; a busca local knowledge:context também retornou INVALID_EVIDENCE após regeneração, apesar de knowledge:check passar. Não houve alteração na camada RAG nesta tarefa.
+
+### Leitura da captura devolvida pelo APK
+
+O ramo Android da fotografia web usa diretamente `ImagePickerAsset.file`; se o arquivo não estiver disponível, reconstrói o Blob a partir do base64 já solicitado ao seletor. Não executa `fetch` da URI temporária `blob:`. A leitura anterior falhava com “Failed to fetch” sob a política `connect-src 'self'` do site, mesmo após a câmera retornar uma foto. A compressão compartilha `prepareWorkoutPhoto` com a galeria, preservando limite de 1280 px, JPEG até 350.000 caracteres e miniatura de 128 × 128 px. A política CSP e o binário Android permanecem os existentes; a correção é distribuída no bundle web.
+
+O teste de regressão reproduziu a falha antes da correção, com arquivo de imagem sintético, identificação de APK e a CSP real do site. Os cenários corrigidos verificam as duas entradas (File/base64), ausência de chamadas fetch, miniatura e validade dos JPEGs pelo validador compartilhado do servidor. O resultado da captura permanece no formulário para o salvamento explícito da sessão.
+
+Validação da correção: 12 cenários de câmera em navegador e seis testes da API de sessões passaram; o fluxo integrado de finalização, envio/reenvio de fotografia e leitura do histórico passou nos dois temas, em banco sintético isolado. O cenário escuro adicional usa o seletor real do Expo com identificação de APK e arquivo de câmera fornecido pelo Playwright; não é uma fotografia em aparelho físico. Build web, typecheck e lint dos dois módulos alterados passaram. A publicação mudou somente o bundle e index.html, com hashes remotos conferidos e API saudável, sem alterar banco ou sessões de login. Para receber a atualização no APK existente, basta fechá-lo pela lista de aplicativos recentes e reabri-lo.
+
+Os metadados do seletor podem vir com dimensões zeradas quando sua prévia blob é bloqueada pela CSP. O APK valida tamanho/formato do arquivo e obtém as dimensões ao decodificar os bytes com createImageBitmap, em vez de rejeitar uma fotografia válida com base nesses metadados. A regressão File/base64 cobre também esse caso.

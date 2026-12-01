@@ -613,7 +613,7 @@
     },
     {
       "source_path": "src/features/personal/session-photo.web.ts",
-      "sha256": "d13c6dc1b45efa650597551981991618c3c216f3e79d1b24d26d5e1b577fd486"
+      "sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353"
     },
     {
       "source_path": "src/features/personal/session-storage.native.ts",
@@ -669,7 +669,7 @@
     },
     {
       "source_path": "src/features/personal/workout-photo.web.ts",
-      "sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f"
+      "sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be"
     },
     {
       "source_path": "src/features/personal/workout-session-storage.native.ts",
@@ -858449,8 +858449,10 @@
         "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
         "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoInput",
         "ta-pago.code:src/features/personal/session-photo.ts:function:selectSessionPhoto",
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
         "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
-        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch"
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch"
       ],
       "callbacks": [],
       "children": [],
@@ -858461,7 +858463,7 @@
       "uses_theme": false,
       "native_components": [],
       "value": "'Escolha uma fotografia válida em formato JPEG, PNG, WebP, GIF, HEIC ou AVIF.'",
-      "sha256": "ea5dc533795a138d3e0772ef2b80fa0196887c01769258660eb1cad564558e2f"
+      "sha256": "315981179f9fb295bbf3bd2eb3627cad21f49b7c794e0e43cf734953386d8fe3"
     },
     {
       "id": "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
@@ -858520,6 +858522,7 @@
       "variant": "shared",
       "consumers": [
         "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoInput",
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
         "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto"
       ],
       "callbacks": [],
@@ -858532,7 +858535,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "47a950443266fb14efeff93076b0d6db26a7554d2c35bfa3ae1a443231e8023d"
+      "sha256": "011f078f7fe415a1ef15a70f00a3c0b82d87e73291d6998d63f49abc4c309d45"
     },
     {
       "id": "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoInput",
@@ -858662,6 +858665,7 @@
       "variant": "shared",
       "consumers": [
         "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoInput",
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
         "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto"
       ],
       "callbacks": [],
@@ -858674,7 +858678,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "5f52cf82efa8a5f457a0afde2da0310d5ec8949505f38f8a5d3f01ab5934b133"
+      "sha256": "150f23b1db784fb5eb661cf2940cebc7b7851f4046b080ad6aae020ad2a6268e"
     },
     {
       "id": "ta-pago.code:src/features/personal/photo-input.ts:interface-behavior:validatePhotoInput",
@@ -865429,13 +865433,22 @@
       "references": [
         "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "ta-pago.code:src/features/personal/browser-camera.web.ts:function:captureBrowserPhoto",
-        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto"
+        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
       ],
       "imports": [
         {
           "source": "./workout-photo.web",
           "imported": "pickWorkoutPhoto",
           "local": "pickWorkoutPhoto",
+          "type_only": false
+        },
+        {
+          "source": "./workout-photo.web",
+          "imported": "prepareWorkoutPhoto",
+          "local": "prepareWorkoutPhoto",
           "type_only": false
         },
         {
@@ -865455,6 +865468,18 @@
           "imported": "captureBrowserPhoto",
           "local": "captureBrowserPhoto",
           "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "invalidPhotoMessage",
+          "local": "invalidPhotoMessage",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "validatePhotoFile",
+          "local": "validatePhotoFile",
+          "type_only": false
         }
       ],
       "props": null,
@@ -865465,13 +865490,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Condiciona execução/renderização a: !ctx; !image; camera; camera && !isAndroidApp(); image.length > 350000; result.canceled.",
+          "description": "Condiciona execução/renderização a: !ctx; !image; asset.base64; asset.file; camera; camera && !isAndroidApp(); result.canceled.",
           "evidence": [
             {
               "source_path": "src/features/personal/session-photo.web.ts",
-              "start_line": 5,
-              "end_line": 21,
-              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const bitmap = await createImageBitmap(await (await fetch(result.assets[0].uri)).blob()), large = document.createElement('canvas'), scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));\n    large.width = Math.round(bitmap.width*scale); large.height = Math.round(bitmap.height*scale); large.getContext('2d')!.drawImage(bitmap,0,0,large.width,large.height); bitmap.close(); image = large.toDataURL('image/jpeg',0.65);\n    if (image.length > 350000) throw new Error('Não foi possível reduzir a foto. Escolha uma imagem da galeria.');\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
+              "start_line": 6,
+              "end_line": 29,
+              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const asset = result.assets[0];\n    validatePhotoFile({ fileSize: asset.file?.size ?? asset.fileSize, mimeType: asset.file?.type || asset.mimeType });\n    // O File da WebView é local. fetch(uri) fica sujeito à CSP e falha para blob:.\n    let file: Blob;\n    if (asset.file) file = asset.file;\n    else if (asset.base64) {\n      const binary = atob(asset.base64), bytes = Uint8Array.from(binary, char => char.charCodeAt(0));\n      file = new Blob([bytes], { type: asset.mimeType || 'image/jpeg' });\n    } else throw new Error(invalidPhotoMessage);\n    image = await prepareWorkoutPhoto(file);\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
             }
           ],
           "confidence": "observed"
@@ -865481,28 +865506,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/session-photo.web.ts",
-              "start_line": 5,
-              "end_line": 21,
-              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const bitmap = await createImageBitmap(await (await fetch(result.assets[0].uri)).blob()), large = document.createElement('canvas'), scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));\n    large.width = Math.round(bitmap.width*scale); large.height = Math.round(bitmap.height*scale); large.getContext('2d')!.drawImage(bitmap,0,0,large.width,large.height); bitmap.close(); image = large.toDataURL('image/jpeg',0.65);\n    if (image.length > 350000) throw new Error('Não foi possível reduzir a foto. Escolha uma imagem da galeria.');\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
+              "start_line": 6,
+              "end_line": 29,
+              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const asset = result.assets[0];\n    validatePhotoFile({ fileSize: asset.file?.size ?? asset.fileSize, mimeType: asset.file?.type || asset.mimeType });\n    // O File da WebView é local. fetch(uri) fica sujeito à CSP e falha para blob:.\n    let file: Blob;\n    if (asset.file) file = asset.file;\n    else if (asset.base64) {\n      const binary = atob(asset.base64), bytes = Uint8Array.from(binary, char => char.charCodeAt(0));\n      file = new Blob([bytes], { type: asset.mimeType || 'image/jpeg' });\n    } else throw new Error(invalidPhotoMessage);\n    image = await prepareWorkoutPhoto(file);\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 5,
-      "end_line": 21,
+      "start_line": 6,
+      "end_line": 29,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/session-photo.web.ts",
-          "start_line": 5,
-          "end_line": 21,
-          "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const bitmap = await createImageBitmap(await (await fetch(result.assets[0].uri)).blob()), large = document.createElement('canvas'), scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));\n    large.width = Math.round(bitmap.width*scale); large.height = Math.round(bitmap.height*scale); large.getContext('2d')!.drawImage(bitmap,0,0,large.width,large.height); bitmap.close(); image = large.toDataURL('image/jpeg',0.65);\n    if (image.length > 350000) throw new Error('Não foi possível reduzir a foto. Escolha uma imagem da galeria.');\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
+          "start_line": 6,
+          "end_line": 29,
+          "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const asset = result.assets[0];\n    validatePhotoFile({ fileSize: asset.file?.size ?? asset.fileSize, mimeType: asset.file?.type || asset.mimeType });\n    // O File da WebView é local. fetch(uri) fica sujeito à CSP e falha para blob:.\n    let file: Blob;\n    if (asset.file) file = asset.file;\n    else if (asset.base64) {\n      const binary = atob(asset.base64), bytes = Uint8Array.from(binary, char => char.charCodeAt(0));\n      file = new Blob([bytes], { type: asset.mimeType || 'image/jpeg' });\n    } else throw new Error(invalidPhotoMessage);\n    image = await prepareWorkoutPhoto(file);\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "d13c6dc1b45efa650597551981991618c3c216f3e79d1b24d26d5e1b577fd486",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -865510,36 +865535,141 @@
       "callbacks": [],
       "children": [],
       "calls": [
-        "(await fetch(result.assets[0].uri)).blob",
         "Date.now",
-        "Math.max",
         "Math.min",
         "Math.random",
         "Math.random().toString",
         "Math.random().toString(36).slice",
-        "Math.round",
-        "bitmap.close",
+        "Uint8Array.from",
+        "atob",
         "canvas.getContext",
         "canvas.toDataURL",
         "captureBrowserPhoto",
-        "createImageBitmap",
+        "char.charCodeAt",
         "ctx.drawImage",
         "document.createElement",
-        "fetch",
         "isAndroidApp",
-        "large.getContext",
-        "large.getContext('2d')!.drawImage",
-        "large.toDataURL",
         "launchCameraAsync",
         "pickWorkoutPhoto",
-        "source.decode"
+        "prepareWorkoutPhoto",
+        "source.decode",
+        "validatePhotoFile"
       ],
       "links": [],
       "uses_state": false,
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "e40b39e25da36806ad285cb913a4f77973f3c8167f4224aebf3e8c4b9122264c"
+      "sha256": "276315e41fe9717c2ff60bd07ed48b0695dd204cda047b7ae1c3afe640d0eb34"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto%2Fcallback%3AUint8Array.from",
+      "entity_type": "function",
+      "name": "selectSessionPhoto/callback:Uint8Array.from",
+      "source_path": "src/features/personal/session-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+      "references": [],
+      "imports": [
+        {
+          "source": "./workout-photo.web",
+          "imported": "pickWorkoutPhoto",
+          "local": "pickWorkoutPhoto",
+          "type_only": false
+        },
+        {
+          "source": "./workout-photo.web",
+          "imported": "prepareWorkoutPhoto",
+          "local": "prepareWorkoutPhoto",
+          "type_only": false
+        },
+        {
+          "source": "expo-image-picker",
+          "imported": "launchCameraAsync",
+          "local": "launchCameraAsync",
+          "type_only": false
+        },
+        {
+          "source": "./android-push.web",
+          "imported": "isAndroidApp",
+          "local": "isAndroidApp",
+          "type_only": false
+        },
+        {
+          "source": "./browser-camera.web",
+          "imported": "captureBrowserPhoto",
+          "local": "captureBrowserPhoto",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "invalidPhotoMessage",
+          "local": "invalidPhotoMessage",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "validatePhotoFile",
+          "local": "validatePhotoFile",
+          "type_only": false
+        }
+      ],
+      "props": null,
+      "parameters": [
+        "char"
+      ],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "Variante web identificada pelo nome do arquivo.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/session-photo.web.ts",
+              "start_line": 17,
+              "end_line": 17,
+              "snippet": "char => char.charCodeAt(0)"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 17,
+      "end_line": 17,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/session-photo.web.ts",
+          "start_line": 17,
+          "end_line": 17,
+          "snippet": "char => char.charCodeAt(0)"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [
+        "char.charCodeAt"
+      ],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "sha256": "99cf0c7c93e8bd756bffc8006eecf8fabd6b2d7615a737b83691b90f95ee52e2"
     },
     {
       "id": "ta-pago.code:src/features/personal/session-photo.web.ts:interface-behavior:selectSessionPhoto",
@@ -865558,14 +865688,23 @@
       "references": [
         "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "ta-pago.code:src/features/personal/browser-camera.web.ts:function:captureBrowserPhoto",
+        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
         "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
-        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto"
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
       ],
       "imports": [
         {
           "source": "./workout-photo.web",
           "imported": "pickWorkoutPhoto",
           "local": "pickWorkoutPhoto",
+          "type_only": false
+        },
+        {
+          "source": "./workout-photo.web",
+          "imported": "prepareWorkoutPhoto",
+          "local": "prepareWorkoutPhoto",
           "type_only": false
         },
         {
@@ -865585,6 +865724,18 @@
           "imported": "captureBrowserPhoto",
           "local": "captureBrowserPhoto",
           "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "invalidPhotoMessage",
+          "local": "invalidPhotoMessage",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "validatePhotoFile",
+          "local": "validatePhotoFile",
+          "type_only": false
         }
       ],
       "props": null,
@@ -865593,13 +865744,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Condiciona execução/renderização a: !ctx; !image; camera; camera && !isAndroidApp(); image.length > 350000; result.canceled.",
+          "description": "Condiciona execução/renderização a: !ctx; !image; asset.base64; asset.file; camera; camera && !isAndroidApp(); result.canceled.",
           "evidence": [
             {
               "source_path": "src/features/personal/session-photo.web.ts",
-              "start_line": 5,
-              "end_line": 21,
-              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const bitmap = await createImageBitmap(await (await fetch(result.assets[0].uri)).blob()), large = document.createElement('canvas'), scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));\n    large.width = Math.round(bitmap.width*scale); large.height = Math.round(bitmap.height*scale); large.getContext('2d')!.drawImage(bitmap,0,0,large.width,large.height); bitmap.close(); image = large.toDataURL('image/jpeg',0.65);\n    if (image.length > 350000) throw new Error('Não foi possível reduzir a foto. Escolha uma imagem da galeria.');\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
+              "start_line": 6,
+              "end_line": 29,
+              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const asset = result.assets[0];\n    validatePhotoFile({ fileSize: asset.file?.size ?? asset.fileSize, mimeType: asset.file?.type || asset.mimeType });\n    // O File da WebView é local. fetch(uri) fica sujeito à CSP e falha para blob:.\n    let file: Blob;\n    if (asset.file) file = asset.file;\n    else if (asset.base64) {\n      const binary = atob(asset.base64), bytes = Uint8Array.from(binary, char => char.charCodeAt(0));\n      file = new Blob([bytes], { type: asset.mimeType || 'image/jpeg' });\n    } else throw new Error(invalidPhotoMessage);\n    image = await prepareWorkoutPhoto(file);\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
             }
           ],
           "confidence": "observed"
@@ -865609,28 +865760,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/session-photo.web.ts",
-              "start_line": 5,
-              "end_line": 21,
-              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const bitmap = await createImageBitmap(await (await fetch(result.assets[0].uri)).blob()), large = document.createElement('canvas'), scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));\n    large.width = Math.round(bitmap.width*scale); large.height = Math.round(bitmap.height*scale); large.getContext('2d')!.drawImage(bitmap,0,0,large.width,large.height); bitmap.close(); image = large.toDataURL('image/jpeg',0.65);\n    if (image.length > 350000) throw new Error('Não foi possível reduzir a foto. Escolha uma imagem da galeria.');\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
+              "start_line": 6,
+              "end_line": 29,
+              "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const asset = result.assets[0];\n    validatePhotoFile({ fileSize: asset.file?.size ?? asset.fileSize, mimeType: asset.file?.type || asset.mimeType });\n    // O File da WebView é local. fetch(uri) fica sujeito à CSP e falha para blob:.\n    let file: Blob;\n    if (asset.file) file = asset.file;\n    else if (asset.base64) {\n      const binary = atob(asset.base64), bytes = Uint8Array.from(binary, char => char.charCodeAt(0));\n      file = new Blob([bytes], { type: asset.mimeType || 'image/jpeg' });\n    } else throw new Error(invalidPhotoMessage);\n    image = await prepareWorkoutPhoto(file);\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 5,
-      "end_line": 21,
+      "start_line": 6,
+      "end_line": 29,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/session-photo.web.ts",
-          "start_line": 5,
-          "end_line": 21,
-          "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const bitmap = await createImageBitmap(await (await fetch(result.assets[0].uri)).blob()), large = document.createElement('canvas'), scale = Math.min(1,1280/Math.max(bitmap.width,bitmap.height));\n    large.width = Math.round(bitmap.width*scale); large.height = Math.round(bitmap.height*scale); large.getContext('2d')!.drawImage(bitmap,0,0,large.width,large.height); bitmap.close(); image = large.toDataURL('image/jpeg',0.65);\n    if (image.length > 350000) throw new Error('Não foi possível reduzir a foto. Escolha uma imagem da galeria.');\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
+          "start_line": 6,
+          "end_line": 29,
+          "snippet": "export async function selectSessionPhoto(camera = false) {\n  let image: string | null;\n  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();\n  else if (camera) {\n    const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;\n    const asset = result.assets[0];\n    validatePhotoFile({ fileSize: asset.file?.size ?? asset.fileSize, mimeType: asset.file?.type || asset.mimeType });\n    // O File da WebView é local. fetch(uri) fica sujeito à CSP e falha para blob:.\n    let file: Blob;\n    if (asset.file) file = asset.file;\n    else if (asset.base64) {\n      const binary = atob(asset.base64), bytes = Uint8Array.from(binary, char => char.charCodeAt(0));\n      file = new Blob([bytes], { type: asset.mimeType || 'image/jpeg' });\n    } else throw new Error(invalidPhotoMessage);\n    image = await prepareWorkoutPhoto(file);\n  } else image = await pickWorkoutPhoto();\n  if (!image) return null;\n  const source = new Image(); source.src = image; await source.decode();\n  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;\n  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Não foi possível preparar a miniatura.');\n  const side = Math.min(source.width, source.height);\n  ctx.drawImage(source, (source.width-side)/2, (source.height-side)/2, side, side, 0, 0, 128, 128);\n  return { requestId: `photo:${Date.now()}:${Math.random().toString(36).slice(2)}`, image, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "d13c6dc1b45efa650597551981991618c3c216f3e79d1b24d26d5e1b577fd486",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -865638,36 +865789,141 @@
       "callbacks": [],
       "children": [],
       "calls": [
-        "(await fetch(result.assets[0].uri)).blob",
         "Date.now",
-        "Math.max",
         "Math.min",
         "Math.random",
         "Math.random().toString",
         "Math.random().toString(36).slice",
-        "Math.round",
-        "bitmap.close",
+        "Uint8Array.from",
+        "atob",
         "canvas.getContext",
         "canvas.toDataURL",
         "captureBrowserPhoto",
-        "createImageBitmap",
+        "char.charCodeAt",
         "ctx.drawImage",
         "document.createElement",
-        "fetch",
         "isAndroidApp",
-        "large.getContext",
-        "large.getContext('2d')!.drawImage",
-        "large.toDataURL",
         "launchCameraAsync",
         "pickWorkoutPhoto",
-        "source.decode"
+        "prepareWorkoutPhoto",
+        "source.decode",
+        "validatePhotoFile"
       ],
       "links": [],
       "uses_state": false,
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "5cbeaa8313419e81ee09a6dbe34021c4218647c3d7c6c127bee80482816c5a16"
+      "sha256": "043b59efb1bfc5c66e40c987ee526d3f3071446943b688c1ea5be8e0a1d1c84d"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/session-photo.web.ts:interface-behavior:selectSessionPhoto%2Fcallback%3AUint8Array.from",
+      "entity_type": "interface-behavior",
+      "name": "Comportamento de selectSessionPhoto/callback:Uint8Array.from",
+      "source_path": "src/features/personal/session-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto%2Fcallback%3AUint8Array.from",
+      "references": [
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto%2Fcallback%3AUint8Array.from"
+      ],
+      "imports": [
+        {
+          "source": "./workout-photo.web",
+          "imported": "pickWorkoutPhoto",
+          "local": "pickWorkoutPhoto",
+          "type_only": false
+        },
+        {
+          "source": "./workout-photo.web",
+          "imported": "prepareWorkoutPhoto",
+          "local": "prepareWorkoutPhoto",
+          "type_only": false
+        },
+        {
+          "source": "expo-image-picker",
+          "imported": "launchCameraAsync",
+          "local": "launchCameraAsync",
+          "type_only": false
+        },
+        {
+          "source": "./android-push.web",
+          "imported": "isAndroidApp",
+          "local": "isAndroidApp",
+          "type_only": false
+        },
+        {
+          "source": "./browser-camera.web",
+          "imported": "captureBrowserPhoto",
+          "local": "captureBrowserPhoto",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "invalidPhotoMessage",
+          "local": "invalidPhotoMessage",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "validatePhotoFile",
+          "local": "validatePhotoFile",
+          "type_only": false
+        }
+      ],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "Variante web identificada pelo nome do arquivo.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/session-photo.web.ts",
+              "start_line": 17,
+              "end_line": 17,
+              "snippet": "char => char.charCodeAt(0)"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 17,
+      "end_line": 17,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/session-photo.web.ts",
+          "start_line": 17,
+          "end_line": 17,
+          "snippet": "char => char.charCodeAt(0)"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [
+        "char.charCodeAt"
+      ],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "sha256": "44594cc15201f20abe9db50ef1964eaaa88ec4b81fc5da671e73a3b2eedd1e05"
     },
     {
       "id": "ta-pago.code:src/features/personal/session-storage.native.ts:function:readSession",
@@ -875717,7 +875973,8 @@
       "parent": null,
       "references": [
         "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
-        "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile"
+        "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
       ],
       "imports": [
         {
@@ -875745,13 +876002,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Condiciona execução/renderização a: !context; !file; photo.length<=350000; quality>0.5; result.canceled.",
+          "description": "Condiciona execução/renderização a: !file; result.canceled.",
           "evidence": [
             {
               "source_path": "src/features/personal/workout-photo.web.ts",
               "start_line": 3,
-              "end_line": 17,
-              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+              "end_line": 8,
+              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  return prepareWorkoutPhoto(file);\n}"
             }
           ],
           "confidence": "observed"
@@ -875762,27 +876019,27 @@
             {
               "source_path": "src/features/personal/workout-photo.web.ts",
               "start_line": 3,
-              "end_line": 17,
-              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+              "end_line": 8,
+              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  return prepareWorkoutPhoto(file);\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
       "start_line": 3,
-      "end_line": 17,
+      "end_line": 8,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/workout-photo.web.ts",
           "start_line": 3,
-          "end_line": 17,
-          "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+          "end_line": 8,
+          "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  return prepareWorkoutPhoto(file);\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -875793,6 +876050,109 @@
       "children": [],
       "calls": [
         "DocumentPicker.getDocumentAsync",
+        "prepareWorkoutPhoto",
+        "validatePhotoFile"
+      ],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "sha256": "6fece901d06a760e96999474244ac69cfee3cbd320515fb8adb2b6315d245731"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+      "entity_type": "function",
+      "name": "prepareWorkoutPhoto",
+      "source_path": "src/features/personal/workout-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": true,
+      "export_kind": "named",
+      "parent": null,
+      "references": [
+        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage"
+      ],
+      "imports": [
+        {
+          "source": "expo-document-picker",
+          "imported": "*",
+          "local": "DocumentPicker",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "invalidPhotoMessage",
+          "local": "invalidPhotoMessage",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "validatePhotoFile",
+          "local": "validatePhotoFile",
+          "type_only": false
+        }
+      ],
+      "props": null,
+      "parameters": [
+        "file:Blob"
+      ],
+      "return_type": "Promise<string>",
+      "route": null,
+      "behavior": [
+        {
+          "description": "Condiciona execução/renderização a: !context; photo.length<=350000; quality>0.5.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/workout-photo.web.ts",
+              "start_line": 9,
+              "end_line": 20,
+              "snippet": "export async function prepareWorkoutPhoto(file:Blob):Promise<string>{\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+            }
+          ],
+          "confidence": "observed"
+        },
+        {
+          "description": "Variante web identificada pelo nome do arquivo.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/workout-photo.web.ts",
+              "start_line": 9,
+              "end_line": 20,
+              "snippet": "export async function prepareWorkoutPhoto(file:Blob):Promise<string>{\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 9,
+      "end_line": 20,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/workout-photo.web.ts",
+          "start_line": 9,
+          "end_line": 20,
+          "snippet": "export async function prepareWorkoutPhoto(file:Blob):Promise<string>{\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto"
+      ],
+      "callbacks": [],
+      "children": [],
+      "calls": [
         "Math.max",
         "Math.min",
         "Math.round",
@@ -875803,20 +876163,19 @@
         "createImageBitmap",
         "createImageBitmap(file).catch",
         "document.createElement",
-        "image.close",
-        "validatePhotoFile"
+        "image.close"
       ],
       "links": [],
       "uses_state": false,
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "dc779f85e5bee5db2afc705d9be763431c32a44ba9d759f2d23798b7b3d4306d"
+      "sha256": "6ddcffa039342d68c2f6ceb1277077e46f650aa66bdd4c5ff9c1b0ec3f3d1640"
     },
     {
-      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
+      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
       "entity_type": "function",
-      "name": "pickWorkoutPhoto/callback:createImageBitmap(file).catch",
+      "name": "prepareWorkoutPhoto/callback:createImageBitmap(file).catch",
       "source_path": "src/features/personal/workout-photo.web.ts",
       "repository": "mariomoutinho/ta-pago",
       "branch": "main",
@@ -875826,7 +876185,7 @@
       "domain": "ui",
       "exported": false,
       "export_kind": "none",
-      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
+      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
       "references": [
         "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage"
       ],
@@ -875860,28 +876219,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/workout-photo.web.ts",
-              "start_line": 7,
-              "end_line": 7,
+              "start_line": 10,
+              "end_line": 10,
               "snippet": "()=>{throw new Error(invalidPhotoMessage);}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 7,
-      "end_line": 7,
+      "start_line": 10,
+      "end_line": 10,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/workout-photo.web.ts",
-          "start_line": 7,
-          "end_line": 7,
+          "start_line": 10,
+          "end_line": 10,
           "snippet": "()=>{throw new Error(invalidPhotoMessage);}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -875894,7 +876253,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "f038dda7f13e788cea64895f470e81bfe4d6ee92221daf81642655c0a85d870e"
+      "sha256": "224862cf6344b57afacf70c911d25c070e12ddfefa345adfccb3f25494d2b684"
     },
     {
       "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:pickWorkoutPhoto",
@@ -875913,7 +876272,8 @@
       "references": [
         "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
         "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
-        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto"
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
       ],
       "imports": [
         {
@@ -875941,13 +876301,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Condiciona execução/renderização a: !context; !file; photo.length<=350000; quality>0.5; result.canceled.",
+          "description": "Condiciona execução/renderização a: !file; result.canceled.",
           "evidence": [
             {
               "source_path": "src/features/personal/workout-photo.web.ts",
               "start_line": 3,
-              "end_line": 17,
-              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+              "end_line": 8,
+              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  return prepareWorkoutPhoto(file);\n}"
             }
           ],
           "confidence": "observed"
@@ -875958,27 +876318,27 @@
             {
               "source_path": "src/features/personal/workout-photo.web.ts",
               "start_line": 3,
-              "end_line": 17,
-              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+              "end_line": 8,
+              "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  return prepareWorkoutPhoto(file);\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
       "start_line": 3,
-      "end_line": 17,
+      "end_line": 8,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/workout-photo.web.ts",
           "start_line": 3,
-          "end_line": 17,
-          "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+          "end_line": 8,
+          "snippet": "export async function pickWorkoutPhoto():Promise<string|null>{\n  const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});\n  if(result.canceled)return null;const file=result.assets[0].file;\n  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});\n  return prepareWorkoutPhoto(file);\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -875989,6 +876349,108 @@
       "children": [],
       "calls": [
         "DocumentPicker.getDocumentAsync",
+        "prepareWorkoutPhoto",
+        "validatePhotoFile"
+      ],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "sha256": "94f419d1bafca3c40ac078c7f9693a147f435ca4edc9be4fe71c2fc3af9b643b"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:prepareWorkoutPhoto",
+      "entity_type": "interface-behavior",
+      "name": "Comportamento de prepareWorkoutPhoto",
+      "source_path": "src/features/personal/workout-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+      "references": [
+        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
+      ],
+      "imports": [
+        {
+          "source": "expo-document-picker",
+          "imported": "*",
+          "local": "DocumentPicker",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "invalidPhotoMessage",
+          "local": "invalidPhotoMessage",
+          "type_only": false
+        },
+        {
+          "source": "./photo-input",
+          "imported": "validatePhotoFile",
+          "local": "validatePhotoFile",
+          "type_only": false
+        }
+      ],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "Condiciona execução/renderização a: !context; photo.length<=350000; quality>0.5.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/workout-photo.web.ts",
+              "start_line": 9,
+              "end_line": 20,
+              "snippet": "export async function prepareWorkoutPhoto(file:Blob):Promise<string>{\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+            }
+          ],
+          "confidence": "observed"
+        },
+        {
+          "description": "Variante web identificada pelo nome do arquivo.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/workout-photo.web.ts",
+              "start_line": 9,
+              "end_line": 20,
+              "snippet": "export async function prepareWorkoutPhoto(file:Blob):Promise<string>{\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 9,
+      "end_line": 20,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/workout-photo.web.ts",
+          "start_line": 9,
+          "end_line": 20,
+          "snippet": "export async function prepareWorkoutPhoto(file:Blob):Promise<string>{\n  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{\n    const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;\n    for(let attempt=0;attempt<12;attempt++){\n      canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));\n      const context=canvas.getContext('2d');if(!context)throw new Error('Não foi possível preparar a foto.');\n      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);\n      const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=350000)return photo;\n      if(quality>0.5)quality-=0.15;else scale*=0.75;\n    }throw new Error('Não foi possível reduzir a foto. Escolha outra imagem.');\n  }finally{image.close();}\n}"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto"
+      ],
+      "callbacks": [],
+      "children": [],
+      "calls": [
         "Math.max",
         "Math.min",
         "Math.round",
@@ -875999,20 +876461,19 @@
         "createImageBitmap",
         "createImageBitmap(file).catch",
         "document.createElement",
-        "image.close",
-        "validatePhotoFile"
+        "image.close"
       ],
       "links": [],
       "uses_state": false,
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "cb955499a41580b641139f3cc91e914c4dfab5b24335a6ec9b277f7bbf1ff059"
+      "sha256": "cae867b07466d179b17e701938ef49485f86917698bd3310621d666ea3894d2a"
     },
     {
-      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
+      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
       "entity_type": "interface-behavior",
-      "name": "Comportamento de pickWorkoutPhoto/callback:createImageBitmap(file).catch",
+      "name": "Comportamento de prepareWorkoutPhoto/callback:createImageBitmap(file).catch",
       "source_path": "src/features/personal/workout-photo.web.ts",
       "repository": "mariomoutinho/ta-pago",
       "branch": "main",
@@ -876022,10 +876483,10 @@
       "domain": "ui",
       "exported": false,
       "export_kind": "none",
-      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
+      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
       "references": [
         "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
-        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch"
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch"
       ],
       "imports": [
         {
@@ -876057,28 +876518,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/workout-photo.web.ts",
-              "start_line": 7,
-              "end_line": 7,
+              "start_line": 10,
+              "end_line": 10,
               "snippet": "()=>{throw new Error(invalidPhotoMessage);}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 7,
-      "end_line": 7,
+      "start_line": 10,
+      "end_line": 10,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/workout-photo.web.ts",
-          "start_line": 7,
-          "end_line": 7,
+          "start_line": 10,
+          "end_line": 10,
           "snippet": "()=>{throw new Error(invalidPhotoMessage);}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -876091,7 +876552,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "3370b2627dbf568da522e7b4bab4b4aac2ecffec691bc5277a673cf9e44790a4"
+      "sha256": "5a01e844f1eff698eb83161464fe0fcf525e90ffed763f4b1dc357f816625818"
     },
     {
       "id": "ta-pago.code:src/features/personal/workout-session-storage.native.ts:function:readWorkoutSession",
@@ -1113739,28 +1114200,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/session-photo.web.ts",
-              "start_line": 7,
-              "end_line": 7,
+              "start_line": 8,
+              "end_line": 8,
               "snippet": "isAndroidApp"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 7,
-      "end_line": 7,
+      "start_line": 8,
+      "end_line": 8,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/session-photo.web.ts",
-          "start_line": 7,
-          "end_line": 7,
+          "start_line": 8,
+          "end_line": 8,
           "snippet": "isAndroidApp"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "d13c6dc1b45efa650597551981991618c3c216f3e79d1b24d26d5e1b577fd486",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1113778,7 +1114239,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "kind": "calls"
       },
-      "sha256": "659679e70a8b763536416cd5cf904eb3b20bd4d8fc5287accf2e3f1e9cd2fb7a"
+      "sha256": "9ee4ef309ef8c8fcbe96b7cad51b76fd0b3a1a4cc2fb8287a78d9b3dc5fb455d"
     },
     {
       "id": "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fbrowser-camera.web.ts%3Afunction%3AcaptureBrowserPhoto",
@@ -1113809,28 +1114270,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/session-photo.web.ts",
-              "start_line": 7,
-              "end_line": 7,
+              "start_line": 8,
+              "end_line": 8,
               "snippet": "captureBrowserPhoto"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 7,
-      "end_line": 7,
+      "start_line": 8,
+      "end_line": 8,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/session-photo.web.ts",
-          "start_line": 7,
-          "end_line": 7,
+          "start_line": 8,
+          "end_line": 8,
           "snippet": "captureBrowserPhoto"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "d13c6dc1b45efa650597551981991618c3c216f3e79d1b24d26d5e1b577fd486",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1113848,7 +1114309,77 @@
         "to": "ta-pago.code:src/features/personal/browser-camera.web.ts:function:captureBrowserPhoto",
         "kind": "calls"
       },
-      "sha256": "5e7c5964cc217104e5d2ef46b139f6f49da7c55a0a88693c16c4b309b2361d21"
+      "sha256": "1ebaf73c5501110f715dde01b41d51f8e0605b409932fcbecae2fc91588a3015"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Afunction%3AvalidatePhotoFile",
+      "entity_type": "symbol-relation",
+      "name": "selectSessionPhoto calls validatePhotoFile",
+      "source_path": "src/features/personal/session-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+      "references": [
+        "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "selectSessionPhoto calls validatePhotoFile.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/session-photo.web.ts",
+              "start_line": 12,
+              "end_line": 12,
+              "snippet": "validatePhotoFile"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 12,
+      "end_line": 12,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/session-photo.web.ts",
+          "start_line": 12,
+          "end_line": 12,
+          "snippet": "validatePhotoFile"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "relation": {
+        "from": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+        "to": "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
+        "kind": "calls"
+      },
+      "sha256": "2f16d213587bc1ec59f83180d8ee8f609c6e3126aaa6c4f9de78a91f9fd0626a"
     },
     {
       "id": "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto",
@@ -1113879,28 +1114410,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/session-photo.web.ts",
-              "start_line": 13,
-              "end_line": 13,
+              "start_line": 21,
+              "end_line": 21,
               "snippet": "pickWorkoutPhoto"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 13,
-      "end_line": 13,
+      "start_line": 21,
+      "end_line": 21,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/session-photo.web.ts",
-          "start_line": 13,
-          "end_line": 13,
+          "start_line": 21,
+          "end_line": 21,
           "snippet": "pickWorkoutPhoto"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "d13c6dc1b45efa650597551981991618c3c216f3e79d1b24d26d5e1b577fd486",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1113918,7 +1114449,147 @@
         "to": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
         "kind": "calls"
       },
-      "sha256": "4c304f9b17954e521b59f0b0a41e443f89196122d9afa27325e810a88dcfa451"
+      "sha256": "d731a07492aae5daf5f049179f402a6865a050c5097595f14fdadcd1df06f661"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto",
+      "entity_type": "symbol-relation",
+      "name": "selectSessionPhoto calls prepareWorkoutPhoto",
+      "source_path": "src/features/personal/session-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+      "references": [
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "selectSessionPhoto calls prepareWorkoutPhoto.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/session-photo.web.ts",
+              "start_line": 20,
+              "end_line": 20,
+              "snippet": "prepareWorkoutPhoto"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 20,
+      "end_line": 20,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/session-photo.web.ts",
+          "start_line": 20,
+          "end_line": 20,
+          "snippet": "prepareWorkoutPhoto"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "relation": {
+        "from": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+        "to": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+        "kind": "calls"
+      },
+      "sha256": "6ff2d6c14bee281c16faf9e96cb017ca5d824f1552b1e09ddc2be322ab82e2bb"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
+      "entity_type": "symbol-relation",
+      "name": "selectSessionPhoto uses-constant invalidPhotoMessage",
+      "source_path": "src/features/personal/session-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+      "references": [
+        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "selectSessionPhoto uses-constant invalidPhotoMessage.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/session-photo.web.ts",
+              "start_line": 19,
+              "end_line": 19,
+              "snippet": "invalidPhotoMessage"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 19,
+      "end_line": 19,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/session-photo.web.ts",
+          "start_line": 19,
+          "end_line": 19,
+          "snippet": "invalidPhotoMessage"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "85ce788230b4bfd3e5f0631f143187917385e8c72827c23c5bcaedf82ffa2353",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "relation": {
+        "from": "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+        "to": "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "kind": "uses-constant"
+      },
+      "sha256": "7ea60f0f653d09bf8252a4a4bc12df961dc3b90c1b08d02021ac6857d38e64a0"
     },
     {
       "id": "ta-pago.code:src/features/personal/social-share-prompt.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Afunction%3AofferSessionSharing%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Aconstant%3Alisteners",
@@ -1114271,76 +1114942,6 @@
       "sha256": "de0f42b585be894533d123871087d474db0d33021188ff694219ffb144c054cf"
     },
     {
-      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%252Fcallback%253AcreateImageBitmap(file).catch%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
-      "entity_type": "symbol-relation",
-      "name": "pickWorkoutPhoto/callback:createImageBitmap(file).catch uses-constant invalidPhotoMessage",
-      "source_path": "src/features/personal/workout-photo.web.ts",
-      "repository": "mariomoutinho/ta-pago",
-      "branch": "main",
-      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-      "version": "1.0.0",
-      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
-      "domain": "ui",
-      "exported": false,
-      "export_kind": "none",
-      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
-      "references": [
-        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
-        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch"
-      ],
-      "imports": [],
-      "props": null,
-      "parameters": [],
-      "return_type": null,
-      "route": null,
-      "behavior": [
-        {
-          "description": "pickWorkoutPhoto/callback:createImageBitmap(file).catch uses-constant invalidPhotoMessage.",
-          "evidence": [
-            {
-              "source_path": "src/features/personal/workout-photo.web.ts",
-              "start_line": 7,
-              "end_line": 7,
-              "snippet": "invalidPhotoMessage"
-            }
-          ],
-          "confidence": "observed"
-        }
-      ],
-      "start_line": 7,
-      "end_line": 7,
-      "value_type": null,
-      "evidence": [
-        {
-          "source_path": "src/features/personal/workout-photo.web.ts",
-          "start_line": 7,
-          "end_line": 7,
-          "snippet": "invalidPhotoMessage"
-        }
-      ],
-      "confidence": "observed",
-      "status": "current",
-      "source_sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f",
-      "extractor_version": "typescript-ast-v2",
-      "chunking_version": "atomic-source-v1",
-      "variant": "web",
-      "consumers": [],
-      "callbacks": [],
-      "children": [],
-      "calls": [],
-      "links": [],
-      "uses_state": false,
-      "uses_effect": false,
-      "uses_theme": false,
-      "native_components": [],
-      "relation": {
-        "from": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
-        "to": "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
-        "kind": "uses-constant"
-      },
-      "sha256": "585a936f0ab9b81231abf645cae9c3d347288f12446927eac1262088ff36650f"
-    },
-    {
       "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Afunction%3AvalidatePhotoFile",
       "entity_type": "symbol-relation",
       "name": "pickWorkoutPhoto calls validatePhotoFile",
@@ -1114390,7 +1114991,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1114408,7 +1115009,77 @@
         "to": "ta-pago.code:src/features/personal/photo-input.ts:function:validatePhotoFile",
         "kind": "calls"
       },
-      "sha256": "eed7b86f0ea074a9535cdf80fd0170f21b164b4059bc1aabce2636373d5afbdc"
+      "sha256": "31b91234e94e1996970fd98f37f00856c767a721416de32116d7acc768ab8482"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto",
+      "entity_type": "symbol-relation",
+      "name": "pickWorkoutPhoto calls prepareWorkoutPhoto",
+      "source_path": "src/features/personal/workout-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
+      "references": [
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "pickWorkoutPhoto calls prepareWorkoutPhoto.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/workout-photo.web.ts",
+              "start_line": 7,
+              "end_line": 7,
+              "snippet": "prepareWorkoutPhoto"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 7,
+      "end_line": 7,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/workout-photo.web.ts",
+          "start_line": 7,
+          "end_line": 7,
+          "snippet": "prepareWorkoutPhoto"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "relation": {
+        "from": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
+        "to": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+        "kind": "calls"
+      },
+      "sha256": "d061f300ae4dfb906a7e6869c5053ac6f93326ecb36aa1c6b12a834fba926e72"
     },
     {
       "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
@@ -1114460,7 +1115131,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "bf9e805ad3da0317996fe81cda9c3467cead621f27266f4a489bd95cfac81d8f",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1114478,7 +1115149,147 @@
         "to": "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
         "kind": "uses-constant"
       },
-      "sha256": "c9dd6109a476e0a43b8c8dc8be17586674e0b7382ebe6714b8fce82542cbedfd"
+      "sha256": "46e442ae96c47d2a1fa834068a658f66ebc2c5e029454a6d8171f8b2d27b5dba"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto%252Fcallback%253AcreateImageBitmap(file).catch%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
+      "entity_type": "symbol-relation",
+      "name": "prepareWorkoutPhoto/callback:createImageBitmap(file).catch uses-constant invalidPhotoMessage",
+      "source_path": "src/features/personal/workout-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
+      "references": [
+        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "prepareWorkoutPhoto/callback:createImageBitmap(file).catch uses-constant invalidPhotoMessage.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/workout-photo.web.ts",
+              "start_line": 10,
+              "end_line": 10,
+              "snippet": "invalidPhotoMessage"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 10,
+      "end_line": 10,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/workout-photo.web.ts",
+          "start_line": 10,
+          "end_line": 10,
+          "snippet": "invalidPhotoMessage"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "relation": {
+        "from": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
+        "to": "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "kind": "uses-constant"
+      },
+      "sha256": "d9cad0e0e65be87d5d31db6c4cc95e585451c2699eb88437f3adf85788c82a2f"
+    },
+    {
+      "id": "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
+      "entity_type": "symbol-relation",
+      "name": "prepareWorkoutPhoto uses-constant invalidPhotoMessage",
+      "source_path": "src/features/personal/workout-photo.web.ts",
+      "repository": "mariomoutinho/ta-pago",
+      "branch": "main",
+      "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+      "version": "1.0.0",
+      "framework_version": "Expo 57; React Native 0.86.2; TypeScript 6",
+      "domain": "ui",
+      "exported": false,
+      "export_kind": "none",
+      "parent": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+      "references": [
+        "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto"
+      ],
+      "imports": [],
+      "props": null,
+      "parameters": [],
+      "return_type": null,
+      "route": null,
+      "behavior": [
+        {
+          "description": "prepareWorkoutPhoto uses-constant invalidPhotoMessage.",
+          "evidence": [
+            {
+              "source_path": "src/features/personal/workout-photo.web.ts",
+              "start_line": 10,
+              "end_line": 10,
+              "snippet": "invalidPhotoMessage"
+            }
+          ],
+          "confidence": "observed"
+        }
+      ],
+      "start_line": 10,
+      "end_line": 10,
+      "value_type": null,
+      "evidence": [
+        {
+          "source_path": "src/features/personal/workout-photo.web.ts",
+          "start_line": 10,
+          "end_line": 10,
+          "snippet": "invalidPhotoMessage"
+        }
+      ],
+      "confidence": "observed",
+      "status": "current",
+      "source_sha256": "1624313895515061847630264c78a655d81317f38176ca085407e9284446c9be",
+      "extractor_version": "typescript-ast-v2",
+      "chunking_version": "atomic-source-v1",
+      "variant": "web",
+      "consumers": [],
+      "callbacks": [],
+      "children": [],
+      "calls": [],
+      "links": [],
+      "uses_state": false,
+      "uses_effect": false,
+      "uses_theme": false,
+      "native_components": [],
+      "relation": {
+        "from": "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+        "to": "ta-pago.code:src/features/personal/photo-input.ts:constant:invalidPhotoMessage",
+        "kind": "uses-constant"
+      },
+      "sha256": "19ec3242925d1ec85140f7e665738a867ac3dc271e61f7abbd4968c069dee56f"
     },
     {
       "id": "ta-pago.code:src/hooks/theme-preference.tsx:symbol-relation:ta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Acomponent%3AAppThemeProvider%7Ccalls%7Cta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Afunction%3AAppThemeProvider%252Fcallback%253AuseEffect%252Frestore",
@@ -1115614,10 +1116425,10 @@
     "component": 199,
     "hook": 12,
     "route": 21,
-    "function": 1747,
+    "function": 1749,
     "constant": 61,
-    "interface-behavior": 1979,
-    "symbol-relation": 3278
+    "interface-behavior": 1981,
+    "symbol-relation": 3283
   },
   "groups": {
     "component": [
@@ -1117544,6 +1118355,7 @@
       "ta-pago.code:src/features/personal/session-photo.ts:function:prepareSessionPhoto",
       "ta-pago.code:src/features/personal/session-photo.ts:function:selectSessionPhoto",
       "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto",
+      "ta-pago.code:src/features/personal/session-photo.web.ts:function:selectSessionPhoto%2Fcallback%3AUint8Array.from",
       "ta-pago.code:src/features/personal/session-storage.native.ts:function:readSession",
       "ta-pago.code:src/features/personal/session-storage.native.ts:function:saveSession",
       "ta-pago.code:src/features/personal/session-storage.ts:function:readSession",
@@ -1117594,7 +1118406,8 @@
       "ta-pago.code:src/features/personal/whatsapp-window.web.ts:function:prepareWhatsAppWindow%2Fcallback%3A2",
       "ta-pago.code:src/features/personal/workout-photo.ts:function:pickWorkoutPhoto",
       "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto",
-      "ta-pago.code:src/features/personal/workout-photo.web.ts:function:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
+      "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto",
+      "ta-pago.code:src/features/personal/workout-photo.web.ts:function:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
       "ta-pago.code:src/features/personal/workout-session-storage.native.ts:function:readWorkoutSession",
       "ta-pago.code:src/features/personal/workout-session-storage.native.ts:function:writeWorkoutSession",
       "ta-pago.code:src/features/personal/workout-session-storage.ts:function:readWorkoutSession",
@@ -1119579,6 +1120392,7 @@
       "ta-pago.code:src/features/personal/session-photo.ts:interface-behavior:prepareSessionPhoto",
       "ta-pago.code:src/features/personal/session-photo.ts:interface-behavior:selectSessionPhoto",
       "ta-pago.code:src/features/personal/session-photo.web.ts:interface-behavior:selectSessionPhoto",
+      "ta-pago.code:src/features/personal/session-photo.web.ts:interface-behavior:selectSessionPhoto%2Fcallback%3AUint8Array.from",
       "ta-pago.code:src/features/personal/session-storage.native.ts:interface-behavior:readSession",
       "ta-pago.code:src/features/personal/session-storage.native.ts:interface-behavior:saveSession",
       "ta-pago.code:src/features/personal/session-storage.ts:interface-behavior:readSession",
@@ -1119632,7 +1120446,8 @@
       "ta-pago.code:src/features/personal/whatsapp-window.web.ts:interface-behavior:prepareWhatsAppWindow%2Fcallback%3A2",
       "ta-pago.code:src/features/personal/workout-photo.ts:interface-behavior:pickWorkoutPhoto",
       "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:pickWorkoutPhoto",
-      "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:pickWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
+      "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:prepareWorkoutPhoto",
+      "ta-pago.code:src/features/personal/workout-photo.web.ts:interface-behavior:prepareWorkoutPhoto%2Fcallback%3AcreateImageBitmap(file).catch",
       "ta-pago.code:src/features/personal/workout-session-storage.native.ts:interface-behavior:readWorkoutSession",
       "ta-pago.code:src/features/personal/workout-session-storage.native.ts:interface-behavior:writeWorkoutSession",
       "ta-pago.code:src/features/personal/workout-session-storage.ts:interface-behavior:readWorkoutSession",
@@ -1122905,15 +1123720,20 @@
       "ta-pago.code:src/features/personal/session-photo.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.ts%3Afunction%3AselectSessionPhoto%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
       "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AisAndroidApp",
       "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fbrowser-camera.web.ts%3Afunction%3AcaptureBrowserPhoto",
+      "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Afunction%3AvalidatePhotoFile",
       "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto",
+      "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto",
+      "ta-pago.code:src/features/personal/session-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-photo.web.ts%3Afunction%3AselectSessionPhoto%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
       "ta-pago.code:src/features/personal/social-share-prompt.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Afunction%3AofferSessionSharing%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Aconstant%3Alisteners",
       "ta-pago.code:src/features/personal/social-share-prompt.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Afunction%3Asubscribe%252Fcallback%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Aconstant%3Alisteners",
       "ta-pago.code:src/features/personal/social-share-prompt.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Afunction%3Asubscribe%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Aconstant%3Alisteners",
       "ta-pago.code:src/features/personal/social-share-prompt.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Ahook%3AuseSessionSharePrompt%7Creferences%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsocial-share-prompt.ts%3Afunction%3Asubscribe",
       "ta-pago.code:src/features/personal/video-upload.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fvideo-upload.ts%3Afunction%3AuploadVideo%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fsession-storage.ts%3Afunction%3AreadSession",
-      "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%252Fcallback%253AcreateImageBitmap(file).catch%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
       "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Afunction%3AvalidatePhotoFile",
+      "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto",
       "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3ApickWorkoutPhoto%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
+      "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto%252Fcallback%253AcreateImageBitmap(file).catch%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
+      "ta-pago.code:src/features/personal/workout-photo.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fworkout-photo.web.ts%3Afunction%3AprepareWorkoutPhoto%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fphoto-input.ts%3Aconstant%3AinvalidPhotoMessage",
       "ta-pago.code:src/hooks/theme-preference.tsx:symbol-relation:ta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Acomponent%3AAppThemeProvider%7Ccalls%7Cta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Afunction%3AAppThemeProvider%252Fcallback%253AuseEffect%252Frestore",
       "ta-pago.code:src/hooks/theme-preference.tsx:symbol-relation:ta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Acomponent%3AAppThemeProvider%7Cuses-constant%7Cta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Aconstant%3AThemePreferenceContext",
       "ta-pago.code:src/hooks/theme-preference.tsx:symbol-relation:ta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Acomponent%3AAppThemeProvider%7Cuses-constant%7Cta-pago.code%3Asrc%2Fhooks%2Ftheme-preference.tsx%3Aconstant%3AstorageKey",
