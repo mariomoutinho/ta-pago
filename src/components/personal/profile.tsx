@@ -1,6 +1,6 @@
 import { ProfileHeader, ProfileHome, ProfileMenu } from "./profile-home";
 import { WorkoutPlans } from "@/components/workouts/plans";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View, ScrollView } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useResource } from "@/features/personal/use-resource";
@@ -41,6 +41,7 @@ import {
 import { StudentForm, RecordForm } from "./forms";
 import { EvaluationForm } from "./evaluation-form";
 import { Chart } from "./chart";
+import { prepareWhatsAppWindow, studentAccessWhatsAppUrl, type StudentAccessMessage } from '@/features/personal/enrollment-sharing';
 const tabs = [
   "Visão geral",
   "Avaliações",
@@ -52,6 +53,8 @@ const tabs = [
   "Histórico e observações",
 ];
 export function Profile({ studentView = false }: { studentView?: boolean }) {
+  const accessLock = useRef(false);
+  const [accessBusy, setAccessBusy] = useState(false);
   const { id } = useLocalSearchParams<{ id: string }>();
   const prefix = studentView ? "/me/students" : "/students";
   const {
@@ -298,6 +301,13 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
                 : "Este acompanhamento ainda é local ao personal. Gere um convite para o aluno aceitar o vínculo na própria conta."}
             </Notice>
             <View style={s.row}>
+              {!studentView && !!student.email && <Button variant="secondary" disabled={accessBusy} onPress={async () => {
+                if (accessLock.current) return; accessLock.current = true; setAccessBusy(true);
+                const whatsapp = prepareWhatsAppWindow();
+                try { const access = await api<StudentAccessMessage>(`/students/${id}/access`, 'POST', {}); await whatsapp.open(studentAccessWhatsAppUrl(access)); await reload(); }
+                catch (e) { whatsapp.close(); setFailure(message(e)); }
+                finally { accessLock.current = false; setAccessBusy(false); }
+              }}>Enviar acesso pelo WhatsApp</Button>}
               {!studentView && !student.accountId && (
                 <Button
                   onPress={async () => {

@@ -12,6 +12,7 @@ import { Button, Field, Label, Notice } from '@/components/personal/ui';
 import { ConnectTeacherButton, ProfileCard, ProfileGlow } from './profile-visuals';
 import { StudentProfilePhoto } from './profile-photo';
 import { StudentTrainingOverview } from './home';
+import { AccountPasswordDialog } from './account-password';
 
 type LinkSummary = { id: string;name: string;mainGoal: string;linkStatus: string;personal: { name: string } };
 
@@ -19,6 +20,7 @@ export default function StudentProfile() {
   const t = useTheme(), { user,logout } = useSession();
   const { data,error,loading,reload } = useResource<LinkSummary[]>('/me/students');
   const [showInvitation,setShowInvitation] = useState(false), [code,setCode] = useState(''), [failure,setFailure] = useState(''), [busy,setBusy] = useState(false), [signingOut,setSigningOut] = useState(false);
+  const [accountSettings, setAccountSettings] = useState(false);
   return <Page contentStyle={{ paddingHorizontal: Focus.padding,paddingTop: 12,paddingBottom: 32,gap: 16 }}>
     <ProfileGlow />
     <View testID="student-profile-content" style={{ gap: 16 }}>
@@ -51,8 +53,10 @@ export default function StudentProfile() {
     <ProfileCard id="student-profile-account">
       <Label size={17} bold>Conta</Label>
       <View style={{ gap: 2,marginBottom: 4 }}><Label bold>{user?.name}</Label><Label size={12} muted>{user?.email}</Label></View>
+      <Button variant="secondary" onPress={() => setAccountSettings(true)}>Configurações da conta</Button>
       <Button variant="secondary" disabled={signingOut} onPress={async () => { setSigningOut(true);setFailure('');try { await logout(); }catch(e){setFailure(message(e));}finally{setSigningOut(false);} }}>{signingOut ? 'Saindo…' : 'Sair da conta'}</Button>
     </ProfileCard>
     </View>
+    {accountSettings && <AccountPasswordDialog onClose={() => setAccountSettings(false)} />}
   </Page>;
 }

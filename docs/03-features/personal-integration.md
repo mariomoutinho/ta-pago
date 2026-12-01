@@ -4,7 +4,7 @@
   "title": "Módulo Personal integrado",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-30",
+  "updated_at": "2026-12-01",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -67,6 +67,12 @@
     "src/features/personal/android-push.web.ts",
     "tests/personal/notification-worker.test.ts",
     "server/student-access.ts",
+    "server/student-credentials.ts",
+    "src/components/student/account-password.tsx",
+    "src/features/personal/initial-password-prompt.ts",
+    "src/features/personal/initial-password-prompt.native.ts",
+    "backend-php/tests/student-credentials.php",
+    "scripts/php/access-test.mjs",
     "src/app/ativar.tsx",
     "src/features/personal/whatsapp-window.ts",
     "src/features/personal/whatsapp-window.web.ts",
@@ -112,7 +118,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.26.0",
+  "version": "4.27.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -233,15 +239,19 @@ PERSONAL_DATABASE_URL define SQLite; PERSONAL_API_PORT e PERSONAL_API_HOST defin
 
 A ficha p?blica solicita Disponibilidade em dias por semana com teclado num?rico e valor de 1 a 7. O campo Dias de atividade por semana continua descrevendo a pr?tica atual. Para preservar fichas anteriores, a disponibilidade continua armazenada como texto; o novo formul?rio envia N dias por semana. Na aprova??o, esse valor determina weeklyFrequency quando estiver nesse formato; fichas legadas conservam a regra anterior.
 
-Ao aprovar, a interface reserva uma janela durante o toque e abre a conversa do WhatsApp do aluno com mensagem pronta. O professor confirma o envio no pr?prio WhatsApp; n?o h? integra??o de envio autom?tico. A mensagem cont?m e-mail e link de ativa??o, sem senha. O bot?o Enviar acesso pelo WhatsApp permite repetir; cada novo link invalida o anterior. Aprova??o ? mantida se a prepara??o ou abertura da mensagem falhar, com erro expl?cito.
+Ao aprovar, a interface reserva uma janela durante o toque e abre a conversa do WhatsApp com mensagem pronta. O professor confirma o envio; não há envio automático. Para e-mail sem conta, a emissão cria a conta de aluno com senha numérica aleatória de quatro dígitos e vínculo ativo, em transação. A mensagem contém e-mail, senha inicial e link de login com e-mail preenchido. A aprovação é mantida se a abertura da mensagem falhar, com erro explícito. Enviar acesso pelo WhatsApp permite repetir nas fichas aprovadas e nas opções do cadastro manual. Reenvio de senha ainda inicial gera outros quatro dígitos; senha pessoal nunca é substituída por esse fluxo.
 
-POST /enrollment/requests/:id/access exige personal propriet?rio, ficha aprovada e v?nculo n?o encerrado. Para aluno sem conta vinculada, gera Invitation de uso ?nico, com token aleat?rio de 32 bytes, somente hash persistido e validade de 48 horas. O link abre /ativar?convite=TOKEN. GET /public/student-access/:code apresenta nome, e-mail e indica??o de conta existente somente com convite v?lido. POST cria exclusivamente conta de aluno e v?nculo, consome o convite e guarda hash da senha, com transa??o e limita??o de tentativas. N?o aceita e-mail nem papel fornecidos pelo cliente e nunca redefine conta existente.
+POST /enrollment/requests/:id/access exige personal proprietário, ficha aprovada e vínculo não encerrado. POST /students/:id/access aplica a mesma regra para fichas existentes. Ambos reutilizam a emissão de acesso do cadastro manual. E-mail que já possui conta preserva a senha e recebe Invitation para aceitar o vínculo, quando necessário: token aleatório de 32 bytes, somente hash persistido e validade de 48 horas. As rotas públicas de ativação anteriores continuam disponíveis e não redefinem contas existentes. E-mail profissional é recusado na emissão de acesso de aluno.
 
-Se j? existe conta com esse e-mail, a tela exige a senha atual e usa o fluxo autenticado de aceite. Se o aluno j? est? vinculado, a mensagem aponta para /entrar e n?o gera convite. Nenhuma mensagem real de aluno foi enviada durante a valida??o. Testes Node verificam escopo, aprova??o, senha m?nima, papel fixo, expira??o, consumo e preserva??o da senha existente; o navegador percorre ficha, disponibilidade num?rica, mensagem interceptada e ativa??o at? os treinos.
+Se já existe conta com esse e-mail, a tela exige a senha atual e usa o fluxo autenticado de aceite. Se o aluno já está vinculado e possui senha pessoal, a mensagem aponta para /entrar?email=EMAIL e não contém senha. Nenhuma mensagem real foi enviada durante a validação. Testes Node verificam escopo, aprovação, senha inicial, troca, persistência das sessões, convites legados e preservação da senha existente; o navegador percorre a mensagem interceptada, login preenchido, troca opcional inicial e configurações nos dois temas. `npm run php:access-test` usa um banco MySQL sintético exclusivo.
 
 ## Senhas de acesso
 
-Cadastro público, ativação por convite e login aceitam qualquer senha com pelo menos seis caracteres, sem exigir combinação de tipos e sem limite específico de 128 caracteres. Espaços são preservados. A interface e o servidor Express contam pontos de código Unicode por `Array.from`; PHP usa `mb_strlen`, evitando aceitar três emojis como seis caracteres. A confirmação na ativação deve coincidir com a senha. Os limites gerais de tamanho da requisição continuam independentes da regra da senha. Senhas existentes e seus hashes não são alterados.
+Cadastro público, ativação por convite e novas senhas pessoais exigem pelo menos seis caracteres, sem exigir combinação de tipos. Espaços são preservados. Express conta pontos de código Unicode por `Array.from`; PHP usa `mb_strlen`, evitando aceitar três emojis como seis caracteres. O login também aceita os quatro dígitos emitidos para acesso inicial, sujeitos ao limite de tentativas já existente. O hash inicial recebe o prefixo de formato `initial-pin:`, interpretado pelos verificadores Node e PHP; o DTO autenticado inclui apenas `passwordChangeSuggested`, sem hash ou senha. Não há nova coluna nem migração de contas existentes. Ao trocar a senha, o hash é substituído pelo formato pessoal e a sugestão termina.
+
+O primeiro acesso oferece Alterar senha e Agora não. Meu perfil > Configurações da conta reabre a alteração a qualquer momento. PUT /auth/password exige autenticação, senha atual válida e nova senha de pelo menos seis caracteres; a interface exige confirmação. A gravação mantém as sessões conectadas, remove a sugestão inicial e limpa a lembrança antiga de preenchimento no dispositivo. Nenhum professor recebe a senha pessoal. A redefinição administrativa mantém sua regra separada de revogação das sessões.
+
+Validação local em 01/12/2026: 28 testes Node, 32 verificações de acesso PHP/MySQL e quatro fluxos de navegador passaram, incluindo os dois temas e a persistência do login. Tipos, lint dos novos componentes e build web passaram; o perfil profissional mantém dois avisos anteriores de imports sem uso. A suíte PHP geral encontrou uma expectativa antiga de progresso de exercício (400 esperado, 409 devolvido pelos controles de sessão), fora do fluxo de autenticação. As suítes documentais e de código mantiveram as falhas anteriores de links simbólicos/proveniência no Windows. Os ensaios usaram contas sintéticas; não houve envio real de mensagem, alteração de credenciais de alunos existentes nem deploy nesta tarefa.
 
 `shared/password.ts` concentra o mínimo e a mensagem usados pelo cliente e Express. PHP aplica a mesma regra em `Auth.php`. Testes cobrem seis letras, números, símbolos, emojis, espaços e senha de 129 caracteres, rejeição abaixo de seis, ativação com convite e login após ativação. O navegador percorre aprovação, mensagem pronta no WhatsApp e ativação com seis caracteres. A checagem em produção usou somente login de endereço sintético inexistente, sem criar ou modificar contas.
 

@@ -7,6 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { AppThemeProvider } from "@/hooks/theme-preference";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider, useSession } from "@/features/personal/auth";
+import { InitialPasswordPrompt } from '@/components/student/account-password';
 import { PersonalShell } from "@/components/personal/shell";
 import { Button, Notice, Label } from "@/components/personal/ui";
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -83,6 +84,7 @@ export default function RootLayout() {
       <AppThemeProvider>
         <SessionProvider>
           <Navigation />
+          <InitialPasswordPrompt />
         </SessionProvider>
       </AppThemeProvider>
     </SafeAreaProvider>

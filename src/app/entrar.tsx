@@ -6,7 +6,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { rememberedEmails, rememberLogin, forgetLogin, recalledPassword } from "@/features/personal/remembered-login";
 import { PasswordField } from "@/components/personal/password-field";
 import { LoginForm } from "@/components/personal/login-form";
-import { router, type Href } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useSession } from "@/features/personal/auth";
 import { message } from "@/features/personal/api";
 import { Brand, Page } from "@/components/personal/shell";
@@ -22,9 +22,10 @@ import {
 export default function SignIn({ afterLogin = "/" }: { afterLogin?: Href } = {}) {
   const { authenticate } = useSession();
   const t = useTheme();
+  const params = useLocalSearchParams<{ email?: string }>();
   const [register, setRegister] = useState(false);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(typeof params.email === 'string' ? params.email : '');
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -138,7 +139,7 @@ export default function SignIn({ afterLogin = "/" }: { afterLogin?: Href } = {})
               onSubmitEditing={() => void submit()}
             />
             <Label size={11} muted>
-              Mínimo de 6 caracteres.
+              {register ? 'Mínimo de 6 caracteres.' : 'Use sua senha ou os 4 dígitos do acesso inicial enviado pelo professor.'}
             </Label>
             {!register && <View style={{ gap: 4, marginBottom: 14 }}>
               <Pressable accessibilityRole="checkbox" accessibilityLabel="Lembrar e-mail e senha" accessibilityState={{ checked: remember, disabled: busy }} disabled={busy} onPress={() => setRemember(current => !current)}

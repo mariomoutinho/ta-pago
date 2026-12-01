@@ -31,13 +31,14 @@ import { exerciseMediaRoutes } from "./exercise-media";
 import { groupRoutes } from './groups';
 import { notificationRoutes, dispatchPush } from "./push";
 import {androidNotificationRoutes,dispatchAndroidPush} from './android-push';
-import {passwordHasMinimum,PASSWORD_MINIMUM_MESSAGE} from '../shared/password';
+import {passwordHasMinimum,PASSWORD_MINIMUM_MESSAGE,loginPasswordAllowed,INITIAL_PASSWORD_PREFIX} from '../shared/password';
+import { issueStudentAccess } from './student-credentials';
 import { studentAccessRoutes } from "./student-access";
 import { adminRoutes } from "./admin";
 import { trainingSessionRoutes } from './training-sessions';
 import { socialRoutes } from './social';
 
-type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean };
+type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean; passwordHash?: string };
 const persistentSessionExpiry = new Date("9999-12-31T23:59:59.000Z");
 const identity = (res: express.Response) => res.locals.user as Identity;
 const studentInclude = {
@@ -139,6 +140,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     email: u.email,
     role: u.role,
     isAdmin: u.role === "personal" && authorizedAdminIds.includes(u.id),
+    passwordChangeSuggested: !!u.passwordHash?.startsWith(INITIAL_PASSWORD_PREFIX),
   });
   const tokenFrom = (req: express.Request) =>
     req.get("Authorization")?.replace(/^Bearer /, "") ??
@@ -200,7 +202,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     await establish(req, res, user, 201);
   });
   app.post("/api/auth/login", limit, async (req, res) => {
-    const data = authSchema.parse(req.body);
+    const data = authSchema.extend({ password: z.string().refine(loginPasswordAllowed, 'Informe sua senha ou os 4 dígitos do acesso inicial.') }).parse(req.body);
     const user = await db.user.findUnique({ where: { email: data.email } });
     if (!user || !(await verifyPassword(data.password, user.passwordHash)))
       throw new HttpError(401, "E-mail ou senha inválidos");
@@ -242,6 +244,14 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     res
       .clearCookie("tapago_session", { ...cookie, maxAge: undefined })
       .json({ ok: true });
+  });
+  app.put('/api/auth/password', limit, async (req, res) => {
+    const data = z.object({ currentPassword: z.string().min(1), password: z.string().refine(passwordHasMinimum, PASSWORD_MINIMUM_MESSAGE) }).strict().parse(req.body);
+    const user = await db.user.findUniqueOrThrow({ where: { id: identity(res).id } });
+    if (!await verifyPassword(data.currentPassword, user.passwordHash)) throw new HttpError(403, 'A senha atual está incorreta.');
+    const changed = await db.user.updateMany({ where: { id: user.id, passwordHash: user.passwordHash }, data: { passwordHash: await hashPassword(data.password) } });
+    if (changed.count !== 1) throw new HttpError(409, 'Sua senha foi alterada. Confira a senha atual e tente novamente.');
+    res.json({ ok: true });
   });
   // A mesma identidade do aluno pode aceitar vínculos com diferentes profissionais.
   app.post("/api/me/claim", limit, async (req, res) => {
@@ -491,20 +501,18 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
   app.post("/api/students", async (req, res) => {
     const { sendAccess, ...data } = studentCreateSchema.parse(req.body);
     await ownProgram(data.programId, identity(res).id);
-    const accessCode = sendAccess ? newToken() : undefined;
-    res.status(201).json(
-      await db.student.create({
+    res.status(201).json(await db.$transaction(async tx => {
+      const student = await tx.student.create({
         data: {
           ...data,
           personalId: identity(res).id,
           history: { create: { action: "Cadastro criado", detail: {} } },
-          ...(accessCode ? { invitations: { create: {
-            tokenHash: sessionKey(accessCode),
-            expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
-          } } } : {}),
         },
-      }).then((student) => ({ ...student, ...(accessCode ? { accessCode } : {}) })),
-    );
+      });
+      if (!sendAccess) return student;
+      const access = await issueStudentAccess(tx, student, enrollmentOrigin());
+      return { ...await tx.student.findUniqueOrThrow({ where: { id: student.id } }), access };
+    }));
   });
   app.use("/api/students/:id", async (req, res, next) => {
     if (
@@ -527,6 +535,13 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
       }),
     ),
   );
+  app.post('/api/students/:id/access', async (req, res) => {
+    const access = await db.$transaction(async tx => {
+      const student = await tx.student.findUniqueOrThrow({ where: { id: String(req.params.id) } });
+      return issueStudentAccess(tx, student, enrollmentOrigin());
+    });
+    res.json(access);
+  });
   app.put("/api/students/:id", async (req, res) => {
     const data = studentSchema.parse(req.body);
     await ownProgram(data.programId, identity(res).id);

@@ -540,8 +540,41 @@ test("cadastro simplificado mostra somente os campos pedidos e prepara acesso no
   const drafts = await page.evaluate(() => (window as any).__whatsappDrafts as string[]);
   expect(drafts).toHaveLength(1);
   expect(drafts[0]).toContain("https://wa.me/5511999990000?");
-  expect(decodeURIComponent(drafts[0])).toContain(`/ativar?convite=${created.accessCode}`);
+  expect(decodeURIComponent(drafts[0])).toContain(`Senha inicial: ${created.access.password}`);
+  expect(decodeURIComponent(drafts[0])).toContain('Login: simple-student@example.test');
+  expect(decodeURIComponent(drafts[0])).toContain(created.access.url);
+  expect(created.access.password).toMatch(/^\d{4}$/);
   expect((await page.request.get(base + "/api/student-groups")).ok()).toBe(true);
+});
+
+for (const theme of ['dark', 'light']) test(`convite inicial com senha numérica permite troca e configurações da conta ${theme}`, async ({ page }) => {
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  await page.setViewportSize({width:390,height:844});
+  const headers={'X-Requested-With':'TaPago'};
+  await provisionBrowserPersonal(db,page.request,base,{headers,data:{name:'Professor Acesso',email:`pin-teacher-${theme}@example.test`,password:'senha-professor-123',role:'personal'}});
+  const response=await page.request.post(base+'/api/students',{headers,data:{name:'Aluno Primeiro Acesso',email:`pin-pupil-${theme}@example.test`,phone:'+5511999990000',startDate:'2026-11-26',sendAccess:true}});
+  expect(response.status()).toBe(201);const student=await response.json();expect(student.access.password).toMatch(/^\d{4}$/);
+  await page.request.post(base+'/api/auth/logout',{headers});
+  await page.goto(student.access.url);await expect(page.getByLabel('E-mail',{exact:true})).toHaveValue(student.email);
+  await page.getByLabel('Senha',{exact:true}).fill(student.access.password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
+  await expect(page.getByText('Seu primeiro acesso',{exact:true})).toBeVisible();
+  await page.screenshot({path:`data/student-initial-password-${theme}.png`});
+  if(theme==='dark'){
+    await page.getByLabel('Senha atual',{exact:true}).fill(student.access.password);
+    await page.getByLabel('Nova senha',{exact:true}).fill('senha-nova-123');
+    await page.getByLabel('Confirmar nova senha',{exact:true}).fill('senha-nova-123');
+    await page.getByRole('button',{name:'Salvar nova senha',exact:true}).click();
+    await expect(page.getByText('Seu primeiro acesso',{exact:true})).toHaveCount(0);
+  }else await page.getByRole('button',{name:'Agora não',exact:true}).click();
+  await page.goto(base+'/perfil');await page.getByRole('button',{name:'Configurações da conta',exact:true}).click();
+  await page.getByLabel('Senha atual',{exact:true}).fill('senha-incorreta');
+  await page.getByLabel('Nova senha',{exact:true}).fill('senha-final-123');await page.getByLabel('Confirmar nova senha',{exact:true}).fill('diferente');
+  await page.getByRole('button',{name:'Salvar nova senha',exact:true}).click();await expect(page.getByText('As senhas não coincidem.',{exact:true})).toBeVisible();
+  await page.getByLabel('Confirmar nova senha',{exact:true}).fill('senha-final-123');await page.getByRole('button',{name:'Salvar nova senha',exact:true}).click();await expect(page.getByText('A senha atual está incorreta.',{exact:true})).toBeVisible();
+  await page.getByLabel('Senha atual',{exact:true}).fill(theme==='dark'?'senha-nova-123':student.access.password);await page.getByRole('button',{name:'Salvar nova senha',exact:true}).click();
+  await expect(page.getByText('Senha alterada com sucesso. Você continua conectado.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Concluir',exact:true}).click();
+  expect((await (await page.request.get(base+'/api/auth/status')).json()).user).toMatchObject({id:student.accountId,passwordChangeSuggested:false});
+  await page.reload();await expect(page.getByRole('button',{name:'Configurações da conta',exact:true})).toBeVisible();
 });
 
 for (const theme of ['dark', 'light']) test(`cadastro manual seleciona nascimento no calendário e salva data ISO ${theme}`, async ({ page }) => {

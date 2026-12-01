@@ -85,14 +85,7 @@ trait Enrollment {
                 ensure($r['status']==='active'&&$r['studentId'],'Aprove o cadastro antes de enviar o acesso',409);
                 $student=$this->db->required('Student','id=? AND personalId=?',[$r['studentId'],$owner],true);
                 ensure($student['linkStatus']!=='ended','Vínculo encerrado',409);
-                $url=$this->config['origin'].$this->config['basePath'].'/entrar';
-                if(!$student['accountId']){
-                    $code=bin2hex(random_bytes(32));
-                    $this->db->query('DELETE FROM Invitation WHERE studentId=?',[$student['id']]);
-                    $this->db->create('Invitation',['studentId'=>$student['id'],'tokenHash'=>hash('sha256',$code),'expiresAt'=>at(time()+172800)]);
-                    $url=$this->config['origin'].$this->config['basePath'].'/ativar?convite='.$code;
-                }
-                return ['name'=>$student['name'],'email'=>$student['email'],'phone'=>$student['phone'],'url'=>$url,'linked'=>(bool)$student['accountId']];
+                return $this->issueStudentAccess($student);
             }
             if ($method==='GET' && !isset($m[2])) return [...array_intersect_key($r,array_flip(['id','status','studentId','createdAt','policyVersion','consentAt','healthConsentAt'])),
                 'form'=>[...$this->unseal($r['payload']),'health'=>$r['healthPayload']?$this->unseal($r['healthPayload']):['restrictions'=>'','injuries'=>'','adaptations'=>'']],

@@ -19,7 +19,7 @@ final class App {
         ensure(!isset($_SERVER['HTTP_ORIGIN']) || $_SERVER['HTTP_ORIGIN']===$this->config['origin'],'Origem não autorizada',403);
         if (!in_array($method,['GET','HEAD','OPTIONS'],true)) ensure(($_SERVER['HTTP_X_REQUESTED_WITH']??'')==='TaPago','Requisição inválida',403);
         if ($method==='OPTIONS') { $this->status=204; return null; }
-        if (in_array($path,['/auth/login','/auth/register','/me/claim'],true)) $this->rate('auth');
+        if (in_array($path,['/auth/login','/auth/register','/auth/password','/me/claim'],true)) $this->rate('auth');
         if (str_starts_with($path,'/public/enrollment/')) $this->rate('enrollment',30);
         if (str_starts_with($path,'/public/student-access/')) $this->rate('student-access');
         $this->writing=!in_array($method,['GET','HEAD'],true) || ($method==='GET' && (in_array($path,['/exercises','/me/workout-recommendation'],true)||preg_match('~^/me/workouts/[^/]+/execution$~D',$path)));
@@ -42,6 +42,7 @@ final class App {
         if (preg_match('~^/public/enrollment/([^/]+)$~D',$path,$m)) return $this->publicEnrollment($method,$m[1],$body);
         if (preg_match('~^/public/student-access/([^/]+)$~D',$path,$m)) return $this->studentAccess($method,$m[1],$body);
         ensure($this->user!==null,'Entre na sua conta para continuar',401);
+        if ($path==='/auth/password' && $method==='PUT') return $this->changePassword($body);
         if(str_starts_with($path,'/social/'))return $this->socialRoute($method,$path,$body);
         [$sessionHandled,$sessionResult]=$this->trainingRoute($method,$path,$body);
         if($sessionHandled)return $sessionResult;

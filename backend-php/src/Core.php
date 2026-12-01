@@ -136,6 +136,7 @@ function passwordHash(string $password): string {
     return 'bcrypt-sha384:'.password_hash(base64_encode(hash('sha384',$password,true)), PASSWORD_BCRYPT, ['cost'=>12]);
 }
 function passwordValid(string $password, string $hash): bool {
+    if (str_starts_with($hash,'initial-pin:')) $hash=substr($hash,12);
     if (str_starts_with($hash,'bcrypt-sha384:')) return password_verify(base64_encode(hash('sha384',$password,true)),substr($hash,14));
     if (!preg_match('/^([a-f0-9]{32}):([a-f0-9]{128})$/D',$hash,$parts)) return false;
     // Node crypto.scrypt padrão: N=16384, r=8, p=1, salt é o TEXTO hexadecimal.

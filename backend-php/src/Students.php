@@ -3,6 +3,26 @@ declare(strict_types=1);
 namespace TaPago;
 
 trait Students {
+    private function issueStudentAccess(array $student): array {
+        ensure($student['email']&&$student['linkStatus']!=='ended','Confira o e-mail e o vínculo do aluno antes de enviar o acesso.',409);
+        $enrollment=$this->db->one('EnrollmentRequest','studentId=?',[$student['id']]);
+        ensure(!$enrollment||$enrollment['status']==='active','Aprove o cadastro antes de enviar o acesso.',409);
+        $existing=$student['accountId']?$this->db->one('User','id=?',[$student['accountId']],true):$this->db->one('User','email=?',[strtolower($student['email'])],true);
+        ensure(!$existing||$existing['role']==='student','Este e-mail já pertence a uma conta profissional. Use o e-mail do aluno.',409);
+        $email=$existing['email']??strtolower($student['email']);$linked=(bool)$student['accountId'];$password=null;
+        $url=$this->config['origin'].$this->config['basePath'].'/entrar?email='.rawurlencode($email);
+        if(!$existing||($linked&&str_starts_with($existing['passwordHash'],'initial-pin:'))){
+            $password=str_pad((string)random_int(0,9999),4,'0',STR_PAD_LEFT);$hash='initial-pin:'.passwordHash($password);
+            $account=$existing?$this->db->update('User',$existing['id'],['passwordHash'=>$hash]):$this->db->create('User',['name'=>$student['name'],'email'=>$email,'role'=>'student','passwordHash'=>$hash]);
+            $this->db->update('Student',$student['id'],['accountId'=>$account['id'],'linkStatus'=>'active']);
+            $this->db->query('DELETE FROM Invitation WHERE studentId=?',[$student['id']]);$linked=true;
+        }elseif(!$linked){
+            $code=bin2hex(random_bytes(32));$this->db->query('DELETE FROM Invitation WHERE studentId=?',[$student['id']]);
+            $this->db->create('Invitation',['studentId'=>$student['id'],'tokenHash'=>hash('sha256',$code),'expiresAt'=>at(time()+172800)]);
+            $url=$this->config['origin'].$this->config['basePath'].'/ativar?convite='.$code;
+        }
+        return ['name'=>$student['name'],'email'=>$email,'phone'=>$student['phone'],'url'=>$url,'linked'=>$linked,...($password!==null?['password'=>$password]:[])];
+    }
     private function teacher(string $id): array { $u=$this->db->required('User','id=?',[$id]); return ['name'=>$u['name']]; }
     private function history(string $id,string $action,array $detail=[]): void {
         $this->db->create('HistoryEntry',['studentId'=>$id,'action'=>$action,'detail'=>$detail?:new \stdClass()]);
@@ -53,15 +73,14 @@ trait Students {
                 ensure(!$sendAccess || ($data['email'] && preg_match('/^\+[1-9]\d{7,14}$/D',$data['phone'])===1),'Informe e-mail e WhatsApp com DDI para enviar o acesso.');
                 $s=$this->db->create('Student',[...$data,'personalId'=>$this->user['id']]);
                 if ($sendAccess) {
-                    $code=bin2hex(random_bytes(32));
-                    $this->db->create('Invitation',['studentId'=>$s['id'],'tokenHash'=>hash('sha256',$code),'expiresAt'=>at(time()+172800)]);
-                    $s['accessCode']=$code;
+                    $access=$this->issueStudentAccess($s);$s=$this->db->required('Student','id=?',[$s['id']]);$s['access']=$access;
                 }
                 $this->history($s['id'],'Cadastro criado'); $this->status=201; return $s;
             }
             throw new HttpError(404,'Recurso não encontrado');
         }
         $s=$this->student($id,$mine);
+        if ($tail==='/access' && $method==='POST' && !$mine) return $this->issueStudentAccess($s);
         if ($tail==='' && $method==='GET') return $this->studentDetail($s,$mine);
         if ($tail==='' && $method==='PUT' && !$mine) {
             $updated=$this->db->update('Student',$id,$this->studentData($body));

@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { Db } from "./db";
 import { newToken, sessionKey } from "./security";
+import { issueStudentAccess } from './student-credentials';
 import { HttpError } from "./evaluations";
 import {
   enrollmentSchema,
@@ -281,9 +282,7 @@ export function privateEnrollmentRoutes(db: Db) {
       if(row.status!=='active'||!row.studentId)throw new HttpError(409,'Aprove o cadastro antes de enviar o acesso');
       const student=await tx.student.findFirstOrThrow({where:{id:row.studentId,personalId:owner(res)}});
       if(student.linkStatus==='ended')throw new HttpError(409,'Vínculo encerrado');
-      let url=enrollmentOrigin()+'/entrar';
-      if(!student.accountId){const code=newToken();await tx.invitation.deleteMany({where:{studentId:student.id}});await tx.invitation.create({data:{studentId:student.id,tokenHash:sessionKey(code),expiresAt:new Date(Date.now()+172800000)}});url=enrollmentOrigin()+'/ativar?convite='+code;}
-      return {name:student.name,email:student.email,phone:student.phone,url,linked:!!student.accountId};
+      return issueStudentAccess(tx, student, enrollmentOrigin());
     });res.json(result);
   });
   router.post("/requests/:id/status", async (req, res) => {

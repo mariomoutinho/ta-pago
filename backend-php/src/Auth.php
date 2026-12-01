@@ -30,7 +30,7 @@ trait Auth {
         return $user['role']!=='personal' || in_array($user['id'],$this->config['authorizedPersonalIds']??[],true) || ($user['professionalAuthorized']??false)===true;
     }
     private function adminUser(array $user): array {
-        return [...array_intersect_key($user,array_flip(['id','name','email','role'])),'isAdmin'=>$user['role']==='personal'&&in_array($user['id'],$this->config['authorizedAdminIds']??[],true)];
+        return [...array_intersect_key($user,array_flip(['id','name','email','role'])),'isAdmin'=>$user['role']==='personal'&&in_array($user['id'],$this->config['authorizedAdminIds']??[],true),'passwordChangeSuggested'=>str_starts_with($user['passwordHash'],'initial-pin:')];
     }
     private function rate(string $bucket, int $limit = 20, int $windowSeconds = 900): void {
         // Não confiar em X-Forwarded-For enviado pelo cliente.
@@ -65,7 +65,7 @@ trait Auth {
         ensure(is_string($input['email']??null) && (!$register || is_string($input['name']??null)),'Cadastro inválido');
         $email=strtolower(trim($input['email']??'')); $password=$input['password']??null;
         ensure(filter_var($email,FILTER_VALIDATE_EMAIL)!==false && strlen($email)<=254,'E-mail inválido');
-        ensure(is_string($password) && mb_strlen($password)>=6,'Use pelo menos 6 caracteres na senha.');
+        ensure(is_string($password) && (mb_strlen($password)>=6 || (!$register&&preg_match('/^\d{4}$/D',$password)===1)),$register?'Use pelo menos 6 caracteres na senha.':'Informe sua senha ou os 4 dígitos do acesso inicial.');
         if ($register) {
             ensure($this->config['registrationEnabled']??false,'Criação de contas indisponível',403);
             $name=trim($input['name']??''); $role=$input['role']??'';
@@ -79,7 +79,8 @@ trait Auth {
             $valid=$user ? passwordValid($password,$user['passwordHash']) : password_verify($password,'$2y$12$3euPcmQFCiblsZeEu5s7pOdiXxFh0ECucOG0k71VlHHFGu9pDN6fi');
             ensure($user!==null && $valid,'E-mail ou senha inválidos',401);
             ensure($this->authorizedAccount($user),'O acesso de personal depende de autorização.',403);
-            if (!str_starts_with($user['passwordHash'],'bcrypt-sha384:')) $this->db->update('User',$user['id'],['passwordHash'=>passwordHash($password)]);
+            $initial=str_starts_with($user['passwordHash'],'initial-pin:');$hash=$initial?substr($user['passwordHash'],12):$user['passwordHash'];
+            if (!str_starts_with($hash,'bcrypt-sha384:')) $this->db->update('User',$user['id'],['passwordHash'=>($initial?'initial-pin:':'').passwordHash($password)]);
         }
         $token=bin2hex(random_bytes(32));
         $this->db->query('DELETE FROM Session WHERE expiresAt<?',[now()]);
@@ -90,6 +91,15 @@ trait Auth {
         return $out;
     }
     private function personal(): void { ensure(($this->user['role']??'')==='personal','Acesso exclusivo do personal',403); }
+    private function changePassword(array $body): array {
+        $current=$body['currentPassword']??null;$password=$body['password']??null;
+        ensure(is_string($current)&&strlen($current)>0,'Informe sua senha atual.');
+        ensure(is_string($password)&&mb_strlen($password)>=6,'Use pelo menos 6 caracteres na senha.');
+        $user=$this->db->required('User','id=?',[$this->user['id']],true);
+        ensure(passwordValid($current,$user['passwordHash']),'A senha atual está incorreta.',403);
+        $this->db->update('User',$user['id'],['passwordHash'=>passwordHash($password)]);
+        return ['ok'=>true];
+    }
     private function pupil(): void { ensure(($this->user['role']??'')==='student','Entre com uma conta de aluno',403); }
     private function own(string $table, string $id, string $key='ownerId'): array {
         $this->personal();

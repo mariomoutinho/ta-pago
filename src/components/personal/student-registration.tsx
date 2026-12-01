@@ -2,16 +2,16 @@ import { useEffect, useState } from "react";
 import { TextInput, View } from "react-native";
 import { useTheme } from "@/hooks/use-theme";
 import { studentCreateSchema } from "../../../shared/validation";
-import { api, apiBase, message, today } from "@/features/personal/api";
+import { api, message, today } from "@/features/personal/api";
 import type { Student } from "@/features/personal/types";
 import { phoneCountries, internationalPhone, registrationGroups } from "@/features/personal/student-registration";
-import { copyEnrollmentLink, prepareWhatsAppWindow, studentAccessWhatsAppUrl } from "@/features/personal/enrollment-sharing";
+import { copyEnrollmentLink, prepareWhatsAppWindow, studentAccessWhatsAppUrl, type StudentAccessMessage } from "@/features/personal/enrollment-sharing";
 import { Button, Field, Label, Notice, s } from "./ui";
 import { Check } from "./enrollment-fields";
 import { ActivityDateField } from "@/components/student/activity-date-field";
 import { SelectField } from "./select-field";
 
-type CreatedStudent = Student & { accessCode?: string };
+type CreatedStudent = Student & { access?: StudentAccessMessage };
 export function StudentRegistration({ onSaved }: { onSaved: (student: Student) => void }) {
   const theme = useTheme();
   const [values, setValues] = useState({ name: "", email: "", trainingGroup: "", birthDate: "", sex: "", phone: "+55" });
@@ -33,7 +33,7 @@ export function StudentRegistration({ onSaved }: { onSaved: (student: Student) =
   }, []);
 
   function accessUrl(student: CreatedStudent) {
-    return `${apiBase()}/ativar?convite=${encodeURIComponent(student.accessCode!)}`;
+    return student.access!.url;
   }
   async function save() {
     if (busy) return;
@@ -50,8 +50,8 @@ export function StudentRegistration({ onSaved }: { onSaved: (student: Student) =
       const created = await api<CreatedStudent>("/students", "POST", result.data);
       setSaved(created);
       if (sendAccess) {
-        if (!created.accessCode) throw new Error("Aluno salvo, mas o servidor não retornou o link de acesso. Atualize o servidor antes de enviar o acesso.");
-        await whatsapp!.open(studentAccessWhatsAppUrl({ ...created, url: accessUrl(created), linked: false }));
+        if (!created.access) throw new Error("Aluno salvo, mas o servidor não retornou os dados de acesso. Atualize o servidor antes de enviar o acesso.");
+        await whatsapp!.open(studentAccessWhatsAppUrl(created.access));
       }
       onSaved(created);
     } catch (e) {
@@ -61,13 +61,13 @@ export function StudentRegistration({ onSaved }: { onSaved: (student: Student) =
   }
 
   if (saved) return <View style={{ gap: 12 }}>
-    <Notice>{saved.accessCode ? "Aluno salvo. Confirme o envio das informações na conversa do WhatsApp." : "Aluno salvo."}</Notice>
+    <Notice>{saved.access ? "Aluno salvo. Confirme o envio das informações na conversa do WhatsApp." : "Aluno salvo."}</Notice>
     <Notice error>{error}</Notice>
-    {saved.accessCode && <>
+    {saved.access && <>
       <Field label="Link de acesso do aluno" value={accessUrl(saved)} editable={false} />
       <Button variant="secondary" onPress={() => {
         const whatsapp = prepareWhatsAppWindow();
-        void whatsapp.open(studentAccessWhatsAppUrl({ ...saved, url: accessUrl(saved), linked: false })).catch((e) => { whatsapp.close(); setError(message(e)); });
+        void whatsapp.open(studentAccessWhatsAppUrl(saved.access!)).catch((e) => { whatsapp.close(); setError(message(e)); });
       }}>Abrir WhatsApp</Button>
       <Button variant="secondary" onPress={() => void copyEnrollmentLink(accessUrl(saved)).catch((e) => setError(message(e)))}>Copiar link de acesso</Button>
     </>}

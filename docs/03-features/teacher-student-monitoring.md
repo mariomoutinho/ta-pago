@@ -21,6 +21,7 @@
     "src/components/personal/select-field.tsx",
     "src/features/personal/student-registration.ts",
     "server/student-access.ts",
+    "server/student-credentials.ts",
     "backend-php/src/Students.php",
     "backend-php/src/Auth.php",
     "backend-php/migrations/20261126_student_training_group.sql"
@@ -28,7 +29,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -58,7 +59,9 @@ O cadastro manual inicial apresenta nome completo, e-mail, seleção de grupo, d
 
 A seleção de grupo abre uma lista com Presencial, Online e Criar novo grupo. Um novo nome é salvo no campo `Student.trainingGroup` ao salvar o aluno, e reaparece nos cadastros seguintes do mesmo personal enquanto houver um aluno com esse grupo. Esses rótulos organizam cadastros; não criam comunidades sociais ou membros em `FitnessGroup`. O WhatsApp inicia com Brasil e +55, com seleção de país e DDI. Nome, e-mail e grupo são exigidos pelo formulário; nascimento, gênero e WhatsApp são opcionais, exceto quando o envio de acesso é marcado.
 
-Ao marcar Enviar informações de acesso ao aluno, o servidor valida e-mail e telefone internacional antes de salvar e cria um convite de 48 horas na mesma operação do cadastro. A interface abre uma mensagem no WhatsApp para confirmação do envio pelo professor. O aluno define a senha no link de ativação, ou entra com sua senha se já tiver conta, e confirma o vínculo. Não há envio automático de e-mail nem de WhatsApp. Falha ao abrir o WhatsApp mantém o cadastro salvo e oferece reabrir a conversa ou copiar o link, sem cadastrar o aluno novamente. Convites de solicitações pendentes ou rejeitadas continuam bloqueados.
+Ao marcar Enviar informações de acesso ao aluno, o servidor valida e-mail e telefone internacional antes de salvar. Para um e-mail sem conta, cria a identidade de aluno com senha inicial aleatória de quatro dígitos e vínculo ativo na mesma transação. A mensagem preparada no WhatsApp inclui login, senha inicial e link com e-mail preenchido; o professor confirma o envio. O primeiro acesso oferece trocar a senha ou continuar; a opção também fica em Meu perfil > Configurações da conta. Uma nova senha pessoal exige pelo menos seis caracteres e confirmação da senha atual, sem desconectar as sessões existentes. O servidor guarda somente o hash; a senha inicial aparece apenas na resposta privada de emissão, sem entrar nos dados da ficha ou no histórico.
+
+Contas existentes preservam a senha pessoal. Quando ainda não há vínculo, recebem convite de aceite com validade de 48 horas e entram com a senha atual. O botão Enviar acesso pelo WhatsApp nas opções da ficha permite preparar acesso de cadastros antigos; só uma senha ainda inicial pode ser substituída no reenvio. Não há envio automático de e-mail nem de WhatsApp. Falha ao abrir o WhatsApp mantém o cadastro salvo e oferece reabrir a conversa ou copiar o link, sem cadastrar o aluno novamente. Solicitações pendentes ou rejeitadas continuam bloqueadas; o acesso de emissão pertence ao personal responsável.
 
 Instalações existentes precisam aplicar a migração [PHP/MySQL](../../backend-php/migrations/20261126_student_training_group.sql) ou a migração Prisma correspondente antes de atualizar o backend. A migração adiciona somente o grupo, com valor vazio para cadastros existentes; os demais dados são preservados.
 
