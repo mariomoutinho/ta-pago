@@ -4,7 +4,7 @@
   "title": "Hostinger Single — implantação PHP em tapago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-27",
+  "updated_at": "2026-12-01",
   "language": "pt-BR",
   "tags": [
     "06-operations",
@@ -49,7 +49,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -69,6 +69,14 @@
 ---
 
 # Hostinger Single — implantação PHP em tapago
+
+## Publicação de 01/12/2026 — identidade visual e acesso do aluno
+
+A revisão `d6c3d8d`, da branch `feat/warm-athletic-brand-identity`, foi publicada no subdomínio existente após pedido explícito de push/deploy. O pacote validado contém a identidade laranja, creme e carvão para professor e aluno, as correções de câmera, a edição da modalidade e do vínculo das publicações, o calendário de nascimento e o acesso inicial com senha numérica e troca pelo perfil. Os sete testes de empacotamento passaram.
+
+A execução usou um cron temporário com autorização específica do responsável e uma trava de execução única, preservando as regras HTTP que impedem executar PHP fora do front controller. O atualizador verificou compatibilidade do esquema, criou backup privado dos arquivos, da configuração e do banco com suporte a conteúdo binário e conferiu a integridade da cópia comprimida. Foram conferidos os 63 arquivos do pacote e substituídos 20. Não houve migração de esquema. Os hashes de contas/senhas e sessões permaneceram iguais antes e depois; a configuração também foi preservada. O atualizador se removeu e sua ausência foi confirmada na listagem da hospedagem. O cron temporário foi excluído; a listagem posterior mostrou somente o cron de notificações preexistente.
+
+O HTML público e o bundle `entry-5a3721862e981e312f4f3a6919cb8935.js` correspondem por SHA-256 ao pacote local, e `/api/health` retornou `status: ok`. A revisão de navegador do dashboard e da lista de alunos confirmou a paleta profissional nos temas claro e escuro, com ação principal `#C63D08`. As respostas autenticadas dessa revisão foram sintéticas e interceptadas no navegador: nenhum aluno real foi consultado ou cadastrado e nenhuma mensagem foi enviada. A conferência não equivale a testar câmera em aparelho físico ou executar cadastro real em produção. O site principal, DNS, chaves e armazenamento de fotos não foram alterados.
 
 ## Publicação de 26/11/2026 — datas brasileiras nos planos
 
