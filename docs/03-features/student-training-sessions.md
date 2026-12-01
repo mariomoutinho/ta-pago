@@ -47,7 +47,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -146,6 +146,8 @@ A suíte Personal passou com 180 testes; a revisão funcional também aprovou 12
 Os fluxos descritos estão implementados nas fontes citadas. Permanecem para os ambientes correspondentes: ensaio integrado PHP 8.3+/MySQL, teste de câmera/galeria em aparelho físico, geração de novo binário nativo para incluir os módulos e implantação remota com backup/migração. Nenhum desses passos é presumido como concluído pelo build web local.
 
 ## Câmera no navegador
+
+Se a abertura falhar por dispositivo ocupado ou restrições incompatíveis, o navegador tenta uma vez somente vídeo com configurações básicas. Persistindo a falha, o diálogo oferece “Tentar câmera novamente” e “Escolher fotografia”; a galeria só abre após essa escolha explícita e reutiliza o seletor existente. No editor social, “Escolher foto” e “Usar câmera” identificam as duas ações. Em 01/12/2026, passaram 13 cenários de câmera com dispositivo virtual e dois cenários integrados de publicação e calendário, nos temas claro e escuro, incluindo falha de câmera seguida de seleção de arquivo pelo seletor real Expo. A câmera física do usuário não foi capturada nesses testes.
 
 “Usar câmera” abre um diálogo com prévia ao vivo e botão “Fotografar”, por `getUserMedia`, em vez de depender da indicação `capture` de um seletor de arquivos. Solicita somente vídeo, prefere a câmera traseira e permite trocar para a frontal. O diálogo acompanha os temas claro/escuro e permite cancelar pelo botão, Escape ou toque fora. A câmera é encerrada ao fotografar, cancelar, trocar de câmera, ocultar a página ou sair dela; uma permissão que chega após o cancelamento também tem seu stream encerrado.
 

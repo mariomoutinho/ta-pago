@@ -5,7 +5,7 @@ import { captureBrowserPhoto } from './browser-camera.web';
 import { invalidPhotoMessage, validatePhotoFile } from './photo-input';
 export async function selectSessionPhoto(camera = false) {
   let image: string | null;
-  if (camera && !isAndroidApp()) image = await captureBrowserPhoto();
+  if (camera && !isAndroidApp()) image = await captureBrowserPhoto(pickWorkoutPhoto);
   else if (camera) {
     const result = await launchCameraAsync({ mediaTypes: ['images'],base64: true,quality: 0.8 }); if (result.canceled) return null;
     const asset = result.assets[0];

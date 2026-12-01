@@ -17,7 +17,13 @@ for(const theme of ['dark','light'])test(`foto no feed atualiza calendário e pe
   await db.session.create({data:{id:createHash('sha256').update(token).digest('hex'),userId:user.id,expiresAt:new Date('9999-12-31T23:59:59Z')}});await db.socialProfile.create({data:{userId:user.id}});await db.student.create({data:{accountId:user.id,personalId:teacher.id,linkStatus:'active',name:user.name,startDate:'2026-01-01',mainGoal:''}});
   await context.addCookies([{name:'tapago_session',value:token,url:base,httpOnly:true,sameSite:'Strict'}]);
   await page.goto(base+'/social/nova');await expect(page.getByRole('switch',{name:'Salvar no meu calendário',exact:true})).toBeChecked();await expect(page.getByLabel('Nome da atividade',{exact:true})).toHaveValue('Musculação');
-  await page.getByLabel('Legenda',{exact:true}).fill('Foto de hoje com calendário '+theme);const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Adicionar fotografias',exact:true}).click();await(await chooser).setFiles('assets/demo-social/lucas.jpg');await expect(page.getByRole('img',{name:'Fotografia selecionada 1',exact:true})).toBeVisible();await page.getByRole('button',{name:'Publicar',exact:true}).click();await expect(page).toHaveURL(base+'/');
+  await page.getByLabel('Legenda',{exact:true}).fill('Foto de hoje com calendário '+theme);
+  if(theme==='dark'){
+    await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('webcam indisponível','NotReadableError');};});
+    await page.getByRole('button',{name:'Usar câmera para publicação',exact:true}).click();await expect(page.getByRole('status')).toContainText('O navegador não conseguiu');
+    await page.screenshot({path:'data/local-camera-unavailable.png'});
+  }
+  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:theme==='dark'?'Escolher fotografia':'Adicionar fotografias',exact:true}).click();await(await chooser).setFiles('assets/demo-social/lucas.jpg');await expect(page.getByRole('img',{name:'Fotografia selecionada 1',exact:true})).toBeVisible();await page.getByRole('button',{name:'Publicar',exact:true}).click();await expect(page).toHaveURL(base+'/');
   const post=await db.socialPost.findFirstOrThrow({where:{authorId:user.id,caption:'Foto de hoje com calendário '+theme}});expect(post.sessionId).toBeTruthy();expect(await db.trainingSessionPhoto.count({where:{sessionId:post.sessionId!}})).toBe(1);
   const day=await page.request.get(base+'/api/me/workout-calendar/day?date='+post.activityDate);expect(day.status()).toBe(200);expect((await day.json()).some((s:any)=>s.id===post.sessionId&&s.photos.length===1)).toBe(true);
   await page.goto(base+'/perfil');await expect(page.getByTestId('student-calendar')).toBeVisible();await page.screenshot({path:`data/social-calendar-${theme}.png`});

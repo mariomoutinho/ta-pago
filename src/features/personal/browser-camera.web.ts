@@ -1,5 +1,5 @@
 /** Captura local: nenhum quadro é enviado antes de o aluno salvar a fotografia. */
-export function captureBrowserPhoto(): Promise<string | null> {
+export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null>): Promise<string | null> {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     return Promise.reject(new Error('A câmera precisa de um navegador compatível e conexão HTTPS. Abra o site seguro do Tá Pago.'));
   }
@@ -29,34 +29,52 @@ export function captureBrowserPhoto(): Promise<string | null> {
       controls.append(item); return item;
     }
     const shutter = button('Fotografar', true), flip = button('Trocar câmera'), cancel = button('Cancelar');
+    const retry = button('Tentar câmera novamente'), gallery = button('Escolher fotografia', true);
+    retry.hidden = true; gallery.hidden = true;
     shutter.disabled = true; flip.disabled = true;
     dialog.append(style, title, video, status, controls); document.body.append(dialog);
     let stream: MediaStream | null = null, closed = false, facing: 'user' | 'environment' = 'environment';
     function stop() { stream?.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null; }
-    function finish(image: string | null, error?: Error) {
-      if (closed) return; closed = true; stop();
+    function cleanup() {
+      if (closed) return false; closed = true; stop();
       window.removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', hidden);
       if (dialog.open) dialog.close(); dialog.remove();
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+      return true;
+    }
+    function finish(image: string | null, error?: Error) {
+      if (!cleanup()) return;
       if (error) reject(error); else resolve(image);
     }
     function leave() { finish(null); }
     function hidden() { if (document.hidden) finish(null); }
     async function start() {
       stop(); shutter.disabled = true; flip.disabled = true; status.textContent = 'Abrindo câmera…';
+      video.hidden = false; video.style.display = 'block'; shutter.hidden = false; flip.hidden = false; retry.hidden = true; gallery.hidden = true;
       try {
-        const opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+        let opened: MediaStream;
+        try {
+          opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+        } catch (error) {
+          // Algumas webcams/combinações de driver não aceitam as preferências móveis.
+          if (closed) return;
+          const name = error instanceof Error ? error.name : '';
+          if (name !== 'NotReadableError' && name !== 'OverconstrainedError') throw error;
+          opened = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+        }
         if (closed) { opened.getTracks().forEach(track => track.stop()); return; }
         stream = opened; video.srcObject = opened; await video.play();
         if (closed) return;
         shutter.disabled = false; flip.disabled = false; status.textContent = 'Enquadre a foto e toque em Fotografar.';
       } catch (error) {
-        const name = error instanceof DOMException ? error.name : '';
+        if (closed) return;
+        const name = error instanceof Error ? error.name : '';
         const message = name === 'NotAllowedError' || name === 'SecurityError'
           ? 'Permita o acesso à câmera nas configurações deste site no navegador e tente novamente.'
           : name === 'NotFoundError' ? 'Nenhuma câmera foi encontrada neste dispositivo.'
-          : 'Não foi possível abrir a câmera. Feche outros aplicativos que estejam usando a câmera e tente novamente.';
-        finish(null, new Error(message));
+          : 'O navegador não conseguiu acessar a câmera. Confira a permissão de câmera no Windows ou no celular e feche outros aplicativos que a utilizem.';
+        stop(); video.hidden = true; video.style.display = 'none'; shutter.hidden = true; flip.hidden = true;
+        status.textContent = message; retry.hidden = false; gallery.hidden = !chooseExisting; retry.focus();
       }
     }
     shutter.onclick = () => {
@@ -76,6 +94,12 @@ export function captureBrowserPhoto(): Promise<string | null> {
       } catch (error) { finish(null, error instanceof Error ? error : new Error('Não foi possível fotografar.')); }
     };
     flip.onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; void start(); };
+    retry.onclick = () => void start();
+    gallery.onclick = async () => {
+      if (!chooseExisting || !cleanup()) return;
+      try { resolve(await chooseExisting()); }
+      catch (error) { reject(error instanceof Error ? error : new Error('Não foi possível escolher a fotografia.')); }
+    };
     cancel.onclick = leave;
     dialog.addEventListener('cancel', event => { event.preventDefault(); leave(); });
     dialog.addEventListener('click', event => {

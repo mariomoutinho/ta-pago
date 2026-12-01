@@ -63,8 +63,16 @@ for(const method of ['Cancelar','Escape','fora'])test(`cancelar por ${method} en
 });
 for(const name of ['NotAllowedError','NotFoundError','NotReadableError'])test(`erro ${name} apresenta orientação sem abrir galeria`,async({page})=>{
   await page.evaluate(name=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('teste',name);};},name);
-  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.locator('#state')).toContainText(name==='NotAllowedError'?'Permita o acesso':name==='NotFoundError'?'Nenhuma câmera':'Não foi possível abrir');await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.getByRole('status')).toContainText(name==='NotAllowedError'?'Permita o acesso':name==='NotFoundError'?'Nenhuma câmera':'O navegador não conseguiu');await expect(page.getByRole('dialog')).toBeVisible();await expect(page.getByRole('button',{name:'Escolher fotografia',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>(window as any).galleryOpened)).toBeUndefined();
+  await page.getByRole('button',{name:'Escolher fotografia',exact:true}).click();await expect(page.locator('#state')).toHaveText('cancelada');expect(await page.evaluate(()=>(window as any).galleryOpened)).toBe(true);await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+test('webcam incompatível com preferências móveis tenta vídeo simples sem áudio',async({page})=>{
+  await page.evaluate(()=>{
+    const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);let count=0;
+    navigator.mediaDevices.getUserMedia=async constraints=>{if(count++===0)throw new DOMException('driver','NotReadableError');return original(constraints);};
+  });
+  await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.getByRole('button',{name:'Fotografar',exact:true})).toBeEnabled();expect(await page.evaluate(()=>(window as any).cameraRequests)).toEqual([{audio:false,video:true}]);await page.getByRole('button',{name:'Fotografar',exact:true}).click();await expect(page.locator('#state')).toHaveText('selecionada');
 });
 test('galeria mantém seu seletor e o APK mantém a captura nativa',async({page})=>{
   await page.getByRole('button',{name:'Adicionar foto',exact:true}).click();await expect(page.locator('#state')).toHaveText('cancelada');expect(await page.evaluate(()=>(window as any).galleryOpened)).toBe(true);
