@@ -35,7 +35,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -56,7 +56,7 @@ StudentProfilePhoto mantém o fluxo de persistência. StudentIdentity organiza a
 
 ## Persistência, cancelamento e cache
 
-O seletor existente valida dimensão, MIME e tamanho máximo de 15 MB, converte a JPEG com até 350 mil caracteres e gera miniatura quadrada. O original otimizado conserva proporção. A câmera nativa pede permissão somente ao clicar; a web oferece a galeria, sem botão de câmera inoperante.
+O seletor existente valida dimensão, MIME e tamanho máximo de 15 MB, converte a JPEG com até 350 mil caracteres e gera miniatura quadrada. O original otimizado conserva proporção. A janela oferece “Escolher da galeria” e “Usar câmera” tanto sem avatar quanto ao editar uma fotografia existente. No navegador, a câmera usa a prévia e o seletor de dispositivos compartilhados com os treinos e publicações; no APK, usa a captura nativa. O acesso à câmera ocorre somente após essa ação explícita.
 
 Selecionar não persiste. Salvar relê preferências, envia SocialAsset com requestId estável e grava a associação do próprio usuário. Travas de processamento e idempotência do servidor impedem duplicação. Falhas mantêm o modal e a seleção; o avatar persistido é preservado. X, Escape e fundo fecham ou solicitam descarte. Remoção tem confirmação e nunca exclui bytes que possam estar vinculados a outros registros.
 

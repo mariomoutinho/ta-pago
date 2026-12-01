@@ -10,10 +10,27 @@ import { createTestApp, provisionBrowserPersonal } from '../fixtures';
 const folder=mkdtempSync(path.join(tmpdir(),'tapago-profile-')),url=`file:${folder}/test.db`,db=createDb(url);
 const base='http://127.0.0.1:3208',headers={'X-Requested-With':'TaPago'};
 let server: Server;
+test.use({launchOptions:{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args:['--use-fake-device-for-media-stream']}});
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'test.db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});process.env.PERSONAL_APP_ORIGINS=base;server=createTestApp(db).listen(3208,'127.0.0.1');});
 test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
 
 async function fullProfile(page: Page,file: string){const box=await page.getByTestId('student-profile-content').boundingBox();const width=page.viewportSize()!.width;await page.setViewportSize({width,height:Math.ceil(box!.height+220)});await page.screenshot({path:file,fullPage:true,animations:'disabled'});await page.setViewportSize({width,height:852});}
+
+test.describe('câmera na foto do perfil',()=>{
+  test.use({permissions:['camera']});
+  for(const theme of ['dark','light'])test(`perfil sem foto abre câmera, captura e salva somente ao confirmar ${theme}`,async({page})=>{
+    const email=`profile-camera-${theme}@example.test`;
+    expect((await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno Câmera',email,password:'teste123',role:'student'}})).status()).toBe(201);
+    const user=await db.user.findUniqueOrThrow({where:{email}});await db.socialProfile.create({data:{userId:user.id,bio:'Biografia preservada',discoverable:false,notificationsEnabled:false}});
+    await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);await page.setViewportSize({width:393,height:852});await page.goto(base+'/perfil');
+    await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();await expect(page.getByRole('button',{name:'Usar câmera',exact:true})).toBeVisible();await page.screenshot({path:`data/profile-camera-empty-${theme}.png`,animations:'disabled'});
+    await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.getByRole('dialog',{name:'Câmera do treino',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Fotografar',exact:true})).toBeEnabled();await expect(page.getByRole('combobox',{name:'Câmera do dispositivo',exact:true})).toBeVisible();await page.screenshot({path:`data/profile-camera-preview-${theme}.png`,animations:'disabled'});
+    await page.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.getByRole('button',{name:'Usar câmera',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Salvar',exact:true})).toHaveCount(0);
+    await page.getByRole('button',{name:'Usar câmera',exact:true}).click();await expect(page.getByRole('button',{name:'Fotografar',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Fotografar',exact:true}).click();await expect(page.getByRole('button',{name:'Salvar',exact:true})).toBeVisible();expect((await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}})).avatarAssetId).toBeNull();
+    await page.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.getByTestId('dialog-panel')).toHaveCount(0);const saved=await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}});expect(saved.avatarAssetId).toBeTruthy();expect(saved.bio).toBe('Biografia preservada');expect(saved.discoverable).toBe(false);expect(saved.notificationsEnabled).toBe(false);
+    await page.reload();await expect(page.getByTestId('avatar-camera')).toBeVisible();await page.getByRole('button',{name:'Alterar foto do perfil',exact:true}).click();await expect(page.getByRole('button',{name:'Usar câmera',exact:true})).toBeVisible();
+  });
+});
 
 for(const theme of ['dark','light'])test(`foto do perfil: seleção, persistência, falha e remoção ${theme}`,async({page})=>{
   test.setTimeout(90000);
@@ -23,7 +40,7 @@ for(const theme of ['dark','light'])test(`foto do perfil: seleção, persistênc
   await db.socialProfile.create({data:{userId:user.id,bio:'Minha biografia',discoverable:false,notificationsEnabled:false}});
   await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);await page.setViewportSize({width:393,height:852});await page.goto(base+'/perfil');
   await expect(page.getByTestId('avatar-add')).toBeVisible();await expect(page.getByText('Adicionar foto do perfil',{exact:true})).toHaveCount(0);await expect(page.getByTestId('dialog-panel')).toHaveCount(0);
-  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();await expect(page.getByRole('button',{name:'Salvar',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Remover foto',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Tirar uma foto',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();await expect(page.getByRole('button',{name:'Salvar',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Remover foto',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Usar câmera',exact:true})).toBeVisible();
   const oversized=Buffer.alloc(15*1024*1024+1);readFileSync('assets/demo-social/lucas.jpg').copy(oversized);
   for(const [file,expected] of [[{name:'invalida.jpg',mimeType:'image/jpeg',buffer:Buffer.from('invalid-image')},'Escolha uma fotografia válida em formato JPEG, PNG, WebP, GIF, HEIC ou AVIF.'],[{name:'grande.jpg',mimeType:'image/jpeg',buffer:oversized},'Escolha uma imagem de até 15 MB.']] as const){const rejected=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher da galeria',exact:true}).click();await(await rejected).setFiles(file);await expect(page.getByText(expected,{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Salvar',exact:true})).toHaveCount(0);}
   const choose=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher da galeria',exact:true}).click();await(await choose).setFiles('assets/demo-social/lucas.jpg');

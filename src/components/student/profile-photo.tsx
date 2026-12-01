@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import ImageIcon from 'lucide-react-native/icons/image';
 import Camera from 'lucide-react-native/icons/camera';
 import Trash2 from 'lucide-react-native/icons/trash-2';
@@ -45,8 +45,6 @@ export function StudentProfilePhoto(){
     }catch(e){setConfirmation(null);setError(message(e));}finally{pending.current=false;setBusy(false);}
   }
   const locked=busy||picking,preview=photo?.thumbnail??current;
-  // Gallery is the portable web alternative to native camera capture.
-  const cameraSupported=Platform.OS!=='web';
   return <StudentIdentity id={user?.id} name={user?.name??''} email={user?.email??''} avatarUrl={current} disabled={me.loading} onEdit={()=>setOpen(true)}>
     <Notice error>{me.error}</Notice>
     {open&&<Dialog title={expanded?'Fotografia do perfil':'Foto do perfil'} onClose={requestClose} closeOnBackdrop compact><View style={{gap:10}}>
@@ -57,7 +55,7 @@ export function StudentProfilePhoto(){
         </Pressable>
         {confirmation?<View style={{gap:12}}><Label size={15} bold>{confirmation==='remove'?'Remover foto do perfil?':'Descartar a nova fotografia?'}</Label><Label size={13} muted>{confirmation==='remove'?'Sua foto será desvinculada do perfil. Fotografias de treinos e publicações serão preservadas.':'A fotografia atual será mantida.'}</Label><Button disabled={locked} variant={confirmation==='remove'?'danger':'primary'} onPress={()=>confirmation==='remove'?void persist(true):reset()}>{busy?'Removendo…':confirmation==='remove'?'Confirmar remoção':'Descartar alteração'}</Button><Button disabled={locked} variant="secondary" onPress={()=>setConfirmation(null)}>Continuar editando</Button></View>:<>
           <PhotoAction disabled={locked} icon={<ImageIcon size={18} color={t.text}/>} onPress={()=>void pick()}>Escolher da galeria</PhotoAction>
-          {cameraSupported&&<PhotoAction disabled={locked} icon={<Camera size={18} color={t.text}/>} onPress={()=>void pick(true)}>Tirar uma foto</PhotoAction>}
+          <PhotoAction disabled={locked} icon={<Camera size={18} color={t.text}/>} onPress={()=>void pick(true)}>Usar câmera</PhotoAction>
           {!!asset&&<PhotoAction disabled={locked} danger icon={<Trash2 size={18} color={t.danger}/>} onPress={()=>setConfirmation('remove')}>Remover foto</PhotoAction>}
           {!!photo&&<Button disabled={locked} onPress={()=>void persist()}>{busy?'Salvando…':'Salvar'}</Button>}
           {picking&&<Label size={12} muted>Preparando fotografia…</Label>}
