@@ -14,7 +14,7 @@ export function ProfileGlow() {
   const t = useTheme(), dark = useAppColorScheme() === 'dark';
   return <View pointerEvents="none" accessible={false} style={{ position: 'absolute',top: 0,left: 0,right: 0,height: 180,overflow: 'hidden' }}>
     <Svg width="100%" height="100%" viewBox="0 0 480 180" preserveAspectRatio="none" accessible={false}>
-      <Defs><RadialGradient id="profile-halo" cx="100%" cy="6%" r="75%"><Stop offset="0" stopColor={t.accent} stopOpacity={dark ? 0.16 : 0.10} /><Stop offset="1" stopColor={t.accent} stopOpacity="0" /></RadialGradient><LinearGradient id="profile-ray" x1="1" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.accent} stopOpacity={dark ? 0.20 : 0.10} /><Stop offset="1" stopColor={t.accent} stopOpacity="0" /></LinearGradient></Defs>
+      <Defs><RadialGradient id="profile-halo" cx="100%" cy="6%" r="75%"><Stop offset="0" stopColor={t.brand} stopOpacity={dark ? 0.16 : 0.10} /><Stop offset="1" stopColor={t.brand} stopOpacity="0" /></RadialGradient><LinearGradient id="profile-ray" x1="1" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.brand} stopOpacity={dark ? 0.20 : 0.10} /><Stop offset="1" stopColor={t.brand} stopOpacity="0" /></LinearGradient></Defs>
       <Rect width="480" height="180" fill="url(#profile-halo)" /><Path d="M 466 -20 L 490 -20 L 354 116 L 338 116 Z M 294 -28 L 316 -28 L 254 36 L 236 36 Z" fill="url(#profile-ray)" />
     </Svg>
   </View>;
@@ -29,7 +29,7 @@ export function StudentIdentity({ id,name,email,avatarUrl,onEdit,disabled,childr
   return <View testID="student-profile-identity" style={{alignItems:'center',gap:5,paddingVertical:4}}>
     <Pressable accessibilityRole="button" accessibilityLabel={avatarUrl?'Alterar foto do perfil':'Adicionar foto do perfil'} disabled={disabled} onPress={onEdit} style={({pressed})=>({width:112,height:112,marginBottom:4,opacity:pressed?.8:1,borderRadius:56})}>
       <UserAvatar user={{id,name,avatarUrl}} size={112} label={avatarUrl?`Foto de perfil de ${name}`:'Ícone de perfil do aluno'}/>
-      <View testID={avatarUrl?'avatar-camera':'avatar-add'} pointerEvents="none" style={{position:'absolute',right:0,bottom:0,width:32,height:32,borderRadius:16,borderWidth:2,borderColor:t.canvas??t.background,backgroundColor:t.accent,alignItems:'center',justifyContent:'center'}}>{avatarUrl?<Camera size={17} color="#fff" strokeWidth={2}/>:<Plus size={19} color="#fff" strokeWidth={2}/>}</View>
+      <View testID={avatarUrl?'avatar-camera':'avatar-add'} pointerEvents="none" style={{position:'absolute',right:0,bottom:0,width:32,height:32,borderRadius:16,borderWidth:2,borderColor:t.canvas??t.background,backgroundColor:t.primaryAction,alignItems:'center',justifyContent:'center'}}>{avatarUrl?<Camera size={17} color="#fff" strokeWidth={2}/>:<Plus size={19} color="#fff" strokeWidth={2}/>}</View>
     </Pressable>
     <Text style={{fontFamily:Fonts.sans,fontSize:20,lineHeight:26,fontWeight:'700',color:t.text,textAlign:'center',maxWidth:'100%'}}>{name}</Text>
     <Text style={{fontFamily:Fonts.sans,fontSize:12,lineHeight:17,color:t.textSecondary,textAlign:'center',maxWidth:'100%',...{overflowWrap:'anywhere'} as object}}>{email}</Text>

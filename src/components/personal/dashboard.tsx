@@ -41,7 +41,7 @@ function Shortcut({
         styles.shortcut,
         primary && styles.primaryShortcut,
         {
-          backgroundColor: primary ? t.accent : t.background,
+          backgroundColor: primary ? t.primaryAction : t.background,
           borderColor: primary ? t.accent : t.border,
           opacity: pressed ? 0.75 : 1,
         },
@@ -100,9 +100,9 @@ export function PersonalDashboard() {
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
-  const summaryGradient = "linear-gradient(110deg, #212225 0%, #BA2345 52%, #C62864 100%)";
+  const summaryGradient = `linear-gradient(110deg, ${t.primaryHover}, ${t.primaryAction})`;
   const summaryBackground: ViewStyle & { backgroundImage?: string } = {
-    backgroundColor: "#212225",
+    backgroundColor: t.primaryAction,
     ...(Platform.OS === "web"
       ? { backgroundImage: summaryGradient }
       : { experimental_backgroundImage: summaryGradient }),

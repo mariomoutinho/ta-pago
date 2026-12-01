@@ -43,7 +43,7 @@ export function EnrollmentNotifications({studio=false}:{studio?:boolean}={}){
     <Pressable {...(studio?studioWebProps:{})} accessibilityRole="button" accessibilityLabel={`Novidades${unread?`, ${unread} não lidas`:""}`} onPress={()=>{setOffer(false);setOpen(true);}}
       style={({pressed})=>({minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:10,backgroundColor:studio?t.background:t.backgroundElement,borderWidth:studio?1:0,borderColor:t.border,opacity:pressed?0.7:1})}>
       {studio?<StudioIcon name="bell" />:<Label size={20}>🔔</Label>}
-      {unread>0&&<View testID="news-unread-dot" accessibilityLabel="Há novidades não lidas" style={{position:'absolute',top:5,right:5,width:11,height:11,borderRadius:6,backgroundColor:'#ef3340',borderWidth:1,borderColor:t.background}}/>}
+      {unread>0&&<View testID="news-unread-dot" accessibilityLabel="Há novidades não lidas" style={{position:'absolute',top:5,right:5,width:11,height:11,borderRadius:6,backgroundColor:t.brand,borderWidth:1,borderColor:t.background}}/>}
     </Pressable>
     {offer&&!open&&<Dialog title="Receber notificações?" onClose={()=>setOffer(false)}>
       <Label>Saiba quando um aluno enviar um cadastro, concluir um treino ou deixar um feedback, mesmo com o Tá Pago fechado.</Label>
@@ -62,7 +62,7 @@ export function EnrollmentNotifications({studio=false}:{studio?:boolean}={}){
       <View style={{gap:8}}>{items.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.read?'Lida':'Não lida'}: ${item.title}`} disabled={busy}
         style={({pressed})=>({padding:14,borderRadius:10,borderWidth:1,borderColor:t.border,backgroundColor:pressed||!item.read?t.accentSoft:t.background,gap:7})}
         onPress={async()=>{setBusy(true);setError("");try{if(!item.read)await markRead([item.id]);setOpen(false);router.push(item.url as Href);}catch(error){setError(message(error));}finally{setBusy(false);}}}>
-        <View style={[s.row,{gap:8}]}><Label size={18}>{item.kind==='workout_completed'?'✓':item.kind==='feedback'?'✉':'+'}</Label><View style={{flex:1}}><Label bold={!item.read}>{item.title}</Label></View>{!item.read&&<View style={{width:8,height:8,borderRadius:4,backgroundColor:'#ef3340'}}/>}</View>
+        <View style={[s.row,{gap:8}]}><Label size={18}>{item.kind==='workout_completed'?'✓':item.kind==='feedback'?'✉':'+'}</Label><View style={{flex:1}}><Label bold={!item.read}>{item.title}</Label></View>{!item.read&&<View style={{width:8,height:8,borderRadius:4,backgroundColor:t.brand}}/>}</View>
         <Label size={11} muted>{new Date(item.createdAt).toLocaleString('pt-BR')}</Label>
       </Pressable>)}</View>
       <Notice error>{error}</Notice>

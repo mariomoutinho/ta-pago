@@ -19,7 +19,7 @@ export function StudioAction({ children, onPress, primary = false, label, disabl
   const [focused, setFocused] = useState(false), [hovered, setHovered] = useState(false);
   return <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel={label} disabled={disabled}
     onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
-    style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: focused || primary ? t.accent : t.border, backgroundColor: primary ? t.accent : hovered || pressed ? t.backgroundSelected : t.backgroundElement, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.45 : pressed ? 0.8 : 1 }, style]}>
+    style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: focused || primary ? t.accent : t.border, backgroundColor: primary ? hovered || pressed ? t.primaryHover : t.primaryAction : hovered || pressed ? t.backgroundSelected : t.backgroundElement, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.45 : pressed ? 0.8 : 1 }, style]}>
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
       {typeof children === "string" ? <Text style={{ fontFamily: Fonts.sans, fontSize: 13, fontWeight: "600", color: primary ? "#FFFFFF" : t.text }}>{children}</Text> : children}
     </View>

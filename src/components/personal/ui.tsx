@@ -117,11 +117,11 @@ export function Button({
         {
           backgroundColor:
             variant === "primary"
-              ? t.accent
+              ? t.primaryAction
               : variant === "danger"
-                ? t.accentSoft
+                ? t.dangerSoft
                 : t.backgroundElement,
-          borderColor: variant === "primary" ? t.accent : t.border,
+          borderColor: variant === "primary" ? t.primaryAction : t.controlBorder,
           opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
         },
       ]}
@@ -160,7 +160,7 @@ export function Field({ label, trailingAction, ...props }: TextInputProps & { la
           {
             color: t.text,
             backgroundColor: t.background,
-            borderColor: t.border,
+            borderColor: t.controlBorder,
           },
           props.multiline && { minHeight: 88, textAlignVertical: "top" },
           !!trailingAction && { paddingRight: 56 },
@@ -234,7 +234,7 @@ export function Notice({
       style={{
         padding: 14,
         borderRadius: 10,
-        backgroundColor: error ? t.accentSoft : t.backgroundElement,
+        backgroundColor: error ? t.dangerSoft : t.backgroundElement,
         marginVertical: 10,
       }}
     >

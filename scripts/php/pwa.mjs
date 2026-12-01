@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { Palette } from '../../src/constants/palette.ts';
 import { generateImageAsync } from '@expo/image-utils';
 
 // Exportação web para PHP. O worker opcional de notificações não cria cache offline.
@@ -8,18 +9,18 @@ export async function preparePwa(publicDir) {
   fs.mkdirSync(iconsDir,{recursive:true});
   for(const size of [180,192,512]){
     const {source}=await generateImageAsync({projectRoot:process.cwd(),cacheType:'tapago-pwa'}, {
-      src:'logotapago.png',width:size,height:size,resizeMode:'contain',backgroundColor:'#000000',removeTransparency:true,
+      src:'assets/branding/logo-dark.png',width:size,height:size,resizeMode:'contain',backgroundColor:Palette.dark.canvas,removeTransparency:true,
     });
     fs.writeFileSync(path.join(iconsDir,`icon-${size}.png`),source);
   }
-  const manifest={id:'/',name:'Tá Pago',short_name:'Tá Pago',lang:'pt-BR',start_url:'/',scope:'/',display:'standalone',background_color:'#000000',theme_color:'#000000',icons:[192,512].map(size=>({src:`/assets/pwa/icon-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'}))};
+  const manifest={id:'/',name:'Tá Pago',short_name:'Tá Pago',lang:'pt-BR',start_url:'/',scope:'/',display:'standalone',background_color:Palette.dark.canvas,theme_color:Palette.dark.canvas,icons:[192,512].map(size=>({src:`/assets/pwa/icon-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'}))};
   fs.writeFileSync(path.join(publicDir,'manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
   const file=path.join(publicDir,'index.html');
   const html=fs.readFileSync(file,'utf8');
   if(!html.includes('</head>') || html.includes('rel="manifest"'))throw new Error('HTML Expo incompatível com geração PWA');
   const meta=[
     '<link rel="manifest" href="/manifest.webmanifest" />',
-    '<meta name="theme-color" content="#000000" />',
+    `<meta name="theme-color" content="${Palette.dark.canvas}" />`,
     '<meta name="mobile-web-app-capable" content="yes" />',
     '<meta name="apple-mobile-web-app-capable" content="yes" />',
     '<meta name="apple-mobile-web-app-title" content="Tá Pago" />',

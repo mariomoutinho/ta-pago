@@ -1,3 +1,4 @@
+import { Palette } from '../../constants/palette';
 /** Captura local: nenhum quadro é enviado antes de o aluno salvar a fotografia. */
 export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null>): Promise<string | null> {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -8,8 +9,8 @@ export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null
     const dialog = document.createElement('dialog');
     if (typeof dialog.showModal !== 'function') { reject(new Error('Atualize o navegador para usar a câmera.')); return; }
     const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
-    const text = dark ? '#ffffff' : '#111111', background = dark ? '#111114' : '#ffffff';
-    Object.assign(dialog.style, { width: 'min(440px, calc(100vw - 32px))', maxHeight: 'calc(100dvh - 32px)', boxSizing: 'border-box', padding: '20px', border: '1px solid #777', borderRadius: '20px', color: text, background, fontFamily: 'system-ui, sans-serif', overflow: 'auto' });
+    const t = Palette[dark ? 'dark' : 'light'], text = t.text, background = t.background;
+    Object.assign(dialog.style, { width: 'min(440px, calc(100vw - 32px))', maxHeight: 'calc(100dvh - 32px)', boxSizing: 'border-box', padding: '20px', border: `1px solid ${t.controlBorder}`, borderRadius: '20px', color: text, background, fontFamily: 'system-ui, sans-serif', overflow: 'auto' });
     dialog.setAttribute('aria-label', 'Câmera do treino');
     const style = document.createElement('style');
     style.textContent = 'dialog[data-tapago-camera]::backdrop{background:rgba(0,0,0,.75)}';
@@ -25,7 +26,7 @@ export function captureBrowserPhoto(chooseExisting?: () => Promise<string | null
     const controls = document.createElement('div'); Object.assign(controls.style, { display: 'flex', flexWrap: 'wrap', gap: '8px' });
     function button(label: string, primary = false) {
       const item = document.createElement('button'); item.type = 'button'; item.textContent = label;
-      Object.assign(item.style, { minHeight: '44px', padding: '10px 14px', flex: '1', borderRadius: '10px', border: primary ? '0' : '1px solid #777', background: primary ? '#D4142C' : background, color: primary ? '#fff' : text, font: '600 14px system-ui', cursor: 'pointer' });
+      Object.assign(item.style, { minHeight: '44px', padding: '10px 14px', flex: '1', borderRadius: '10px', border: `1px solid ${primary ? t.primaryAction : t.controlBorder}`, background: primary ? t.primaryAction : background, color: primary ? t.onPrimary : text, font: '600 14px system-ui', cursor: 'pointer' });
       controls.append(item); return item;
     }
     const shutter = button('Fotografar', true), flip = button('Trocar câmera'), cancel = button('Cancelar');

@@ -1,6 +1,5 @@
 import { View } from "react-native";
 import Svg, { Defs, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from "react-native-svg";
-import { Colors } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useAppColorScheme } from "@/hooks/theme-preference";
 
@@ -18,9 +17,9 @@ export function RoutineGlow() {
         </LinearGradient>
         <Mask id="routine-glow-mask"><Rect width="480" height="260" fill="url(#routine-fade)" /></Mask>
         <RadialGradient id="routine-halo" cx="96%" cy="22%" r="72%">
-          <Stop offset="0" stopColor={Colors.light.accent} stopOpacity={dark ? 0.58 : 0.32} />
-          <Stop offset="0.4" stopColor={Colors.light.accent} stopOpacity={dark ? 0.22 : 0.12} />
-          <Stop offset="1" stopColor={Colors.light.accent} stopOpacity="0" />
+          <Stop offset="0" stopColor={t.brand} stopOpacity={dark ? 0.30 : 0.18} />
+          <Stop offset="0.4" stopColor={t.brand} stopOpacity={dark ? 0.12 : 0.08} />
+          <Stop offset="1" stopColor={t.brand} stopOpacity="0" />
         </RadialGradient>
         <LinearGradient id="routine-arc" x1="1" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={t.accent} stopOpacity="0" />

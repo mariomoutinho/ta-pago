@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(dir,entry.name)):[path.join(dir,entry.name)]);
+const old=/#(?:FF254D|FF1744|ED1740|EC103B|ED123C|83142D|D4142C|FF425B|FF2D55|FF3655|FF365F|CF1026|FF7182|F13B52|BA2345|C62864)\b/ig;
+const files=[...walk('src'),...walk('assets/studio'),...walk('native-android/app/src/main/res').filter(file=>file.endsWith('.xml')),'app.json','scripts/php/pwa.mjs'];
+const occurrences=files.filter(file=>/\.(tsx?|css|svg|xml|json|mjs)$/.test(file)).flatMap(file=>fs.readFileSync(file,'utf8').split('\n').flatMap((line,index)=>[...line.matchAll(old)].map(match=>({file,line:index+1,color:match[0]}))));
+const report={occurrences,exclusions:['Recursos históricos sem referência ativa: logotapago.png e banners originais','Animação Expo não montada nas rotas: cores azuis históricas','Fotografias, vídeos, imagens demo e emojis: cores originais','Erros e operações destrutivas: danger/dangerSoft','Bandeira do Brasil no seletor de país: cores oficiais']};
+fs.mkdirSync('data/warm-brand',{recursive:true});fs.writeFileSync('data/warm-brand/color-audit.json',JSON.stringify(report,null,2));
+assert.equal(occurrences.length,0,'Restam cores institucionais anteriores em fontes ativas');console.log('Nenhuma ocorrência da antiga paleta institucional nas fontes auditadas.');

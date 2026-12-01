@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTheme } from "@/hooks/use-theme";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { api, message } from "@/features/personal/api";
@@ -54,6 +55,7 @@ const initial: EnrollmentDraft = {
   policyVersion,
 };
 export default function EnrollmentForm() {
+  const t = useTheme();
   const { token } = useLocalSearchParams<{ token: string }>();
   const [info, setInfo] = useState<PublicEnrollment | null>(null),
     [error, setError] = useState(""),
@@ -177,7 +179,7 @@ export default function EnrollmentForm() {
                 accessibilityValue={{ min: 0, max: 5, now: step + 1 }}
                 style={{
                   height: 6,
-                  backgroundColor: "#ddd",
+                  backgroundColor: t.backgroundSelected,
                   borderRadius: 4,
                   marginTop: 12,
                 }}
@@ -186,7 +188,7 @@ export default function EnrollmentForm() {
                   style={{
                     height: 6,
                     width: `${(step + 1) * 20}%`,
-                    backgroundColor: "#D4142C",
+                    backgroundColor: t.primaryAction,
                     borderRadius: 4,
                   }}
                 />

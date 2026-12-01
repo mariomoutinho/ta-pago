@@ -92,7 +92,7 @@ export function WorkoutExerciseList({ items, disabled = false, change, itemMenu,
       const name = title(block), open = expanded.has(key), index = ids.indexOf(key);
       const keys = block.items.map(exerciseKey), checked = keys.every(key => selected.has(key));
       const done = !!finished && block.items.every(finished);
-      return <Card style={{ padding: 10, marginBottom: 8, borderRadius: 10, backgroundColor: done ? t.accent : t.background, borderColor: keys.some(key => selected.has(key)) ? t.accent : t.border }}>
+      return <Card style={{ padding: 10, marginBottom: 8, borderRadius: 10, backgroundColor: done ? t.primaryAction : t.background, borderColor: keys.some(key => selected.has(key)) ? t.accent : t.border }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
           {change && handle}
           {change && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}

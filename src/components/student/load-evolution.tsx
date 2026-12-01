@@ -5,7 +5,7 @@ import ClipboardCheck from 'lucide-react-native/icons/clipboard-check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import Dumbbell from 'lucide-react-native/icons/dumbbell';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
-import { Fonts, Colors } from '@/constants/theme';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/features/personal/use-resource';
 import { formatDate } from '@/features/personal/api';
@@ -24,9 +24,9 @@ export function LoadEvolution({ workout, tab, changeTab }: { workout: WorkoutDat
   const exercises = resource.data?.exercises ?? [], chartExercises = exercises.filter(item => item.mode !== 'none'), exercise = chartExercises.find(item => item.id === exerciseId) ?? chartExercises[0];
   const points = exercise ? periodPoints(exercise.points, period, brazilToday()) : [], summary = loadSummary(points);
   const lastDate = exercises.flatMap(item => item.points.map(point => point.date)).sort().at(-1);
-  const gradient = `linear-gradient(110deg, ${t.accent}, ${Colors.light.accent})`;
+  const gradient = `linear-gradient(110deg, ${t.primaryAction}, ${t.primaryHover})`;
   const activeFill: ViewStyle & { backgroundImage?: string } = Platform.OS === 'web' ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };
-  const tabStyle = (active: boolean): ViewStyle => ({ flex: 1, minHeight: 44, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: active ? t.accent : 'transparent' });
+  const tabStyle = (active: boolean): ViewStyle => ({ flex: 1, minHeight: 44, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: active ? t.primaryAction : 'transparent' });
   return <View style={{ gap: 12 }}>
     <RoutineBanner title={workout.name} compact detail={tab === 'graficos' ? 'Acompanhe a evolução das cargas registradas' : 'Exercícios e alterações de carga'} brand={false} photo={tab === 'planilha'} />
     <View style={{ padding: 10, gap: 8, borderWidth: 1, borderColor: t.border, borderRadius: 16, backgroundColor: t.background }}>

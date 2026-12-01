@@ -193,7 +193,7 @@ export function EvaluationForm({
           style={{
             height: 7,
             borderRadius: 5,
-            backgroundColor: t.accent,
+            backgroundColor: t.primaryAction,
             width: `${(answered / template.questions.length) * 100}%`,
           }}
         />

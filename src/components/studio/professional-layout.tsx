@@ -51,7 +51,7 @@ function SidebarItem({ item, collapsed, active, navigate }: { item: typeof route
       accessibilityRole="link" accessibilityLabel={item.label} accessibilityState={{ selected: active }} accessibilityHint={collapsed ? item.label : undefined}
       onPress={navigate} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
       style={({ pressed }) => ({ minHeight: 44, borderRadius: 9, paddingHorizontal: collapsed ? 12 : 14, flexDirection: "row", alignItems: "center", justifyContent: collapsed ? "center" : "flex-start", gap: 12, backgroundColor: active ? t.accentSoft : hovered || pressed ? t.backgroundElement : "transparent", borderWidth: 1, borderColor: focused ? t.accent : "transparent" })}>
-      {active && <View style={{ position: "absolute", left: -1, top: 7, bottom: 7, width: 3, borderRadius: 2, backgroundColor: t.accent }} />}
+      {active && <View style={{ position: "absolute", left: -1, top: 7, bottom: 7, width: 3, borderRadius: 2, backgroundColor: t.primaryAction }} />}
       <Icon size={20} strokeWidth={Studio.strokeWidth} color={active ? t.accent : t.textSecondary} />
       {!collapsed && <Text numberOfLines={1} style={{ color: active ? t.accent : t.textSecondary, fontFamily: Fonts.sans, fontSize: 13, fontWeight: active ? "600" : "400" }}>{item.label}</Text>}
     </Pressable>

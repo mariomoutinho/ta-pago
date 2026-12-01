@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AppState,
   Animated,
@@ -11,6 +11,8 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+
+import { useTheme } from "@/hooks/use-theme";
 
 const slides = [
   {
@@ -31,11 +33,12 @@ const slides = [
 ];
 
 export function WelcomeCarousel() {
+  const t = useTheme(), styles = createStyles(t);
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const compact = screenWidth < 700;
   const short = compact && screenHeight < 740;
   const smallPhone = compact && screenHeight < 620;
-  const offset = useRef(new Animated.Value(0)).current;
+  const [offset] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState(0);
   const [foreground, setForeground] = useState(AppState.currentState === "active");
@@ -123,23 +126,23 @@ export function WelcomeCarousel() {
   );
 }
 
-const styles = StyleSheet.create({
-  carousel: { backgroundColor: "#0B0B0D", borderRadius: 24, overflow: "hidden", paddingTop: 20 },
+const createStyles = (t: ReturnType<typeof useTheme>) => StyleSheet.create({
+  carousel: { backgroundColor: t.backgroundElement, borderRadius: 24, overflow: "hidden", paddingTop: 20 },
   compactCarousel: { paddingTop: 12, borderRadius: 18 },
-  accent: { height: 3, width: 40, borderRadius: 2, backgroundColor: "#CF1026", marginLeft: 24, marginBottom: 12 },
+  accent: { height: 3, width: 40, borderRadius: 2, backgroundColor: t.brand, marginLeft: 24, marginBottom: 12 },
   compactAccent: { height: 2, marginLeft: 18, marginBottom: 8 },
   slide: { paddingHorizontal: 24, paddingBottom: 8, minHeight: 158, justifyContent: "center" },
   compactSlide: { paddingHorizontal: 18, minHeight: 0, paddingBottom: 0 },
-  eyebrow: { fontSize: 10, fontWeight: "700", color: "#FF7182", letterSpacing: 1.5 },
-  title: { fontSize: 32, lineHeight: 39, fontWeight: "800", color: "#FFFFFF", marginVertical: 16 },
+  eyebrow: { fontSize: 10, fontWeight: "700", color: t.accent, letterSpacing: 1.5 },
+  title: { fontSize: 32, lineHeight: 39, fontWeight: "800", color: t.text, marginVertical: 16 },
   compactTitle: { fontSize: 23, lineHeight: 27, marginVertical: 6 },
   smallTitle: { fontSize: 20, lineHeight: 23, marginVertical: 2 },
-  description: { color: "#B5B5BF", fontSize: 15, lineHeight: 24 },
+  description: { color: t.textSecondary, fontSize: 15, lineHeight: 24 },
   compactDescription: { fontSize: 12, lineHeight: 17 },
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingBottom: 12 },
   compactControls: { paddingHorizontal: 6, paddingBottom: 0 },
   dots: { flexDirection: "row" },
   dotTarget: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#686872" },
-  dotActive: { width: 24, backgroundColor: "#F13B52" },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: t.textMuted },
+  dotActive: { width: 24, backgroundColor: t.primaryAction },
 });

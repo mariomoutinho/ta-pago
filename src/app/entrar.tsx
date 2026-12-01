@@ -143,7 +143,7 @@ export default function SignIn({ afterLogin = "/" }: { afterLogin?: Href } = {})
             {!register && <View style={{ gap: 4, marginBottom: 14 }}>
               <Pressable accessibilityRole="checkbox" accessibilityLabel="Lembrar e-mail e senha" accessibilityState={{ checked: remember, disabled: busy }} disabled={busy} onPress={() => setRemember(current => !current)}
                 style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-                <View style={{ width: 22, height: 22, borderWidth: 1, borderRadius: 5, borderColor: remember ? t.accent : t.border, backgroundColor: remember ? t.accent : t.background, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ width: 22, height: 22, borderWidth: 1, borderRadius: 5, borderColor: remember ? t.accent : t.border, backgroundColor: remember ? t.primaryAction : t.background, alignItems: "center", justifyContent: "center" }}>
                   {remember && <Check size={16} color="#ffffff" strokeWidth={2} />}
                 </View>
                 <Label size={13}>Lembrar e-mail e senha</Label>

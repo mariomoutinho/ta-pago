@@ -22,7 +22,7 @@ export function StudentExerciseList({ items, completion, finished, pendingId, re
     {blocks.map(block => {
       const active = block.items.find(item => item.id === pendingId), showRest = !!active && hiddenRest !== pendingId;
       const open = expanded.has(block.id), done = block.items.every(finished), name = block.items.map(item => item.exercise?.name ?? 'Exercício').join(' + ');
-      return <View key={block.id} testID="student-execution-exercise" style={{ borderWidth: 1, borderColor: t.border, borderRadius: 10, padding: 8, gap: 0, backgroundColor: done ? t.accent : t.background }}>
+      return <View key={block.id} testID="student-execution-exercise" style={{ borderWidth: 1, borderColor: t.border, borderRadius: 10, padding: 8, gap: 0, backgroundColor: done ? t.primaryAction : t.background }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Detalhes de ${name}`} aria-expanded={open} onPress={() => toggle(block.id)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', gap: 2 }}>{block.items.map(item => <Text key={exerciseKey(item)} style={{ fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, color: done ? '#fff' : t.text, fontWeight: '700' }}>{item.exercise?.name}</Text>)}{showRest && active && <Label size={11} muted>{initialSeries(active).map(row => `${row.sets} séries · ${row.repetitions} repetições`).join(' / ')}</Label>}</Pressable>
           <View>{block.items.map(item => <View key={exerciseKey(item)}>{completion(item)}</View>)}</View>

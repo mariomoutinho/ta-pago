@@ -35,7 +35,7 @@ export function StudentLayout({ children }: { children: ReactNode }) {
           <Pressable accessibilityRole="link" accessibilityLabel="Ir para o início" onPress={() => router.push("/")}><Brand compact student /></Pressable>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <IconButton label={scheme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"} onPress={toggleTheme}>{scheme === "dark" ? <Sun size={20} color={t.textSecondary} /> : <Moon size={20} color={t.textSecondary} />}</IconButton>
-            <View><IconButton label="Notificações" expanded={notifications} onPress={() => { setNotifications(true);void socialNews.reload(); }}><Bell size={22} strokeWidth={1.75} color={t.text} /></IconButton>{!!socialNews.data?.unreadCount&&<View testID="social-unread-indicator" accessibilityLabel={`${socialNews.data.unreadCount} notificações não lidas`} style={{position:'absolute',right:6,top:5,width:8,height:8,borderRadius:4,backgroundColor:t.accent}}/>}</View>
+            <View><IconButton label="Notificações" expanded={notifications} onPress={() => { setNotifications(true);void socialNews.reload(); }}><Bell size={22} strokeWidth={1.75} color={t.text} /></IconButton>{!!socialNews.data?.unreadCount&&<View testID="social-unread-indicator" accessibilityLabel={`${socialNews.data.unreadCount} notificações não lidas`} style={{position:'absolute',right:6,top:5,width:8,height:8,borderRadius:4,backgroundColor:t.primaryAction}}/>}</View>
           </View>
         </View>
         <View style={{ flex: 1 }}>{children}</View>
@@ -43,7 +43,7 @@ export function StudentLayout({ children }: { children: ReactNode }) {
           {tabs.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? path === "/" || path.startsWith('/social') : href === "/perfil" ? path === "/perfil" || path.startsWith("/acompanhamento") || path.startsWith("/grupos") : path.startsWith(href);
             return <Pressable key={href} accessibilityRole="tab" accessibilityLabel={label} aria-selected={active} accessibilityState={{ selected: active }} onPress={() => router.push(href as Href)} style={({ pressed }) => ({ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.6 : 1 })}>
-              <Icon size={22} strokeWidth={1.75} color={active ? t.text : t.textSecondary} /><Text style={{ fontFamily: Fonts.sans, fontSize: 11, color: active ? t.accent : t.textSecondary, fontWeight: active ? "600" : "400" }}>{label}</Text>
+              <Icon size={22} strokeWidth={1.75} color={active ? t.accent : t.textSecondary} /><Text style={{ fontFamily: Fonts.sans, fontSize: 11, color: active ? t.accent : t.textSecondary, fontWeight: active ? "600" : "400" }}>{label}</Text>
             </Pressable>;
           })}
         </View>

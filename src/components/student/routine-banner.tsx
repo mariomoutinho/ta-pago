@@ -18,7 +18,7 @@ export function RoutineBanner({ title, detail, period, compact = false, photo = 
   const background = (value: string): ViewStyle & { backgroundImage?: string } => Platform.OS === 'web' ? { backgroundImage: value } : { experimental_backgroundImage: value };
   const Icon = compact ? BicepsFlexed : Dumbbell;
   return <View testID="student-routine-banner" style={[{ minHeight: compact ? 72 : 128, borderRadius: 16, borderWidth: 1, borderColor: `${t.accent}66`, backgroundColor: t.background, overflow: 'hidden', justifyContent: 'center', boxShadow: `0px 6px 24px ${t.accent}12` }, background(gradient)]}>
-    {photo && <Image accessible={false} source={dark ? require('../../../assets/images/routine-dumbbells.png') : require('../../../assets/images/routine-dumbbells-light.png')} resizeMode="cover" style={{ position: 'absolute', right: 0, top: 0, width: '65%', height: '100%', opacity: dark ? 0.8 : 1 }} />}
+    {photo && <Image accessible={false} source={dark ? require('../../../assets/branding/routine-dark.png') : require('../../../assets/branding/routine-light.png')} resizeMode="cover" style={{ position: 'absolute', right: 0, top: 0, width: '65%', height: '100%', opacity: dark ? 0.8 : 1 }} />}
     <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, background(fade)]} />
     <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 }}>
       <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accentSoft }}><Icon size={26} color={t.accent} strokeWidth={1.7} /></View>

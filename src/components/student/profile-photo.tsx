@@ -20,7 +20,7 @@ type Profile = {bio:string;discoverable:boolean;notificationsEnabled:boolean;ava
 type Me = {profile:Profile|null};
 function PhotoAction({children,icon,danger=false,disabled,onPress}:{children:string;icon:ReactNode;danger?:boolean;disabled:boolean;onPress:()=>void}){
   const t=useTheme();
-  return <Pressable accessibilityRole="button" accessibilityLabel={children} disabled={disabled} onPress={onPress} style={({pressed})=>({minHeight:46,borderWidth:1,borderColor:t.border,backgroundColor:t.background,borderRadius:10,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:10,opacity:disabled?.5:pressed?.7:1})}>{icon}<Text style={{flex:1,fontFamily:Fonts.sans,fontSize:13,color:danger?t.accent:t.text}}>{children}</Text>{!danger&&<ChevronRight size={17} color={t.textSecondary}/>}</Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={children} disabled={disabled} onPress={onPress} style={({pressed})=>({minHeight:46,borderWidth:1,borderColor:t.border,backgroundColor:t.background,borderRadius:10,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:10,opacity:disabled?.5:pressed?.7:1})}>{icon}<Text style={{flex:1,fontFamily:Fonts.sans,fontSize:13,color:danger?t.danger:t.text}}>{children}</Text>{!danger&&<ChevronRight size={17} color={t.textSecondary}/>}</Pressable>;
 }
 export function StudentProfilePhoto(){
   const {user}=useSession(),me=useResource<Me>('/social/me'),t=useTheme(),{height}=useWindowDimensions();
@@ -58,7 +58,7 @@ export function StudentProfilePhoto(){
         {confirmation?<View style={{gap:12}}><Label size={15} bold>{confirmation==='remove'?'Remover foto do perfil?':'Descartar a nova fotografia?'}</Label><Label size={13} muted>{confirmation==='remove'?'Sua foto será desvinculada do perfil. Fotografias de treinos e publicações serão preservadas.':'A fotografia atual será mantida.'}</Label><Button disabled={locked} variant={confirmation==='remove'?'danger':'primary'} onPress={()=>confirmation==='remove'?void persist(true):reset()}>{busy?'Removendo…':confirmation==='remove'?'Confirmar remoção':'Descartar alteração'}</Button><Button disabled={locked} variant="secondary" onPress={()=>setConfirmation(null)}>Continuar editando</Button></View>:<>
           <PhotoAction disabled={locked} icon={<ImageIcon size={18} color={t.text}/>} onPress={()=>void pick()}>Escolher da galeria</PhotoAction>
           {cameraSupported&&<PhotoAction disabled={locked} icon={<Camera size={18} color={t.text}/>} onPress={()=>void pick(true)}>Tirar uma foto</PhotoAction>}
-          {!!asset&&<PhotoAction disabled={locked} danger icon={<Trash2 size={18} color={t.accent}/>} onPress={()=>setConfirmation('remove')}>Remover foto</PhotoAction>}
+          {!!asset&&<PhotoAction disabled={locked} danger icon={<Trash2 size={18} color={t.danger}/>} onPress={()=>setConfirmation('remove')}>Remover foto</PhotoAction>}
           {!!photo&&<Button disabled={locked} onPress={()=>void persist()}>{busy?'Salvando…':'Salvar'}</Button>}
           {picking&&<Label size={12} muted>Preparando fotografia…</Label>}
         </>}
