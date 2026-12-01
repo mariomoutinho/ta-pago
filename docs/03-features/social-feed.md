@@ -40,7 +40,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -116,7 +116,7 @@ Desativar feed e manter calendário salva atividade privada, com recibo interno 
 
 Novas publicações abrem com “Salvar no meu calendário” ativado e “Registrar nova atividade”, inclusive em musculação. O formulário mostra nome, data, horário e duração para conferência; o atleta pode desativar o calendário e publicar somente no feed. Selecionar uma sessão concluída reutiliza o registro e as fotos, sem duplicar a execução. O registro manual de musculação não cria prescrição, WorkoutCompletion nem avanço de rotina.
 
-Ao editar uma publicação antiga sem sessão vinculada, o atleta pode ativar “Salvar no meu calendário” e preencher a atividade ou selecionar uma sessão própria concluída. A publicação mantém seu ID, comentários e reações; suas imagens passam a referenciar as fotos do calendário. Edição repetida e reenvio após falha de rede reutilizam a sessão e as fotos. Uma publicação já vinculada não pode ser transferida para outra sessão. Express/SQLite e PHP/MySQL aplicam essas regras em transação, validando propriedade e recusando registros futuros.
+Ao editar uma publicação, o atleta pode alterar “Tipo de atividade” e “Treino ou atividade”, associar outra sessão própria concluída, retirar o vínculo ou registrar explicitamente uma nova atividade no calendário. Mudar a modalidade limpa a seleção incompatível e desativa o calendário até uma nova escolha. A sessão vinculada é carregada individualmente mesmo quando está fora da lista das 80 sessões recentes. A publicação mantém ID, fotos, comentários e reações. Trocar ou retirar o vínculo preserva a sessão e as fotos do calendário anterior; as imagens são copiadas para o novo destino com chave idempotente. Edição repetida reutiliza a sessão e as fotos. Express/SQLite e PHP/MySQL aplicam essas regras em transação, validando propriedade, conclusão e correspondência da modalidade, sem criar WorkoutCompletion nem avançar a rotina.
 
 ## Grupos, desafios e notificações
 
@@ -130,4 +130,4 @@ O sino mantém publicações do professor e acrescenta solicitação/aceite, rea
 
 Origem das fotos sintéticas: `assets/demo-social/README.md`. Testes Node/seed: `tests/personal/social*.test.ts`; navegador: `tests/personal/browser/social-*.spec.ts`; MySQL/PHP: `npm run php:social-test`, incluindo ensaio da migração. Capturas locais da conta autorizada exigem SOCIAL_LOCAL_REVIEW=1 e ficam em data/social-review, fora do corpus de conhecimento.
 
-Em 01/12/2026, 11 testes de API, 125 verificações sociais PHP/MySQL e quatro fluxos Playwright nos temas claro/escuro passaram. A regressão cobre publicação com foto e calendário ativado por padrão, leitura da foto no dia, vinculação de post antigo pela edição, reenvio idempotente, opção explícita de publicar somente no feed e preservação da rotina prescrita. Os ensaios usam contas e bancos sintéticos. Tipos do aplicativo/servidor, lint do formulário e build web passaram. docs:test e code:test mantêm as falhas preexistentes de links simbólicos/proveniência no Windows; a busca knowledge:context retornou INVALID_EVIDENCE, sem mudança da camada RAG nesta tarefa.
+Em 01/12/2026, 12 testes de API, 141 verificações sociais PHP/MySQL e quatro fluxos Playwright nos temas claro/escuro passaram. A regressão cobre publicação com foto e calendário ativado por padrão, leitura da foto no dia, vinculação de post antigo pela edição, troca de modalidade e sessão, desvinculação, preservação de imagens e interações, rejeição de sessões alheias/em andamento e reenvio idempotente. Os ensaios usam contas e bancos sintéticos e conferem a preservação da rotina prescrita. Tipos do aplicativo/servidor, lint do formulário e build web passaram. docs:test e code:test mantêm as falhas preexistentes de links simbólicos/proveniência no Windows; a busca knowledge:context retornou INVALID_EVIDENCE, sem mudança da camada RAG nesta tarefa.

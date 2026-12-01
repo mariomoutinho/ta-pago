@@ -30,17 +30,42 @@ trait SocialPosts {
     }
     private function socialEdit(string $id,array $body): array {
         $d=$this->validation->parse('socialPostEditSchema',$body);$p=$this->socialPost($id);ensure($p['authorId']===$this->user['id'],'Edite somente suas publicações.',403);$challenge=($d['groupId']??null)===$p['groupId']?$p['challengeId']:null;$this->socialTarget($d,$challenge);
-        $s=$p['sessionId']?$this->db->one('TrainingSession','id=?',[$p['sessionId']]):null;
-        ensure(!$s||empty($d['sessionId'])||$d['sessionId']===$s['id'],'A publicação já está vinculada a uma atividade.');
-        if($d['saveToCalendar']&&!$s){
-            ensure(empty($d['sessionId'])||empty($d['activity']),'Associe uma sessão ou registre uma atividade.');
-            if(!empty($d['sessionId'])){$s=$this->db->one('TrainingSession',"id=? AND accountId=? AND status='COMPLETED'",[$d['sessionId'],$this->user['id']]);ensure($s!==null,'Selecione uma sessão sua já concluída.',409);}
-            elseif(isset($d['activity'])){$a=$d['activity'];$start=strtotime($a['startedAt']);ensure($p['modality']===$a['modality']&&$start!==false&&$start+$a['durationSeconds']<=time(),'Confira a modalidade e a data da atividade.');$s=$this->db->one('TrainingSession','accountId=? AND requestId=?',[$this->user['id'],'social-edit:'.$id])??$this->db->create('TrainingSession',['accountId'=>$this->user['id'],'requestId'=>'social-edit:'.$id,'name'=>$a['name'],'modality'=>$a['modality'],'comment'=>$a['comment'],'startedAt'=>at($start),'endedAt'=>at($start+$a['durationSeconds']),'durationSeconds'=>$a['durationSeconds'],'localDate'=>$this->trainingDate(at($start)),'status'=>'COMPLETED','prescription'=>['exercises'=>[]]]);}
-            ensure($s!==null,'Selecione uma atividade para salvar no calendário.');
+        ensure(empty($d['sessionId'])||empty($d['activity']),'Associe uma sessão ou registre uma atividade.');
+        $target=array_key_exists('sessionId',$d)?$d['sessionId']:$p['sessionId'];
+        $s=$target?$this->db->one('TrainingSession',"id=? AND accountId=? AND status='COMPLETED'",[$target,$this->user['id']]):null;
+        ensure(!$target||$s!==null,'Selecione uma sessão sua já concluída.',409);
+        if($d['saveToCalendar']&&isset($d['activity'])){
+            $a=$d['activity'];$start=strtotime($a['startedAt']);ensure(($d['modality']??$p['modality'])===$a['modality']&&$start!==false&&$start+$a['durationSeconds']<=time(),'Confira a modalidade e a data da atividade.');
+            $request='social-edit:'.$id.':'.substr(hash('sha256',implode("\n",[$a['name'],$a['modality'],$a['startedAt'],(string)$a['durationSeconds'],$a['comment']??''])),0,24);
+            $s=$this->db->one('TrainingSession','accountId=? AND requestId=?',[$this->user['id'],$request])??$this->db->create('TrainingSession',['accountId'=>$this->user['id'],'requestId'=>$request,'name'=>$a['name'],'modality'=>$a['modality'],'comment'=>$a['comment'],'startedAt'=>at($start),'endedAt'=>at($start+$a['durationSeconds']),'durationSeconds'=>$a['durationSeconds'],'localDate'=>$this->trainingDate(at($start)),'status'=>'COMPLETED','prescription'=>['exercises'=>[]]]);
         }
-        $refs=$d['media']??null;if($refs===null&&$d['saveToCalendar'])$refs=array_map(fn($m)=>$m['assetId']?['assetId'=>$m['assetId']]:['sessionPhotoId'=>$m['sessionPhotoId']],$this->db->rows('SocialPostMedia','postId=?',[$id],'position ASC'));
-        if($refs!==null){$this->db->query('DELETE FROM SocialPostMedia WHERE postId=?',[$id]);$this->socialMediaSave($id,$refs,$s['id']??null,$d['saveToCalendar']);}
-        return $this->db->update('SocialPost',$id,['caption'=>$d['caption'],'visibility'=>$d['visibility'],'groupId'=>$d['groupId']??null,'challengeId'=>$d['visibility']==='GROUP'?$challenge:null,...($s?['sessionId'=>$s['id'],'activityName'=>$s['name'],'activityDate'=>$s['localDate']]:[])]);
+        ensure(!$d['saveToCalendar']||$s!==null,'Selecione uma atividade para salvar no calendário.');
+        ensure(!$s||!isset($d['modality'])||$d['modality']===$s['modality'],'O tipo de atividade deve corresponder ao treino selecionado.');
+        $changed=$p['sessionId']!==($s['id']??null);$modality=$s['modality']??$d['modality']??$p['modality'];
+        $name=$s['name']??($changed||$modality!==$p['modality']?'':$p['activityName']);
+        $refs=$d['media']??null;$oldMedia=$this->db->rows('SocialPostMedia','postId=?',[$id],'position ASC');
+        ensure($d['caption']!==''||count($refs??$oldMedia)>0||$s||$name!=='','A publicação precisa de conteúdo.');
+        if($refs===null&&($d['saveToCalendar']||$changed))$refs=array_map(fn($m)=>$m['assetId']?['assetId'=>$m['assetId']]:['sessionPhotoId'=>$m['sessionPhotoId']],$oldMedia);
+        if($refs!==null){$refs=$this->socialMoveEditedPhotos($refs,$s['id']??null);$this->db->query('DELETE FROM SocialPostMedia WHERE postId=?',[$id]);$this->socialMediaSave($id,$refs,$s['id']??null,$d['saveToCalendar']||$changed);}
+        return $this->db->update('SocialPost',$id,['caption'=>$d['caption'],'modality'=>$modality,'visibility'=>$d['visibility'],'groupId'=>$d['groupId']??null,'challengeId'=>$d['visibility']==='GROUP'?$challenge:null,'sessionId'=>$s['id']??null,'activityName'=>$name,'activityDate'=>$s['localDate']??($changed||$modality!==$p['modality']?null:$p['activityDate'])]);
+    }
+    private function socialMoveEditedPhotos(array $refs,?string $session): array {
+        $result=[];
+        foreach($refs as $ref){
+            if(empty($ref['sessionPhotoId'])||!empty($ref['assetId'])){$result[]=$ref;continue;}
+            $source=$this->db->required('TrainingSessionPhoto','id=?',[$ref['sessionPhotoId']]);
+            $this->db->required('TrainingSession',"id=? AND accountId=? AND status='COMPLETED'",[$source['sessionId'],$this->user['id']]);
+            if($source['sessionId']===$session){$result[]=$ref;continue;}
+            $request='social-photo:'.$source['id'];
+            if($session){
+                $old=$this->db->one('TrainingSessionPhoto','sessionId=? AND requestId=?',[$session,$request]);
+                ensure($old||count($this->db->rows('TrainingSessionPhoto','sessionId=?',[$session]))<12,'Limite de fotografias no calendário.');
+                $copy=$old??$this->db->create('TrainingSessionPhoto',['sessionId'=>$session,'requestId'=>$request,'image'=>$source['image'],'thumbnail'=>$source['thumbnail']]);$result[]=['sessionPhotoId'=>$copy['id']];
+            }else{
+                $copy=$this->db->one('SocialAsset','ownerId=? AND requestId=?',[$this->user['id'],$request])??$this->db->create('SocialAsset',['ownerId'=>$this->user['id'],'requestId'=>$request,'image'=>$source['image'],'thumbnail'=>$source['thumbnail']]);$result[]=['assetId'=>$copy['id']];
+            }
+        }
+        return $result;
     }
     private function socialAsset(array $body): array {
         $request=$body['requestId']??null;ensure(is_string($request)&&strlen($request)>=8&&strlen($request)<=100,'Identificador inválido');$bytes=[];

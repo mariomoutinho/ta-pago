@@ -1,4 +1,5 @@
 import type { Db } from './db';
+import { createHash } from 'node:crypto';
 import { HttpError } from './evaluations';
 import { socialSubmissionSchema, socialPostEditSchema } from '../shared/social';
 import { localTrainingDate } from '../shared/training-session';
@@ -78,23 +79,43 @@ export async function editSocialPost(db: Db, ctx: SocialContext, id: string, bod
     const p = await tx.socialPost.findFirst({ where: { id, authorId: ctx.viewer, deletedAt: null, published: true } }); if (!p) throw new HttpError(404, 'Publicação indisponível');
     const groupId = data.visibility === 'GROUP' ? data.groupId ?? p.groupId : null;
     await validateTarget(tx, ctx, data.visibility, groupId, groupId === p.groupId ? p.challengeId : null);
-    let session = p.sessionId ? await tx.trainingSession.findUnique({ where: { id: p.sessionId } }) : null;
-    if (session && data.sessionId && data.sessionId !== session.id) throw new HttpError(400, 'A publicação já está vinculada a uma atividade.');
-    if (data.saveToCalendar && !session) {
-      if (data.sessionId && data.activity) throw new HttpError(400, 'Associe uma sessão ou registre uma atividade.');
-      if (data.sessionId) {
-        session = await tx.trainingSession.findFirst({ where: { id: data.sessionId, accountId: ctx.viewer, status: 'COMPLETED' } });
-        if (!session) throw new HttpError(409, 'Selecione uma sessão sua já concluída.');
-      } else if (data.activity) {
+    if (data.sessionId && data.activity) throw new HttpError(400, 'Associe uma sessão ou registre uma atividade.');
+    const targetId = data.sessionId === undefined ? p.sessionId : data.sessionId;
+    let session = targetId ? await tx.trainingSession.findFirst({ where: { id: targetId, accountId: ctx.viewer, status: 'COMPLETED' } }) : null;
+    if (targetId && !session) throw new HttpError(409, 'Selecione uma sessão sua já concluída.');
+    if (data.saveToCalendar && data.activity) {
         const activity = data.activity, start = new Date(activity.startedAt);
-        if (p.modality !== activity.modality || +start + activity.durationSeconds * 1000 > Date.now()) throw new HttpError(400, 'Confira a modalidade e a data da atividade.');
-        session = await tx.trainingSession.upsert({ where: { accountId_requestId: { accountId: ctx.viewer, requestId: `social-edit:${id}` } }, update: {}, create: { ...activity, accountId: ctx.viewer, requestId: `social-edit:${id}`, startedAt: start, endedAt: new Date(+start + activity.durationSeconds * 1000), localDate: localTrainingDate(start), status: 'COMPLETED', prescription: { exercises: [] } } });
-      }
-      if (!session) throw new HttpError(400, 'Selecione uma atividade para salvar no calendário.');
+        if ((data.modality ?? p.modality) !== activity.modality || +start + activity.durationSeconds * 1000 > Date.now()) throw new HttpError(400, 'Confira a modalidade e a data da atividade.');
+        const fingerprint = createHash('sha256').update([activity.name, activity.modality, activity.startedAt, String(activity.durationSeconds), activity.comment ?? ''].join('\n')).digest('hex').slice(0,24), requestId = `social-edit:${id}:${fingerprint}`;
+        session = await tx.trainingSession.upsert({ where: { accountId_requestId: { accountId: ctx.viewer, requestId } }, update: {}, create: { ...activity, accountId: ctx.viewer, requestId, startedAt: start, endedAt: new Date(+start + activity.durationSeconds * 1000), localDate: localTrainingDate(start), status: 'COMPLETED', prescription: { exercises: [] } } });
     }
-    if (!data.caption && !(data.media?.length ?? await tx.socialPostMedia.count({ where: { postId: id } })) && !p.sessionId && !p.activityName) throw new HttpError(400, 'A publicação precisa de conteúdo.');
-    await tx.socialPost.update({ where: { id }, data: { caption: data.caption, visibility: data.visibility, groupId, challengeId: groupId === p.groupId ? p.challengeId : null, ...(session ? { sessionId: session.id, activityName: session.name, activityDate: session.localDate } : {}) } });
-    const references = data.media ?? (data.saveToCalendar ? (await tx.socialPostMedia.findMany({ where: { postId: id }, orderBy: { position: 'asc' } })).map(m => m.assetId ? { assetId: m.assetId } : { sessionPhotoId: m.sessionPhotoId! }) : undefined);
-    if (references) { await tx.socialPostMedia.deleteMany({ where: { postId: id } }); await savePostMedia(tx, ctx, id, references, session?.id, data.saveToCalendar); }
+    if (data.saveToCalendar && !session) throw new HttpError(400, 'Selecione uma atividade para salvar no calendário.');
+    if (session && data.modality && data.modality !== session.modality) throw new HttpError(400, 'O tipo de atividade deve corresponder ao treino selecionado.');
+    const changedSession = p.sessionId !== (session?.id ?? null);
+    const modality = session?.modality ?? data.modality ?? p.modality;
+    const activityName = session?.name ?? (changedSession || modality !== p.modality ? '' : p.activityName);
+    if (!data.caption && !(data.media?.length ?? await tx.socialPostMedia.count({ where: { postId: id } })) && !session && !activityName) throw new HttpError(400, 'A publicação precisa de conteúdo.');
+    await tx.socialPost.update({ where: { id }, data: { caption: data.caption, modality, visibility: data.visibility, groupId, challengeId: groupId === p.groupId ? p.challengeId : null, sessionId: session?.id ?? null, activityName, activityDate: session?.localDate ?? (changedSession || modality !== p.modality ? null : p.activityDate) } });
+    const references = data.media ?? (data.saveToCalendar || changedSession ? (await tx.socialPostMedia.findMany({ where: { postId: id }, orderBy: { position: 'asc' } })).map(m => m.assetId ? { assetId: m.assetId } : { sessionPhotoId: m.sessionPhotoId! }) : undefined);
+    if (references) { const moved = await moveEditedPostPhotos(tx, ctx, references, session?.id); await tx.socialPostMedia.deleteMany({ where: { postId: id } }); await savePostMedia(tx, ctx, id, moved, session?.id, data.saveToCalendar || changedSession); }
   });
+}
+
+async function moveEditedPostPhotos(tx: any, ctx: SocialContext, references: {assetId?: string; sessionPhotoId?: string}[], sessionId?: string) {
+  const result = [];
+  for (const ref of references) {
+    if (!ref.sessionPhotoId || ref.assetId) { result.push(ref); continue; }
+    const source = await tx.trainingSessionPhoto.findFirst({ where: { id: ref.sessionPhotoId, session: { accountId: ctx.viewer, status: 'COMPLETED' } } });
+    if (!source) throw new HttpError(404, 'Fotografia da atividade indisponível');
+    if (source.sessionId === sessionId) { result.push(ref); continue; }
+    const requestId = `social-photo:${source.id}`;
+    if (sessionId) {
+      const old = await tx.trainingSessionPhoto.findUnique({ where: { sessionId_requestId: { sessionId, requestId } } });
+      if (!old && await tx.trainingSessionPhoto.count({ where: { sessionId } }) >= 12) throw new HttpError(400, 'Limite de fotografias no calendário.');
+      const copy = old ?? await tx.trainingSessionPhoto.create({ data: { sessionId, requestId, image: source.image, thumbnail: source.thumbnail } }); result.push({ sessionPhotoId: copy.id });
+    } else {
+      const copy = await tx.socialAsset.upsert({ where: { ownerId_requestId: { ownerId: ctx.viewer, requestId } }, update: {}, create: { ownerId: ctx.viewer, requestId, image: source.image, thumbnail: source.thumbnail } }); result.push({ assetId: copy.id });
+    }
+  }
+  return result;
 }

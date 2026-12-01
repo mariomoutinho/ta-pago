@@ -105,6 +105,33 @@ it('publicação de musculação salva registro manual e edição recupera post 
   const saved=await db.socialPost.findUniqueOrThrow({where:{id:old.body.id}});expect(saved.sessionId).toBeTruthy();expect(saved.activityDate).toBe('2026-01-02');expect(await db.trainingSession.count()).toBe(count+1);expect(await db.trainingSessionPhoto.count({where:{sessionId:saved.sessionId!}})).toBe(1);expect(await db.workoutCompletion.count()).toBe(before);
   expect((await db.trainingSession.findUniqueOrThrow({where:{id:saved.sessionId!}})).workoutId).toBeNull();
 });
+it('edição troca modalidade e sessão, preserva fotos e interações e permite desvincular sem apagar histórico',async()=>{
+  const before=await db.workoutCompletion.count();
+  const photo=await db.trainingSessionPhoto.findFirstOrThrow({where:{sessionId}});
+  const post=(await send(0,'post','/posts',{requestId:'editable-linked-session',caption:'Registro editável',modality:'Corrida',visibility:'PUBLIC',sessionId,media:[{sessionPhotoId:photo.id}]})).body;
+  await send(2,'post',`/posts/${post.id}/comments`,{requestId:'edit-preserved-comment',content:'Continue!'});
+  await send(2,'put',`/posts/${post.id}/reaction`,{type:'FIRE'});
+  const target=await db.trainingSession.create({data:{accountId:ids[0],requestId:'edit-strength-target',status:'COMPLETED',name:'Treino A prescrito',modality:'Musculação',startedAt:new Date('2026-01-07T10:00:00Z'),localDate:'2026-01-07',prescription:{exercises:[]}}});
+  const foreign=await db.trainingSession.create({data:{accountId:ids[2],requestId:'foreign-edit-target',status:'COMPLETED',name:'Treino de outra pessoa',startedAt:new Date(),localDate:'2026-01-07',prescription:{exercises:[]}}});
+  const active=await db.trainingSession.findFirstOrThrow({where:{accountId:ids[0],status:'IN_PROGRESS'}});
+  const edit={caption:'Registro editável',visibility:'PUBLIC',modality:'Musculação',sessionId:target.id,saveToCalendar:true,media:[{sessionPhotoId:photo.id}]};
+  expect((await send(0,'put',`/posts/${post.id}`,{...edit,sessionId:foreign.id})).status).toBe(409);
+  expect((await send(0,'put',`/posts/${post.id}`,{...edit,sessionId:active.id})).status).toBe(409);
+  expect((await send(0,'put',`/posts/${post.id}`,{...edit,modality:'Corrida'})).status).toBe(400);
+  for(let i=0;i<2;i++)expect((await send(0,'put',`/posts/${post.id}`,edit)).status).toBe(200);
+  const updated=(await get(0,`/posts/${post.id}`)).body;
+  expect(updated).toMatchObject({sessionId:target.id,modality:'Musculação',activityName:target.name,activityDate:target.localDate,commentCount:1,reactions:{total:1}});
+  expect(await db.trainingSessionPhoto.count({where:{sessionId:target.id}})).toBe(1);
+  expect(await db.trainingSessionPhoto.findUnique({where:{id:photo.id}})).not.toBeNull();
+  expect(Buffer.from((await agents[0].get(updated.media[0].url)).body)).toEqual(Buffer.from(photo.image));
+  const detached=await send(0,'put',`/posts/${post.id}`,{caption:'Agora caminhada',visibility:'PUBLIC',modality:'Caminhada',sessionId:null,saveToCalendar:false});expect(detached.status).toBe(200);
+  const unlinked=(await get(0,`/posts/${post.id}`)).body;expect(unlinked).toMatchObject({sessionId:null,modality:'Caminhada',activityName:'',activityDate:null,commentCount:1,reactions:{total:1}});
+  expect(Buffer.from((await agents[0].get(unlinked.media[0].url)).body)).toEqual(Buffer.from(photo.image));
+  expect(await db.trainingSession.count({where:{id:{in:[target.id,sessionId]}}})).toBe(2);expect(await db.workoutCompletion.count()).toBe(before);
+  const ownPhotoCount=await db.trainingSessionPhoto.count({where:{sessionId:target.id}});
+  expect((await send(0,'put',`/posts/${post.id}`,{...edit,media:[{sessionPhotoId:'missing-photo'}]})).status).toBe(404);
+  expect((await get(0,`/posts/${post.id}`)).body.sessionId).toBeNull();expect(await db.trainingSessionPhoto.count({where:{sessionId:target.id}})).toBe(ownPhotoCount);
+});
 it('paginação por cursor estável e leitura de notificações limitada ao destinatário',async()=>{
   for(let i=0;i<15;i++)await db.socialPost.create({data:{authorId:ids[2],requestId:`page-${i}`,caption:`Página ${i}`,modality:'Corrida',visibility:'PUBLIC',createdAt:new Date('2026-01-10T10:00:00Z')}});
   const first=(await get(2,'/feed?scope=discover')).body;expect(first.items).toHaveLength(12);expect(first.nextCursor).toBeTruthy();const next=(await get(2,'/feed?scope=discover&cursor='+first.nextCursor)).body;expect(next.items.every((p:any)=>!first.items.some((old:any)=>old.id===p.id))).toBe(true);expect((await get(0,'/feed?cursor=invalid')).status).toBe(400);

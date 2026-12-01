@@ -32,6 +32,17 @@ for(const theme of ['dark','light'])test(`foto no feed atualiza calendário e pe
   await page.goto(base+'/social/nova?editar='+oldId);await expect(page.getByRole('switch',{name:'Salvar no meu calendário',exact:true})).not.toBeChecked();await page.getByRole('switch',{name:'Salvar no meu calendário',exact:true}).click();await expect(page.getByRole('img',{name:'Fotografia selecionada 1',exact:true})).toBeVisible();await page.getByRole('button',{name:'Salvar publicação',exact:true}).click();await expect(page).toHaveURL(base+'/');
   const updated=await db.socialPost.findUniqueOrThrow({where:{id:oldId}});expect(updated.sessionId).toBeTruthy();expect(await db.trainingSessionPhoto.count({where:{sessionId:updated.sessionId!}})).toBe(1);
   await page.goto(base+'/social/nova?editar='+oldId);await expect(page.getByRole('switch',{name:'Salvar no meu calendário',exact:true})).toBeChecked();await page.getByRole('button',{name:'Salvar publicação',exact:true}).click();await expect(page).toHaveURL(base+'/');expect(await db.trainingSession.count({where:{accountId:user.id}})).toBe(2);expect(await db.workoutCompletion.count({where:{trainingSession:{accountId:user.id}}})).toBe(0);expect(await db.socialPost.count({where:{authorId:user.id}})).toBe(2);
+  const target=await db.trainingSession.create({data:{accountId:user.id,requestId:'edit-target-'+theme,status:'COMPLETED',name:'Corrida para vincular',modality:'Corrida',localDate:'2026-01-07',startedAt:new Date('2026-01-07T11:00:00Z'),prescription:{exercises:[]}}});
+  await page.goto(base+'/social/nova?editar='+oldId);
+  await page.getByRole('button',{name:'Tipo de atividade: Musculação',exact:true}).click();await page.getByRole('radio',{name:'Corrida',exact:true}).click();
+  await expect(page.getByRole('switch',{name:'Salvar no meu calendário',exact:true})).not.toBeChecked();
+  await page.getByRole('button',{name:'Treino ou atividade: Sem vincular atividade',exact:true}).click();await page.getByRole('radio',{name:/Corrida para vincular/}).click();
+  await expect(page.getByRole('img',{name:'Fotografia selecionada 1',exact:true})).toBeVisible();await page.screenshot({path:`data/edit-post-${theme}.png`});
+  await page.getByRole('button',{name:'Salvar publicação',exact:true}).click();await expect(page).toHaveURL(base+'/');
+  expect(await db.socialPost.findUniqueOrThrow({where:{id:oldId}})).toMatchObject({modality:'Corrida',sessionId:target.id});expect(await db.trainingSessionPhoto.count({where:{sessionId:target.id}})).toBe(1);
+  await page.goto(base+'/social/nova?editar='+oldId);await expect(page.getByRole('button',{name:/Treino ou atividade: Corrida para vincular/})).toBeVisible();
+  await page.getByRole('button',{name:/Treino ou atividade: Corrida para vincular/}).click();await page.getByRole('radio',{name:'Sem vincular atividade',exact:true}).click();await page.getByRole('button',{name:'Salvar publicação',exact:true}).click();await expect(page).toHaveURL(base+'/');
+  expect((await db.socialPost.findUniqueOrThrow({where:{id:oldId}})).sessionId).toBeNull();expect(await db.trainingSession.count({where:{accountId:user.id}})).toBe(3);expect(await db.trainingSessionPhoto.count({where:{sessionId:updated.sessionId!}})).toBe(1);
 });
 for(const theme of ['dark','light'])test(`fluxos sociais persistidos, gestos, comentários, fotos e calendário ${theme}`,async({page,context})=>{
   test.setTimeout(150000);page.setDefaultTimeout(12000);await page.setViewportSize({width:393,height:852});await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);

@@ -3262,6 +3262,24 @@
         "type": "string",
         "maxLength": 500
       },
+      "modality": {
+        "type": "string",
+        "enum": [
+          "Musculação",
+          "Aeróbico",
+          "Corrida",
+          "Caminhada",
+          "Ciclismo",
+          "Alongamento",
+          "Mobilidade",
+          "Outra atividade",
+          "Natação",
+          "Yoga",
+          "Pilates",
+          "Dança",
+          "Esportes"
+        ]
+      },
       "visibility": {
         "type": "string",
         "enum": [
