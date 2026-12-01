@@ -4,7 +4,7 @@
   "title": "Rede social fitness",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-30",
+  "updated_at": "2026-12-01",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -26,6 +26,7 @@
     "src/components/social/comments.tsx",
     "src/components/social/reaction-control.tsx",
     "src/components/student/profile.tsx",
+    "src/components/student/profile-photo.tsx",
     "tests/personal/social.test.ts",
     "tests/personal/social-demo.test.ts",
     "backend-php/tests/social.php",
@@ -36,7 +37,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -64,6 +65,8 @@ RF-01 possui implementação persistida em SQLite/Node e MySQL/PHP. Início apre
 Calendário, pendências e registro de atividades foram movidos para Perfil reutilizando StudentTrainingOverview, DailySessions e RegisterActivity, com os mesmos endpoints. Professor, acompanhamento, convite e saída da conta permanecem nessa página. Finalizar treino retorna a `/` e oferece compartilhamento opcional. Feedback privado não vira legenda automaticamente.
 
 ## Rotas e componentes
+
+Em `/perfil`, o cartão de identidade do aluno mostra “Adicionar foto do perfil” ou “Alterar foto do perfil”. O diálogo permite escolher uma fotografia, conferir a prévia circular, salvar, cancelar ou remover. A fotografia usa o mesmo avatar social, persiste após reabrir e preserva biografia e preferências existentes. Contas sem perfil social recebem inicialmente busca desativada ao salvar a primeira foto. Não há migração de banco para essa interface.
 
 | Rota | Conteúdo |
 | --- | --- |

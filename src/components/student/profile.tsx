@@ -9,7 +9,8 @@ import { Fonts } from '@/constants/theme';
 import { Focus } from '@/constants/focus';
 import { Page } from '@/components/personal/shell';
 import { Button, Field, Label, Notice } from '@/components/personal/ui';
-import { ConnectTeacherButton, ProfileCard, ProfileGlow, StudentIdentity } from './profile-visuals';
+import { ConnectTeacherButton, ProfileCard, ProfileGlow } from './profile-visuals';
+import { StudentProfilePhoto } from './profile-photo';
 import { StudentTrainingOverview } from './home';
 
 type LinkSummary = { id: string;name: string;mainGoal: string;linkStatus: string;personal: { name: string } };
@@ -27,7 +28,7 @@ export default function StudentProfile() {
       <Label size={13} muted>Seu professor, seus treinos e sua evolução em um só lugar.</Label>
     </View>
     <Notice error>{error || failure}</Notice>
-    <StudentIdentity name={user?.name ?? ''} email={user?.email ?? ''} />
+    <StudentProfilePhoto />
     <View testID="student-profile-workouts"><StudentTrainingOverview key={data?.map(link=>link.id).join(':')??'loading'} /></View>
     <Button variant="secondary" onPress={() => router.push('/grupos')}>Grupos e desafios</Button>
     <Button variant="secondary" onPress={() => router.push(`/social/perfil?id=${user?.id}` as Href)}>Meu perfil social</Button>

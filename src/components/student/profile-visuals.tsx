@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import UserRound from 'lucide-react-native/icons/user-round';
+import { PrivatePhoto } from './private-photo';
 import Link from 'lucide-react-native/icons/link';
 import { Card, Label } from '@/components/personal/ui';
 import { Fonts } from '@/constants/theme';
@@ -22,14 +23,14 @@ export function ProfileCard({ id,children }: { id: string;children: ReactNode })
   return <View testID={id}><Card style={{ padding: 16,borderRadius: 14,marginBottom: 0 }}><View style={{ gap: 10 }}>{children}</View></Card></View>;
 }
 
-export function StudentIdentity({ name,email }: { name: string;email: string }) {
+export function StudentIdentity({ name,email,avatarUrl,children }: { name: string;email: string;avatarUrl?: string|null;children?: ReactNode }) {
   const t = useTheme();
   return <ProfileCard id="student-profile-identity"><View style={{ flexDirection: 'row',alignItems: 'center',gap: 14 }}>
-    <View accessibilityRole="image" accessibilityLabel="Ícone de perfil do aluno" style={{ width: 48,height: 48,borderRadius: 14,overflow: 'hidden',alignItems: 'center',justifyContent: 'center',backgroundColor: t.accentSoft }}>
+    {avatarUrl ? <PrivatePhoto uri={avatarUrl} label={`Foto de perfil de ${name}`} style={{width:64,height:64,borderRadius:32}}/> : <View accessibilityRole="image" accessibilityLabel="Ícone de perfil do aluno" style={{ width: 48,height: 48,borderRadius: 14,overflow: 'hidden',alignItems: 'center',justifyContent: 'center',backgroundColor: t.accentSoft }}>
       <Svg width="48" height="48" style={{ position: 'absolute',zIndex: 0 }} accessible={false}><Defs><LinearGradient id="profile-avatar" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.accent} stopOpacity="0.7" /><Stop offset="1" stopColor={t.accentSoft} /></LinearGradient></Defs><Rect width="48" height="48" rx="14" fill="url(#profile-avatar)" /></Svg><View style={{ zIndex: 1 }}><UserRound size={25} strokeWidth={1.5} color={t.text} stroke={t.text} /></View>
-    </View>
+    </View>}
     <View style={{ flex: 1,minWidth: 0,borderLeftWidth: 1,borderColor: t.border,paddingLeft: 14,gap: 2 }}><Text style={{ fontFamily: Fonts.sans,fontSize: 18,lineHeight: 24,fontWeight: '700',color: t.text,flexShrink: 1 }}>{name}</Text><Label size={12} muted>{email}</Label></View>
-  </View></ProfileCard>;
+  </View>{children}</ProfileCard>;
 }
 
 export function ConnectTeacherButton({ expanded,onPress }: { expanded: boolean;onPress: () => void }) {

@@ -15,6 +15,28 @@ test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolv
 
 async function fullProfile(page: Page,file: string){const box=await page.getByTestId('student-profile-content').boundingBox();const width=page.viewportSize()!.width;await page.setViewportSize({width,height:Math.ceil(box!.height+220)});await page.screenshot({path:file,fullPage:true,animations:'disabled'});await page.setViewportSize({width,height:852});}
 
+for(const theme of ['dark','light'])test(`foto do perfil: seleção, persistência, falha e remoção ${theme}`,async({page})=>{
+  test.setTimeout(90000);
+  const email=`profile-photo-${theme}@example.test`;
+  const registered=await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno Fotografia',email,password:'teste123',role:'student'}});expect(registered.status()).toBe(201);
+  const user=await db.user.findUniqueOrThrow({where:{email}});
+  await db.socialProfile.create({data:{userId:user.id,bio:'Minha biografia',discoverable:false,notificationsEnabled:false}});
+  await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);await page.setViewportSize({width:393,height:852});await page.goto(base+'/perfil');
+  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();
+  const choose=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher fotografia',exact:true}).click();await(await choose).setFiles('assets/demo-social/lucas.jpg');
+  await expect(page.getByRole('img',{name:'Prévia da foto do perfil',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Cancelar',exact:true}).click();expect((await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}})).avatarAssetId).toBeNull();
+  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();const retryChoose=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher fotografia',exact:true}).click();await(await retryChoose).setFiles('assets/demo-social/lucas.jpg');
+  await page.route('**/api/social/profile',route=>route.request().method()==='PUT'?route.fulfill({status:503,json:{error:'Falha temporária ao salvar foto'}}):route.continue(),{times:1});
+  await page.getByRole('button',{name:'Salvar foto do perfil',exact:true}).click();await expect(page.getByText('Falha temporária ao salvar foto',{exact:true})).toBeVisible();await expect(page.getByRole('img',{name:'Prévia da foto do perfil',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Salvar foto do perfil',exact:true}).click();await expect(page.getByTestId('dialog-panel')).toHaveCount(0);await expect(page.getByRole('img',{name:'Foto de perfil de Aluno Fotografia',exact:true})).toBeVisible();
+  const profile=await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}});expect(profile.avatarAssetId).toBeTruthy();expect(profile.bio).toBe('Minha biografia');expect(profile.discoverable).toBe(false);expect(profile.notificationsEnabled).toBe(false);
+  expect(await db.socialAsset.count({where:{ownerId:user.id}})).toBe(1);
+  await page.reload();await expect(page.getByRole('button',{name:'Alterar foto do perfil',exact:true})).toBeVisible();await expect(page.getByRole('img',{name:'Foto de perfil de Aluno Fotografia',exact:true})).toBeVisible();
+  await page.screenshot({path:`data/student-profile-photo-${theme}.png`,animations:'disabled'});
+  await page.getByRole('button',{name:'Alterar foto do perfil',exact:true}).click();await page.getByRole('button',{name:'Remover foto do perfil',exact:true}).click();await page.getByRole('button',{name:'Salvar foto do perfil',exact:true}).click();await expect(page.getByTestId('dialog-panel')).toHaveCount(0);await expect(page.getByRole('button',{name:'Adicionar foto do perfil',exact:true})).toBeVisible();expect((await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}})).avatarAssetId).toBeNull();
+});
+
 for(const theme of ['dark','light'])test(`perfil do aluno: layout, navegação e vínculo real ${theme}`,async({page,browser})=>{
   test.setTimeout(120000);const teacher=await browser.newContext(),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   try{
