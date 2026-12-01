@@ -32,6 +32,7 @@
     "tests/personal/social.test.ts",
     "tests/personal/social-demo.test.ts",
     "backend-php/tests/social.php",
+    "tests/personal/browser/social-community.spec.ts",
     "server/group-ranking.ts",
     "server/groups.ts",
     "backend-php/src/Groups.php"
@@ -39,7 +40,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -113,6 +114,10 @@ Compartilhar exige sessão própria COMPLETED. Sessão em andamento deve ser con
 
 Desativar feed e manter calendário salva atividade privada, com recibo interno `published=false` que não aparece no feed. Excluir post mantém sessão, fotografias do calendário, conclusão e feedback privado.
 
+Novas publicações abrem com “Salvar no meu calendário” ativado e “Registrar nova atividade”, inclusive em musculação. O formulário mostra nome, data, horário e duração para conferência; o atleta pode desativar o calendário e publicar somente no feed. Selecionar uma sessão concluída reutiliza o registro e as fotos, sem duplicar a execução. O registro manual de musculação não cria prescrição, WorkoutCompletion nem avanço de rotina.
+
+Ao editar uma publicação antiga sem sessão vinculada, o atleta pode ativar “Salvar no meu calendário” e preencher a atividade ou selecionar uma sessão própria concluída. A publicação mantém seu ID, comentários e reações; suas imagens passam a referenciar as fotos do calendário. Edição repetida e reenvio após falha de rede reutilizam a sessão e as fotos. Uma publicação já vinculada não pode ser transferida para outra sessão. Express/SQLite e PHP/MySQL aplicam essas regras em transação, validando propriedade e recusando registros futuros.
+
 ## Grupos, desafios e notificações
 
 FitnessGroup, FitnessGroupMember, convites e vínculo existente são reutilizados. Conteúdo de grupo não se mistura ao feed de amigos. Detalhes e publicações têm links entre a página de grupo existente e a área social, e os dois rankings usam a mesma função de pontuação. Desafios usam participação derivada do grupo: WORKOUTS conta conclusões válidas do professor; DAYS conta dias distintos; ACTIVITIES conta atividades. Sessão e conclusão legada do mesmo evento não são somadas duas vezes. Período, ingresso no grupo e vínculo são considerados. Fotos/publicações não geram pontos.
@@ -124,3 +129,5 @@ O sino mantém publicações do professor e acrescenta solicitação/aceite, rea
 `npm run seed:social-demo` exige SQLite dentro de data/, recusa produção/banco remoto, faz backup consistente e verifica hashes dos registros preexistentes. Cria oito contas fictícias sem senha de login, 40 posts, 130 reações, 72 comentários, quatro grupos, três desafios e seis notificações. A conta de testes existente conserva cadastro, vínculo, ABC e histórico. IDs reservados e campos demo identificam dados. `npm run seed:social-demo -- --remove` remove apenas a demonstração. Nunca executar em produção.
 
 Origem das fotos sintéticas: `assets/demo-social/README.md`. Testes Node/seed: `tests/personal/social*.test.ts`; navegador: `tests/personal/browser/social-*.spec.ts`; MySQL/PHP: `npm run php:social-test`, incluindo ensaio da migração. Capturas locais da conta autorizada exigem SOCIAL_LOCAL_REVIEW=1 e ficam em data/social-review, fora do corpus de conhecimento.
+
+Em 01/12/2026, 11 testes de API, 125 verificações sociais PHP/MySQL e quatro fluxos Playwright nos temas claro/escuro passaram. A regressão cobre publicação com foto e calendário ativado por padrão, leitura da foto no dia, vinculação de post antigo pela edição, reenvio idempotente, opção explícita de publicar somente no feed e preservação da rotina prescrita. Os ensaios usam contas e bancos sintéticos. Tipos do aplicativo/servidor, lint do formulário e build web passaram. docs:test e code:test mantêm as falhas preexistentes de links simbólicos/proveniência no Windows; a busca knowledge:context retornou INVALID_EVIDENCE, sem mudança da camada RAG nesta tarefa.

@@ -36,8 +36,11 @@ export async function savePostMedia(tx: any, ctx: SocialContext, postId: string,
     const key = ref.assetId ?? ref.sessionPhotoId!; if (seen.has(key)) throw new HttpError(400, 'Fotografia repetida.'); seen.add(key);
     let assetId = ref.assetId ?? null, sessionPhotoId = ref.sessionPhotoId ?? null;
     if (assetId) {
-      const asset = await tx.socialAsset.findFirst({ where: { id: assetId, ownerId: ctx.viewer } }); if (!asset) throw new HttpError(404, 'Fotografia indisponível');
-      if (saveToCalendar && sessionId) {
+      const asset = await tx.socialAsset.findFirst({ where: { id: assetId, ownerId: ctx.viewer } });
+      const copied = !asset && saveToCalendar && sessionId ? await tx.trainingSessionPhoto.findUnique({ where: { sessionId_requestId: { sessionId, requestId: `social:${assetId}` } } }) : null;
+      if (!asset && !copied) throw new HttpError(404, 'Fotografia indisponível');
+      if (copied) { assetId = null; sessionPhotoId = copied.id; }
+      if (asset && saveToCalendar && sessionId) {
         if (await tx.trainingSessionPhoto.count({ where: { sessionId } }) >= 12 && !await tx.trainingSessionPhoto.findUnique({ where: { sessionId_requestId: { sessionId, requestId: `social:${asset.id}` } } })) throw new HttpError(400, 'Limite de fotografias no calendário.');
         const photo = await tx.trainingSessionPhoto.upsert({ where: { sessionId_requestId: { sessionId, requestId: `social:${asset.id}` } }, create: { sessionId, requestId: `social:${asset.id}`, image: asset.image, thumbnail: asset.thumbnail }, update: {} });
         sessionPhotoId = photo.id; assetId = null;
@@ -75,8 +78,23 @@ export async function editSocialPost(db: Db, ctx: SocialContext, id: string, bod
     const p = await tx.socialPost.findFirst({ where: { id, authorId: ctx.viewer, deletedAt: null, published: true } }); if (!p) throw new HttpError(404, 'Publicação indisponível');
     const groupId = data.visibility === 'GROUP' ? data.groupId ?? p.groupId : null;
     await validateTarget(tx, ctx, data.visibility, groupId, groupId === p.groupId ? p.challengeId : null);
+    let session = p.sessionId ? await tx.trainingSession.findUnique({ where: { id: p.sessionId } }) : null;
+    if (session && data.sessionId && data.sessionId !== session.id) throw new HttpError(400, 'A publicação já está vinculada a uma atividade.');
+    if (data.saveToCalendar && !session) {
+      if (data.sessionId && data.activity) throw new HttpError(400, 'Associe uma sessão ou registre uma atividade.');
+      if (data.sessionId) {
+        session = await tx.trainingSession.findFirst({ where: { id: data.sessionId, accountId: ctx.viewer, status: 'COMPLETED' } });
+        if (!session) throw new HttpError(409, 'Selecione uma sessão sua já concluída.');
+      } else if (data.activity) {
+        const activity = data.activity, start = new Date(activity.startedAt);
+        if (p.modality !== activity.modality || +start + activity.durationSeconds * 1000 > Date.now()) throw new HttpError(400, 'Confira a modalidade e a data da atividade.');
+        session = await tx.trainingSession.upsert({ where: { accountId_requestId: { accountId: ctx.viewer, requestId: `social-edit:${id}` } }, update: {}, create: { ...activity, accountId: ctx.viewer, requestId: `social-edit:${id}`, startedAt: start, endedAt: new Date(+start + activity.durationSeconds * 1000), localDate: localTrainingDate(start), status: 'COMPLETED', prescription: { exercises: [] } } });
+      }
+      if (!session) throw new HttpError(400, 'Selecione uma atividade para salvar no calendário.');
+    }
     if (!data.caption && !(data.media?.length ?? await tx.socialPostMedia.count({ where: { postId: id } })) && !p.sessionId && !p.activityName) throw new HttpError(400, 'A publicação precisa de conteúdo.');
-    await tx.socialPost.update({ where: { id }, data: { caption: data.caption, visibility: data.visibility, groupId, challengeId: groupId === p.groupId ? p.challengeId : null } });
-    if (data.media) { await tx.socialPostMedia.deleteMany({ where: { postId: id } }); await savePostMedia(tx, ctx, id, data.media, p.sessionId); }
+    await tx.socialPost.update({ where: { id }, data: { caption: data.caption, visibility: data.visibility, groupId, challengeId: groupId === p.groupId ? p.challengeId : null, ...(session ? { sessionId: session.id, activityName: session.name, activityDate: session.localDate } : {}) } });
+    const references = data.media ?? (data.saveToCalendar ? (await tx.socialPostMedia.findMany({ where: { postId: id }, orderBy: { position: 'asc' } })).map(m => m.assetId ? { assetId: m.assetId } : { sessionPhotoId: m.sessionPhotoId! }) : undefined);
+    if (references) { await tx.socialPostMedia.deleteMany({ where: { postId: id } }); await savePostMedia(tx, ctx, id, references, session?.id, data.saveToCalendar); }
   });
 }

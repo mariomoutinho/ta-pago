@@ -93,6 +93,18 @@ it('sessões e calendário não duplicam, fotos reutilizam bytes e publicações
   const privateData={requestId:'private-calendar-activity',caption:'Registro privado',modality:'Yoga',saveToCalendar:true,shareToFeed:false,activity:{name:'Yoga pessoal',modality:'Yoga',startedAt:'2026-01-05T08:00:00-03:00',durationSeconds:1800}};
   const privateResult=await send(0,'post','/posts',privateData);expect(privateResult.status,JSON.stringify(privateResult.body)).toBe(200);expect(privateResult.body.published).toBe(false);expect((await send(0,'post','/posts',privateData)).body.id).toBe(privateResult.body.id);expect((await get(0,'/feed')).body.items.some((p:any)=>p.id===privateResult.body.id)).toBe(false);
 });
+it('publicação de musculação salva registro manual e edição recupera post antigo sem duplicar',async()=>{
+  const upload=await send(0,'post','/assets',{requestId:'retro-calendar-photo',image:'data:image/jpeg;base64,'+readFileSync('assets/demo-social/lucas.jpg').toString('base64'),thumbnail:'data:image/jpeg;base64,'+readFileSync('assets/demo-social/lucas-thumb.jpg').toString('base64')});
+  const activity={name:'Musculação registrada',modality:'Musculação',startedAt:'2026-01-02T10:00:00-03:00',durationSeconds:1800};
+  const before=await db.workoutCompletion.count();
+  const manual=await send(0,'post','/posts',{requestId:'manual-strength-calendar',caption:'Treino de hoje',modality:'Musculação',saveToCalendar:true,activity});expect(manual.status,JSON.stringify(manual.body)).toBe(200);expect(manual.body.sessionId).toBeTruthy();
+  const old=await send(0,'post','/posts',{requestId:'retro-calendar-post',caption:'Foto já publicada',modality:'Musculação',media:[{assetId:upload.body.id}]});expect(old.body.sessionId).toBeNull();
+  const data={caption:'Foto já publicada',visibility:'FRIENDS',saveToCalendar:true,activity,media:[{assetId:upload.body.id}]};
+  expect((await send(1,'put',`/posts/${old.body.id}`,data)).status).toBeGreaterThanOrEqual(400);
+  const count=await db.trainingSession.count();expect((await send(0,'put',`/posts/${old.body.id}`,data)).status).toBe(200);expect((await send(0,'put',`/posts/${old.body.id}`,data)).status).toBe(200);
+  const saved=await db.socialPost.findUniqueOrThrow({where:{id:old.body.id}});expect(saved.sessionId).toBeTruthy();expect(saved.activityDate).toBe('2026-01-02');expect(await db.trainingSession.count()).toBe(count+1);expect(await db.trainingSessionPhoto.count({where:{sessionId:saved.sessionId!}})).toBe(1);expect(await db.workoutCompletion.count()).toBe(before);
+  expect((await db.trainingSession.findUniqueOrThrow({where:{id:saved.sessionId!}})).workoutId).toBeNull();
+});
 it('paginação por cursor estável e leitura de notificações limitada ao destinatário',async()=>{
   for(let i=0;i<15;i++)await db.socialPost.create({data:{authorId:ids[2],requestId:`page-${i}`,caption:`Página ${i}`,modality:'Corrida',visibility:'PUBLIC',createdAt:new Date('2026-01-10T10:00:00Z')}});
   const first=(await get(2,'/feed?scope=discover')).body;expect(first.items).toHaveLength(12);expect(first.nextCursor).toBeTruthy();const next=(await get(2,'/feed?scope=discover&cursor='+first.nextCursor)).body;expect(next.items.every((p:any)=>!first.items.some((old:any)=>old.id===p.id))).toBe(true);expect((await get(0,'/feed?cursor=invalid')).status).toBe(400);
