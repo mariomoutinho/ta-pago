@@ -4,7 +4,7 @@
   "title": "Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-29",
+  "updated_at": "2026-12-01",
   "language": "pt-BR",
   "tags": [
     "project"
@@ -94,7 +94,7 @@ O cadastro público cria somente contas de aluno. O administrador pode cadastrar
 
 **Módulo Personal integrado.** O aplicativo usa a identidade Tá Pago (logo TP, preto, branco e vermelho), contas de personal e aluno, cadastro, programas, avaliações de 33 perguntas, 13 critérios técnicos e histórico. O backend PHP/MySQL atende à hospedagem Single; Express/Prisma/SQLite permanece como implementação anterior e para desenvolvimento local. Ambos implementam autorização por proprietário. Grupos privados e desafios por quantidade de treinos estão implementados com participação voluntária; feed público e rankings globais permanecem planejados. O aluno já possui sessões individuais, sequência de treinos, registro mínimo de atividades complementares e calendário com fotografias privadas; consulte [sessões e calendário](docs/03-features/student-training-sessions.md).
 
-O [APK Android 1.1.2](docs/06-operations/android-apk.md) acompanha o site e integra notificações nativas via Firebase: novos cadastros, treinos concluídos e feedbacks. Inclui toque próprio no canal de novidades, sujeito ao volume e modo de som do Android. A ativação solicita a permissão do Android e registra o aparelho na conta do personal; tocar no aviso resolve o destino pelo feed autenticado. A configuração de envio fica no servidor privado, separada do APK e do Web Push do navegador.
+O [APK Android 1.1.3](docs/06-operations/android-apk.md) acompanha o site e integra notificações nativas via Firebase: novos cadastros, treinos concluídos e feedbacks. Inclui toque próprio no canal de novidades, sujeito ao volume e modo de som do Android, e diferencia a captura pela câmera da seleção de fotografias da galeria. A ativação solicita a permissão do Android e registra o aparelho na conta do personal; tocar no aviso resolve o destino pelo feed autenticado. A configuração de envio fica no servidor privado, separada do APK e do Web Push do navegador.
 
 Senhas de cadastro e ativação exigem somente seis caracteres ou mais, sem obrigatoriedade de números, letras, símbolos ou mistura entre eles. Login e ativação preservam o texto digitado, inclusive espaços e Unicode; senhas anteriores continuam válidas.
 

@@ -4,7 +4,7 @@
   "title": "APK Android conectado ao site",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-02",
+  "updated_at": "2026-12-01",
   "language": "pt-BR",
   "tags": ["06-operations", "android"],
   "indexable": true,
@@ -14,6 +14,10 @@
     "native-android/app/build.gradle",
     "native-android/app/src/main/AndroidManifest.xml",
     "native-android/app/src/main/java/br/com/coletivopindorama/tapago/MainActivity.java",
+    "native-android/app/src/main/java/br/com/coletivopindorama/tapago/FileChooserPolicy.java",
+    "native-android/app/src/main/res/xml/camera_paths.xml",
+    "native-android/app/src/test/java/br/com/coletivopindorama/tapago/FileChooserPolicyTest.java",
+    "native-android/app/src/androidTest/java/br/com/coletivopindorama/tapago/CameraCaptureTest.java",
     "native-android/app/src/main/java/br/com/coletivopindorama/tapago/NavigationPolicy.java",
     "native-android/app/src/main/java/br/com/coletivopindorama/tapago/NativePush.java",
     "native-android/app/src/main/java/br/com/coletivopindorama/tapago/PushService.java",
@@ -29,7 +33,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -105,3 +109,17 @@ A atualização mantém os mesmos vínculos de conta, permissão global e destin
 No emulador, o teste instrumentado confirmou URI e atributos do canal, importância alta, decodificação do WAV pelo MediaPlayer e duração esperada. Uma mensagem real FCM foi recebida no novo canal e seu toque abriu a Activity. O emulador foi executado sem saída de áudio; esses testes não comprovam som audível no celular. A assinatura v2 e a instalação sobre a versão anterior foram verificadas. O [APK 1.1.2](https://tapago.coletivopindorama.com.br/downloads/ta-pago-android-1.1.2.apk) tem 2.951.492 bytes e SHA-256 `d0d13e2faba2dca31ff850c3c9cab6e8290d69806daa3d9af61de37d20db4328`; download e checksum remoto foram conferidos.
 
 Nesta revisão, nove testes Express de senha/convite/autorização, duas jornadas de navegador (incluindo ativação com seis caracteres e destino do aviso), 164 verificações HTTP PHP, a matriz de senhas do teste unitário PHP e migrações sintéticas passaram. Typecheck do app e servidor, lint PHP, validação documental e checagens dos catálogos também passaram. Permanecem as mesmas falhas anteriores de infraestrutura nas suítes docs:test (31/33 passaram, symlinks no Windows) e code:test (17/20 passaram, symlinks e expectativa de proveniência). A regra de seis caracteres foi publicada na API PHP e no bundle web; a verificação remota confirmou validação aceita para seis caracteres e 129 caracteres, sem criar ou alterar contas reais.
+
+## Captura de fotografia — versão 1.1.3
+
+O contêiner respeita `FileChooserParams.isCaptureEnabled()` para arquivos de imagem: “Usar câmera” abre `ACTION_IMAGE_CAPTURE`, enquanto “Adicionar foto” mantém o seletor de documentos. Antes, ambos abriam o seletor porque o contêiner ignorava o pedido de captura da WebView. A captura aceita somente pedidos da origem interna do aplicativo.
+
+A câmera recebe uma URI `content://` de `FileProvider`, restrita ao diretório privado de cache `camera/`, com autorização temporária de leitura e escrita. O retorno entrega a fotografia completa à WebView; cancelamento ou arquivo vazio devolve seleção vazia. Arquivos cancelados são removidos e capturas temporárias com mais de 24 horas são limpas no próximo uso. A delegação ao aplicativo de câmera não solicita acesso amplo ao armazenamento nem permissão de câmera ao contêiner. Se não houver câmera disponível, apresenta uma mensagem e cancela a seleção.
+
+A versão 1.1.3 usa versionCode 10103, o mesmo pacote e certificado da versão 1.1.2, permitindo instalar por cima da existente sem desinstalar ou limpar os dados. Trata-se de alteração nativa: atualizar somente o site não corrige um APK antigo. Não altera o login nem executa saída da conta.
+
+Validação local: oito testes unitários Java passaram; lint release terminou com zero erros e sete avisos; `assembleRelease` gerou o APK assinado. Os certificados SHA-256 das versões 1.1.2 e 1.1.3 coincidem. O teste Android isolado `camera` cobre o destino do pedido de captura, URI e permissões temporárias, retorno de JPEG, cancelamento e manutenção do seletor de galeria, sem usar contas de alunos ou enviar fotografias.
+
+O teste instrumentado passou no emulador isolado em 01/12/2026, após atualizar o pacote existente com `adb install -r`. A página sintética é interceptada localmente sob a origem HTTPS permitida e o monitor Android simula o resultado da câmera; isso valida o contrato de integração, sem comprovar a captura em um celular físico. O [APK 1.1.3](https://tapago.coletivopindorama.com.br/downloads/ta-pago-android-1.1.3.apk) foi publicado com 2.952.060 bytes, MIME Android e SHA-256 `c6b50e3e0423339c00572546c80182c3aad223a900aa8bf2c08b4fe532710d39`, conferido por download remoto. A assinatura foi verificada com `apksigner`.
+
+As checagens documentais, inventário, catálogos e typecheck passaram. Permanecem as falhas preexistentes das suítes de ferramentas: docs:test com 31/33 e code:test com 17/20, por restrições de links simbólicos do Windows e expectativa de proveniência. O build usou a instalação local de Gradle 8.14.3, sem alterar a configuração do wrapper que já estava modificada no ambiente.

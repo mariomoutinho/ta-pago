@@ -22,8 +22,8 @@ public class PushDeliveryTest extends Instrumentation {
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments);action=arguments.getString("action", "prepare");start(); }
     @Override public void onStart() {
         Bundle result = new Bundle();
-        try { if ("prepare".equals(action)) testPrepareDevice(); else if ("verify".equals(action)) testVerifyDeliveryAndClick(); else throw new IllegalArgumentException();result.putString("passed", "true");finish(Activity.RESULT_OK,result); }
-        catch (Exception failure) { result.putString("passed", "false");result.putString("error",failure.getClass().getSimpleName());finish(Activity.RESULT_CANCELED,result); }
+        try { if ("camera".equals(action)) CameraCaptureTest.verify(this); else if ("prepare".equals(action)) testPrepareDevice(); else if ("verify".equals(action)) testVerifyDeliveryAndClick(); else throw new IllegalArgumentException();result.putString("passed", "true");finish(Activity.RESULT_OK,result); }
+        catch (Exception failure) { result.putString("passed", "false");result.putString("error",failure.getClass().getSimpleName());if("camera".equals(action))result.putString("cameraCheck",failure.getMessage());finish(Activity.RESULT_CANCELED,result); }
     }
     private static void check(boolean value) { if (!value) throw new IllegalStateException("Verificação de integração não concluída"); }
     public void testPrepareDevice() throws Exception {
