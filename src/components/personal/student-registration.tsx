@@ -8,7 +8,7 @@ import { phoneCountries, internationalPhone, registrationGroups } from "@/featur
 import { copyEnrollmentLink, prepareWhatsAppWindow, studentAccessWhatsAppUrl } from "@/features/personal/enrollment-sharing";
 import { Button, Field, Label, Notice, s } from "./ui";
 import { Check } from "./enrollment-fields";
-import { FormattedField } from "./formatted-field";
+import { ActivityDateField } from "@/components/student/activity-date-field";
 import { SelectField } from "./select-field";
 
 type CreatedStudent = Student & { accessCode?: string };
@@ -82,7 +82,7 @@ export function StudentRegistration({ onSaved }: { onSaved: (student: Student) =
       onChange={(value) => update("trainingGroup", value)} />
     {values.trainingGroup === "__new__" && <Field label="Nome do novo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={120} editable={!busy} />}
     <Notice error>{groupError}</Notice>
-    <FormattedField label="Data de nascimento" format="date" value={values.birthDate} onChangeText={(value) => update("birthDate", value)} editable={!busy} />
+    <ActivityDateField label="Data de nascimento (DD/MM/AAAA)" value={values.birthDate} onChange={(value) => update("birthDate", value)} disabled={busy} birthDate />
     <SelectField label="Gênero" value={values.sex} disabled={busy} onChange={(value) => update("sex", value)}
       options={[{ value: "", label: "Selecione" }, ...["Feminino", "Masculino", "Não binário", "Outro", "Prefiro não informar"].map((value) => ({ value, label: value }))]} />
     <Label size={12} muted>WhatsApp</Label>

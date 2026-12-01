@@ -4,7 +4,7 @@
   "title": "Acompanhamento de alunos",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-26",
+  "updated_at": "2026-12-01",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -17,6 +17,7 @@
     "src/features/personal/student-fields.ts",
     "shared/validation.ts",
     "src/components/personal/student-registration.tsx",
+    "src/components/student/activity-date-field.tsx",
     "src/components/personal/select-field.tsx",
     "src/features/personal/student-registration.ts",
     "server/student-access.ts",
@@ -27,7 +28,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -53,7 +54,7 @@ Implementação parcial no [módulo Personal](personal-integration.md): cadastro
 
 ## Objetivo
 
-O cadastro manual inicial apresenta nome completo, e-mail, seleção de grupo, data de nascimento, gênero, WhatsApp, opção de enviar informações de acesso e botão Salvar. As seções Acompanhamento e Saúde e segurança ficam disponíveis na edição do aluno. O objetivo principal é opcional; status, programa vigente e início do acompanhamento não são exibidos no cadastro inicial. A data de início recebe a data local do cadastro.
+O cadastro manual inicial apresenta nome completo, e-mail, seleção de grupo, data de nascimento, gênero, WhatsApp, opção de enviar informações de acesso e botão Salvar. O nascimento usa o calendário compartilhado com os registros de atividade, exibindo DD/MM/AAAA e mantendo ISO no envio. O botão abre no mês atual quando o campo está vazio, sem preencher uma data automaticamente; mês e ano podem ser selecionados diretamente, datas futuras ficam desabilitadas e “Não informar” limpa o campo opcional. Ao reabrir, o calendário mantém a data escolhida. As seções Acompanhamento e Saúde e segurança ficam disponíveis na edição do aluno. O objetivo principal é opcional; status, programa vigente e início do acompanhamento não são exibidos no cadastro inicial. A data de início recebe a data local do cadastro.
 
 A seleção de grupo abre uma lista com Presencial, Online e Criar novo grupo. Um novo nome é salvo no campo `Student.trainingGroup` ao salvar o aluno, e reaparece nos cadastros seguintes do mesmo personal enquanto houver um aluno com esse grupo. Esses rótulos organizam cadastros; não criam comunidades sociais ou membros em `FitnessGroup`. O WhatsApp inicia com Brasil e +55, com seleção de país e DDI. Nome, e-mail e grupo são exigidos pelo formulário; nascimento, gênero e WhatsApp são opcionais, exceto quando o envio de acesso é marcado.
 

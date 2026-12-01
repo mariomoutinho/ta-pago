@@ -544,34 +544,51 @@ test("cadastro simplificado mostra somente os campos pedidos e prepara acesso no
   expect((await page.request.get(base + "/api/student-groups")).ok()).toBe(true);
 });
 
-test("cadastro manual salva data ISO e WhatsApp com DDI sem alterar dados", async ({ page }) => {
+for (const theme of ['dark', 'light']) test(`cadastro manual seleciona nascimento no calendário e salva data ISO ${theme}`, async ({ page }) => {
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
   await provisionBrowserPersonal(db, page.request, base, { headers: { "X-Requested-With": "TaPago" }, data: {
-    name: "Personal Máscaras", email: "mask-personal@example.test", role: "personal", password: "senha-ficticia-12345",
+    name: "Personal Máscaras", email: `mask-personal-${theme}@example.test`, role: "personal", password: "senha-ficticia-12345",
   } });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + "/");
   await page.getByRole("button", { name: "Adicionar aluno", exact: true }).click();
-  const birth = page.getByLabel("Data de nascimento", { exact: true });
+  const birth = page.getByRole('button', { name: /^Escolher data de nascimento:/ });
   const phone = page.getByLabel("Número com DDI", { exact: true });
-  await expect(birth).toHaveAttribute("placeholder", "__/__/____");
+  await expect(birth).toContainText('DD/MM/AAAA');
   await expect(phone).toHaveValue("");
   await expect(page.getByLabel("Início do acompanhamento *", { exact: true })).toHaveCount(0);
   await page.getByLabel("Nome completo", { exact: true }).fill("Aluno Máscara");
-  await page.getByLabel("E-mail", { exact: true }).fill("mascara-manual@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill(`mascara-manual-${theme}@example.test`);
   await page.getByRole("button", { name: "Selecione grupo", exact: true }).click();
   await page.getByRole("radio", { name: "Online", exact: true }).click();
-  await birth.pressSequentially("25081990");
+  await birth.click();
+  const calendar = page.getByTestId('activity-date-calendar');
+  await expect(calendar.getByRole('button', { name: /, hoje$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Ano de nascimento', exact: true }).click();
+  await page.getByRole('radio', { name: '2000', exact: true }).click();
+  await page.getByRole('button', { name: 'Mês de nascimento', exact: true }).click();
+  await page.getByRole('radio', { name: 'fevereiro', exact: true }).click();
+  await expect(calendar.getByRole('button', { name: '29/02/2000', exact: true })).toBeVisible();
+  await expect(calendar.getByRole('button', { name: '30/02/2000', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ano de nascimento', exact: true }).click();
+  await page.getByRole('radio', { name: '1990', exact: true }).click();
+  await page.getByRole('button', { name: 'Mês de nascimento', exact: true }).click();
+  await page.getByRole('radio', { name: 'agosto', exact: true }).click();
+  await calendar.getByRole('button', { name: '25/08/1990', exact: true }).click();
   await phone.pressSequentially("11912345678");
-  await expect(birth).toHaveValue("25/08/1990");
+  await expect(birth).toContainText('25/08/1990');
   await expect(phone).toHaveValue("11912345678");
-  await birth.press("End");
-  await birth.press("Backspace");
-  await expect(birth).toHaveValue("25/08/199");
-  await birth.pressSequentially("0");
-  await birth.fill("31022000");
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByText("Data inválida", { exact: false })).toBeVisible();
-  await birth.fill("25081990");
+  await birth.click();
+  await expect(calendar.getByRole('button', { name: '25/08/1990', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({path:`data/student-birth-calendar-${theme}.png`});
+  await page.getByRole('button', { name: 'Limpar data de nascimento', exact: true }).click();
+  await expect(birth).toContainText('DD/MM/AAAA');
+  await birth.click();
+  await page.getByRole('button', { name: 'Ano de nascimento', exact: true }).click();
+  await page.getByRole('radio', { name: '1990', exact: true }).click();
+  await page.getByRole('button', { name: 'Mês de nascimento', exact: true }).click();
+  await page.getByRole('radio', { name: 'agosto', exact: true }).click();
+  await calendar.getByRole('button', { name: '25/08/1990', exact: true }).click();
   const savedResponse = page.waitForResponse(response => response.url().endsWith("/api/students") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   const saved = await savedResponse;
@@ -582,7 +599,7 @@ test("cadastro manual salva data ISO e WhatsApp com DDI sem alterar dados", asyn
   await page.waitForURL(`**/alunos/${student.id}`);
   await page.getByRole("tab", { name: "Opções", exact: true }).click();
   await page.getByRole("button", { name: "Editar cadastro", exact: true }).click();
-  await expect(birth).toHaveValue("25/08/1990");
+  await expect(page.getByLabel('Data de nascimento', { exact: true })).toHaveValue('25/08/1990');
   await expect(page.getByLabel("Telefone", { exact: true })).toHaveValue("(11) 9 1234 5678");
 });
 
