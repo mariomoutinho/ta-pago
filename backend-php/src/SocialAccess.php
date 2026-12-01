@@ -30,7 +30,7 @@ trait SocialAccess {
     private function socialUsers(array $ids): array {
         if(!$ids)return [];$args=[];$where=$this->socialIn('u.id',array_unique($ids),$args);
         $rows=$this->db->query("SELECT u.id,u.name,s.bio,s.demo,s.avatarAssetId FROM User u LEFT JOIN SocialProfile s ON s.userId=u.id WHERE $where",$args)->fetchAll(\PDO::FETCH_ASSOC);$out=[];
-        foreach($rows as $u)$out[$u['id']]=['id'=>$u['id'],'name'=>$u['name'],'bio'=>$u['bio']??'','demo'=>(bool)$u['demo'],'avatarUrl'=>$u['avatarAssetId']?'/api/social/users/'.$u['id'].'/avatar':null];return $out;
+        foreach($rows as $u)$out[$u['id']]=['id'=>$u['id'],'name'=>$u['name'],'bio'=>$u['bio']??'','demo'=>(bool)$u['demo'],'avatarUrl'=>$u['avatarAssetId']?'/api/social/users/'.$u['id'].'/avatar?v='.rawurlencode($u['avatarAssetId']):null];return $out;
     }
     private function socialCursor(array &$args,bool $asc=false): string {
         $cursor=$_GET['cursor']??null;if(!$cursor)return '1=1';ensure(is_string($cursor)&&strlen($cursor)<=500,'Página inválida');

@@ -1,10 +1,14 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { invalidPhotoMessage, validatePhotoInput } from './photo-input';
 export async function selectSessionPhoto(camera = false) {
-  if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error('Permita o acesso à câmera para fotografar seu treino.');
+  try{return await prepareSessionPhoto(camera);}catch(e){if(e instanceof Error&&/decode|unsupported file|image could not|failed to load image/i.test(e.message))throw new Error(invalidPhotoMessage);throw e;}
+}
+async function prepareSessionPhoto(camera: boolean) {
+  if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error('Permita o acesso à câmera para tirar uma fotografia.');
   const result = camera ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'],exif: false }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'],exif: false });
   if (result.canceled) return null;
-  const source = result.assets[0]; if ((source.fileSize ?? 0) > 15*1024*1024) throw new Error('Escolha uma imagem de até 15 MB.');
+  const source = result.assets[0]; validatePhotoInput(source);
   const scale = Math.min(1,1280/Math.max(source.width,source.height)), context = ImageManipulator.manipulate(source.uri);
   context.resize({ width: Math.max(1,Math.round(source.width*scale)),height: Math.max(1,Math.round(source.height*scale)) });
   const rendered = await context.renderAsync();

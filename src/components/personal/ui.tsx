@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useTheme } from "@/hooks/use-theme";
 import { Fonts, Spacing } from "@/constants/theme";
+import X from 'lucide-react-native/icons/x';
 export function Label({
   children,
   muted = false,
@@ -274,12 +275,14 @@ export function Dialog({
   onClose,
   animationType = 'fade',
   closeOnBackdrop = false,
+  compact = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   animationType?: 'none' | 'fade';
   closeOnBackdrop?: boolean;
+  compact?: boolean;
 }) {
   const t = useTheme();
   const { height } = useWindowDimensions();
@@ -295,7 +298,7 @@ export function Dialog({
           testID="dialog-panel"
           style={[
             s.dialog,
-            { backgroundColor: t.background, maxHeight: height * 0.92 },
+            { backgroundColor: compact?t.backgroundElement:t.background, maxHeight: height * 0.92,...(compact?{maxWidth:380,borderRadius:18,borderWidth:1,borderColor:t.border}:{}) },
           ]}
         >
           <View
@@ -303,22 +306,23 @@ export function Dialog({
               s.row,
               {
                 justifyContent: "space-between",
-                padding: 20,
-                borderBottomWidth: 1,
+                padding: compact?12:20,
+                paddingLeft: compact?18:20,
+                borderBottomWidth: compact?0:1,
                 borderColor: t.border,
               },
             ]}
           >
-            <Label size={20} bold>
+            <Label size={compact?17:20} bold>
               {title}
             </Label>
-            <Button variant="secondary" onPress={onClose}>
+            {compact?<Pressable accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} style={({pressed})=>({width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:10,backgroundColor:t.background,opacity:pressed?.7:1})}><X size={19} color={t.textSecondary}/></Pressable>:<Button variant="secondary" onPress={onClose}>
               Fechar
-            </Button>
+            </Button>}
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 24 }}
+            contentContainerStyle={{ padding: compact?18:24,paddingTop:compact?4:24 }}
           >
             {children}
           </ScrollView>

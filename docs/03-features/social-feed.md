@@ -27,6 +27,8 @@
     "src/components/social/reaction-control.tsx",
     "src/components/student/profile.tsx",
     "src/components/student/profile-photo.tsx",
+    "src/components/social/avatar.tsx",
+    "src/features/personal/avatar-state.ts",
     "tests/personal/social.test.ts",
     "tests/personal/social-demo.test.ts",
     "backend-php/tests/social.php",
@@ -37,7 +39,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -66,7 +68,9 @@ Calendário, pendências e registro de atividades foram movidos para Perfil reut
 
 ## Rotas e componentes
 
-Em `/perfil`, o cartão de identidade do aluno mostra “Adicionar foto do perfil” ou “Alterar foto do perfil”. O diálogo permite escolher uma fotografia, conferir a prévia circular, salvar, cancelar ou remover. A fotografia usa o mesmo avatar social, persiste após reabrir e preserva biografia e preferências existentes. Contas sem perfil social recebem inicialmente busca desativada ao salvar a primeira foto. Não há migração de banco para essa interface.
+Em `/perfil`, a identificação do aluno é centralizada: avatar circular de 112 px, nome e e-mail. O avatar é o controle de edição, com câmera ou adição em um círculo vermelho de 32 px; os rótulos de adicionar/alterar são acessíveis, sem botão textual permanente. O diálogo compacto usa X, galeria, prévia circular, ampliação com proporção preservada, confirmação de remoção e de descarte. Salvar aparece somente para uma nova fotografia. A câmera usa o seletor nativo em Android/iOS; na web a alternativa é a galeria. Não há migração de banco.
+
+A fotografia usa o mesmo SocialAsset e a associação SocialProfile.avatarAssetId. UserAvatar padroniza o estado neutro e um registro reativo em memória atualiza os componentes já montados após sucesso, sem logout. DTOs usam URL versionada pelo identificador do asset, com resposta autenticada private/no-store; posts, comentários, reações, amigos, participantes e notificações continuam consultando o autor atual. A imagem ampliada é restrita ao próprio usuário (`full=1`), com autorização em Node e PHP. Remover desvincula sem excluir arquivos usados por sessões ou posts. Biografia e preferências existentes são preservadas; contas sem perfil social recebem busca inicialmente desativada ao salvar a primeira foto. Detalhes e validação: [redesign do avatar](../04-development/student-avatar-redesign.md).
 
 | Rota | Conteúdo |
 | --- | --- |

@@ -1,9 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker';
+import {invalidPhotoMessage,validatePhotoFile} from './photo-input';
 export async function pickWorkoutPhoto():Promise<string|null>{
   const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});
   if(result.canceled)return null;const file=result.assets[0].file;
-  if(!file||file.size>15*1024*1024)throw new Error('Escolha uma imagem de até 15 MB.');
-  const image=await createImageBitmap(file);try{
+  if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});
+  const image=await createImageBitmap(file).catch(()=>{throw new Error(invalidPhotoMessage);});try{
     const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(image.width,image.height)),quality=0.85;
     for(let attempt=0;attempt<12;attempt++){
       canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));

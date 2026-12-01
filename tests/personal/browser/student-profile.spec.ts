@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -22,19 +22,24 @@ for(const theme of ['dark','light'])test(`foto do perfil: seleção, persistênc
   const user=await db.user.findUniqueOrThrow({where:{email}});
   await db.socialProfile.create({data:{userId:user.id,bio:'Minha biografia',discoverable:false,notificationsEnabled:false}});
   await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);await page.setViewportSize({width:393,height:852});await page.goto(base+'/perfil');
-  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();
-  const choose=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher fotografia',exact:true}).click();await(await choose).setFiles('assets/demo-social/lucas.jpg');
+  await expect(page.getByTestId('avatar-add')).toBeVisible();await expect(page.getByText('Adicionar foto do perfil',{exact:true})).toHaveCount(0);await expect(page.getByTestId('dialog-panel')).toHaveCount(0);
+  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();await expect(page.getByRole('button',{name:'Salvar',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Remover foto',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Tirar uma foto',exact:true})).toHaveCount(0);
+  const oversized=Buffer.alloc(15*1024*1024+1);readFileSync('assets/demo-social/lucas.jpg').copy(oversized);
+  for(const [file,expected] of [[{name:'invalida.jpg',mimeType:'image/jpeg',buffer:Buffer.from('invalid-image')},'Escolha uma fotografia válida em formato JPEG, PNG, WebP, GIF, HEIC ou AVIF.'],[{name:'grande.jpg',mimeType:'image/jpeg',buffer:oversized},'Escolha uma imagem de até 15 MB.']] as const){const rejected=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher da galeria',exact:true}).click();await(await rejected).setFiles(file);await expect(page.getByText(expected,{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Salvar',exact:true})).toHaveCount(0);}
+  const choose=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher da galeria',exact:true}).click();await(await choose).setFiles('assets/demo-social/lucas.jpg');
   await expect(page.getByRole('img',{name:'Prévia da foto do perfil',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Cancelar',exact:true}).click();expect((await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}})).avatarAssetId).toBeNull();
-  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();const retryChoose=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher fotografia',exact:true}).click();await(await retryChoose).setFiles('assets/demo-social/lucas.jpg');
+  await page.getByTestId('dialog-panel').getByRole('button',{name:'Fechar Foto do perfil',exact:true}).click();await page.getByRole('button',{name:'Descartar alteração',exact:true}).click();expect((await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}})).avatarAssetId).toBeNull();
+  await page.getByRole('button',{name:'Adicionar foto do perfil',exact:true}).click();const retryChoose=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Escolher da galeria',exact:true}).click();await(await retryChoose).setFiles('assets/demo-social/lucas.jpg');
+  await page.route('**/api/social/assets',route=>route.fulfill({status:503,json:{error:'Falha temporária no upload'}}),{times:1});
+  await page.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.getByText('Falha temporária no upload',{exact:true})).toBeVisible();await expect(page.getByRole('img',{name:'Prévia da foto do perfil',exact:true})).toBeVisible();
   await page.route('**/api/social/profile',route=>route.request().method()==='PUT'?route.fulfill({status:503,json:{error:'Falha temporária ao salvar foto'}}):route.continue(),{times:1});
-  await page.getByRole('button',{name:'Salvar foto do perfil',exact:true}).click();await expect(page.getByText('Falha temporária ao salvar foto',{exact:true})).toBeVisible();await expect(page.getByRole('img',{name:'Prévia da foto do perfil',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Salvar foto do perfil',exact:true}).click();await expect(page.getByTestId('dialog-panel')).toHaveCount(0);await expect(page.getByRole('img',{name:'Foto de perfil de Aluno Fotografia',exact:true})).toBeVisible();
-  const profile=await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}});expect(profile.avatarAssetId).toBeTruthy();expect(profile.bio).toBe('Minha biografia');expect(profile.discoverable).toBe(false);expect(profile.notificationsEnabled).toBe(false);
+  await page.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.getByText('Falha temporária ao salvar foto',{exact:true})).toBeVisible();await expect(page.getByRole('img',{name:'Prévia da foto do perfil',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Salvar',exact:true}).dblclick();await expect(page.getByTestId('dialog-panel')).toHaveCount(0);await expect(page.getByRole('img',{name:'Foto de perfil de Aluno Fotografia',exact:true})).toBeVisible();
+  const profile=await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}});expect(profile.avatarAssetId).toBeTruthy();await expect(page.getByTestId('avatar-camera')).toBeVisible();await expect(page.getByText('Alterar foto do perfil',{exact:true})).toHaveCount(0);expect(profile.bio).toBe('Minha biografia');expect(profile.discoverable).toBe(false);expect(profile.notificationsEnabled).toBe(false);
   expect(await db.socialAsset.count({where:{ownerId:user.id}})).toBe(1);
   await page.reload();await expect(page.getByRole('button',{name:'Alterar foto do perfil',exact:true})).toBeVisible();await expect(page.getByRole('img',{name:'Foto de perfil de Aluno Fotografia',exact:true})).toBeVisible();
   await page.screenshot({path:`data/student-profile-photo-${theme}.png`,animations:'disabled'});
-  await page.getByRole('button',{name:'Alterar foto do perfil',exact:true}).click();await page.getByRole('button',{name:'Remover foto do perfil',exact:true}).click();await page.getByRole('button',{name:'Salvar foto do perfil',exact:true}).click();await expect(page.getByTestId('dialog-panel')).toHaveCount(0);await expect(page.getByRole('button',{name:'Adicionar foto do perfil',exact:true})).toBeVisible();expect((await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}})).avatarAssetId).toBeNull();
+  await page.getByRole('button',{name:'Alterar foto do perfil',exact:true}).click();await page.getByRole('button',{name:'Remover foto',exact:true}).click();await page.getByRole('button',{name:'Confirmar remoção',exact:true}).click();await expect(page.getByTestId('dialog-panel')).toHaveCount(0);await expect(page.getByRole('button',{name:'Adicionar foto do perfil',exact:true})).toBeVisible();expect((await db.socialProfile.findUniqueOrThrow({where:{userId:user.id}})).avatarAssetId).toBeNull();
 });
 
 for(const theme of ['dark','light'])test(`perfil do aluno: layout, navegação e vínculo real ${theme}`,async({page,browser})=>{

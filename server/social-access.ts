@@ -2,7 +2,7 @@ import type { Db } from './db';
 import { HttpError } from './evaluations';
 export type SocialContext = { viewer: string; blocked: string[]; friends: string[]; groups: string[] };
 export const socialAuthorSelect = { id: true, name: true, socialProfile: { select: { bio: true, demo: true, avatarAssetId: true, discoverable: true } } } as const;
-export const socialUser = (user: any) => ({ id: user.id, name: user.name, avatarUrl: user.socialProfile?.avatarAssetId ? `/api/social/users/${user.id}/avatar` : null, demo: user.socialProfile?.demo ?? false, bio: user.socialProfile?.bio ?? '' });
+export const socialUser = (user: any) => ({ id: user.id, name: user.name, avatarUrl: user.socialProfile?.avatarAssetId ? `/api/social/users/${user.id}/avatar?v=${encodeURIComponent(user.socialProfile.avatarAssetId)}` : null, demo: user.socialProfile?.demo ?? false, bio: user.socialProfile?.bio ?? '' });
 export const friendPair = (a: string, b: string) => [a, b].sort().join(':');
 export async function socialContext(db: Db, viewer: string): Promise<SocialContext> {
   const [blocks, friends, groups] = await Promise.all([

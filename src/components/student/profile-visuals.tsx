@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import UserRound from 'lucide-react-native/icons/user-round';
-import { PrivatePhoto } from './private-photo';
+import Camera from 'lucide-react-native/icons/camera';
+import Plus from 'lucide-react-native/icons/plus';
+import { UserAvatar } from '@/components/social/avatar';
 import Link from 'lucide-react-native/icons/link';
-import { Card, Label } from '@/components/personal/ui';
+import { Card } from '@/components/personal/ui';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppColorScheme } from '@/hooks/theme-preference';
@@ -23,14 +24,17 @@ export function ProfileCard({ id,children }: { id: string;children: ReactNode })
   return <View testID={id}><Card style={{ padding: 16,borderRadius: 14,marginBottom: 0 }}><View style={{ gap: 10 }}>{children}</View></Card></View>;
 }
 
-export function StudentIdentity({ name,email,avatarUrl,children }: { name: string;email: string;avatarUrl?: string|null;children?: ReactNode }) {
+export function StudentIdentity({ id,name,email,avatarUrl,onEdit,disabled,children }: { id?:string;name: string;email: string;avatarUrl?: string|null;onEdit:()=>void;disabled?:boolean;children?: ReactNode }) {
   const t = useTheme();
-  return <ProfileCard id="student-profile-identity"><View style={{ flexDirection: 'row',alignItems: 'center',gap: 14 }}>
-    {avatarUrl ? <PrivatePhoto uri={avatarUrl} label={`Foto de perfil de ${name}`} style={{width:64,height:64,borderRadius:32}}/> : <View accessibilityRole="image" accessibilityLabel="Ícone de perfil do aluno" style={{ width: 48,height: 48,borderRadius: 14,overflow: 'hidden',alignItems: 'center',justifyContent: 'center',backgroundColor: t.accentSoft }}>
-      <Svg width="48" height="48" style={{ position: 'absolute',zIndex: 0 }} accessible={false}><Defs><LinearGradient id="profile-avatar" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.accent} stopOpacity="0.7" /><Stop offset="1" stopColor={t.accentSoft} /></LinearGradient></Defs><Rect width="48" height="48" rx="14" fill="url(#profile-avatar)" /></Svg><View style={{ zIndex: 1 }}><UserRound size={25} strokeWidth={1.5} color={t.text} stroke={t.text} /></View>
-    </View>}
-    <View style={{ flex: 1,minWidth: 0,borderLeftWidth: 1,borderColor: t.border,paddingLeft: 14,gap: 2 }}><Text style={{ fontFamily: Fonts.sans,fontSize: 18,lineHeight: 24,fontWeight: '700',color: t.text,flexShrink: 1 }}>{name}</Text><Label size={12} muted>{email}</Label></View>
-  </View>{children}</ProfileCard>;
+  return <View testID="student-profile-identity" style={{alignItems:'center',gap:5,paddingVertical:4}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={avatarUrl?'Alterar foto do perfil':'Adicionar foto do perfil'} disabled={disabled} onPress={onEdit} style={({pressed})=>({width:112,height:112,marginBottom:4,opacity:pressed?.8:1,borderRadius:56})}>
+      <UserAvatar user={{id,name,avatarUrl}} size={112} label={avatarUrl?`Foto de perfil de ${name}`:'Ícone de perfil do aluno'}/>
+      <View testID={avatarUrl?'avatar-camera':'avatar-add'} pointerEvents="none" style={{position:'absolute',right:0,bottom:0,width:32,height:32,borderRadius:16,borderWidth:2,borderColor:t.canvas??t.background,backgroundColor:t.accent,alignItems:'center',justifyContent:'center'}}>{avatarUrl?<Camera size={17} color="#fff" strokeWidth={2}/>:<Plus size={19} color="#fff" strokeWidth={2}/>}</View>
+    </Pressable>
+    <Text style={{fontFamily:Fonts.sans,fontSize:20,lineHeight:26,fontWeight:'700',color:t.text,textAlign:'center',maxWidth:'100%'}}>{name}</Text>
+    <Text style={{fontFamily:Fonts.sans,fontSize:12,lineHeight:17,color:t.textSecondary,textAlign:'center',maxWidth:'100%',...{overflowWrap:'anywhere'} as object}}>{email}</Text>
+    {children}
+  </View>;
 }
 
 export function ConnectTeacherButton({ expanded,onPress }: { expanded: boolean;onPress: () => void }) {

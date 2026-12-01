@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import { Label, Dialog } from '@/components/personal/ui';
-import { PrivatePhoto } from '@/components/student/private-photo';
+import { UserAvatar } from './avatar';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/constants/theme';
 import type { SocialUser } from '../../../shared/social';
@@ -13,9 +13,8 @@ import { useState } from 'react';
 export const requestKey = (prefix: string) => `${prefix}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
 export function SocialSwitch(props: SwitchProps) { return <Switch {...props} thumbColor="#fff" {...(Platform.OS==='web'?{activeThumbColor:'#fff'}:{})}/>; }
 export function elapsed(value: string, now: number) { const seconds = Math.max(0, Math.floor((now - +new Date(value)) / 1000)); if (seconds < 60) return 'Agora'; const n = seconds < 3600 ? Math.floor(seconds / 60) : seconds < 86400 ? Math.floor(seconds / 3600) : Math.floor(seconds / 86400); const unit = seconds < 3600 ? 'minuto' : seconds < 86400 ? 'hora' : 'dia'; return `Há ${n} ${unit}${n > 1 ? 's' : ''}`; }
-export function SocialAvatar({ user, size = 36, onPress }: { user: Pick<SocialUser, 'name' | 'avatarUrl'>; size?: number; onPress?: () => void }) {
-  const t = useTheme();
-  const body = user.avatarUrl ? <PrivatePhoto uri={user.avatarUrl} label={`Avatar de ${user.name}`} style={{ width: size, height: size, borderRadius: size / 2 }} /> : <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Label size={Math.round(size * .43)} bold>{user.name.trim().slice(0, 1).toUpperCase() || 'T'}</Label></View>;
+export function SocialAvatar({ user, size = 36, onPress }: { user: Pick<SocialUser, 'name' | 'avatarUrl'> & {id?:string}; size?: number; onPress?: () => void }) {
+  const body = <UserAvatar user={user} size={size}/>;
   return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={`Ver perfil de ${user.name}`} onPress={onPress} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>{body}</Pressable> : body;
 }
 export function SocialCard({ children, style, testID }: { children: ReactNode; style?: ViewStyle; testID?: string }) { const t = useTheme(); return <View testID={testID} style={[{ borderRadius: 14, borderWidth: 1, borderColor: t.border, backgroundColor: t.backgroundElement, padding: 12, gap: 10 }, style]}>{children}</View>; }

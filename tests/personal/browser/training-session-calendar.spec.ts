@@ -115,6 +115,8 @@ test('pendências somem por rotina concluída e reaparecem somente no dia seguin
 });
 for (const theme of ['dark','light']) test(`sessões, sequência, calendário e fotografias privadas: ${theme}`,async ({ page,browser }) => {
   test.setTimeout(180000); const teacher = await browser.newContext(), stranger = await browser.newContext(), errors: string[] = []; page.on('pageerror',e => errors.push(e.message));
+  now = +new Date('2026-11-29T20:00:00Z');
+  await page.clock.setFixedTime(new Date(now));
   try {
     await provisionBrowserPersonal(db,teacher.request,base,{ headers,data: { name: 'Professor sessões',email: `session-owner-${theme}@example.test`,password: 'teste123',role: 'personal' } });
     const student = await (await teacher.request.post(base+'/api/students',{ headers,data: { name: 'Ronaldo fixture',startDate: '2026-06-01' } })).json();

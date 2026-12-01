@@ -99,6 +99,30 @@ it('paginação por cursor estável e leitura de notificações limitada ao dest
   const news=(await get(0,'/notifications')).body;expect(news.unreadCount).toBeGreaterThan(0);await send(2,'post','/notifications/read',{ids:news.items.map((n:any)=>n.id)});expect((await get(0,'/notifications')).body.unreadCount).toBe(news.unreadCount);await send(0,'post','/notifications/read',{ids:news.items.map((n:any)=>n.id)});expect((await get(0,'/notifications')).body.unreadCount).toBe(0);
 });
 
+it('avatar é único, versionado e atualizado em posts antigos, comentários, reações, amizades e notificações',async()=>{
+  const beforePhotos=await db.trainingSessionPhoto.count();
+  const upload=async(name:string)=>send(0,'post','/assets',{requestId:'avatar-'+name+'-test',image:'data:image/jpeg;base64,'+readFileSync(`assets/demo-social/${name}.jpg`).toString('base64'),thumbnail:'data:image/jpeg;base64,'+readFileSync(`assets/demo-social/${name}-thumb.jpg`).toString('base64')});
+  const first=await upload('camila'),second=await upload('lucas');expect(first.status).toBe(200);expect(second.status).toBe(200);
+  const change=async(id:string|null)=>send(0,'put','/profile',{bio:'Bio preservada',discoverable:false,notificationsEnabled:true,avatarAssetId:id});
+  expect((await send(1,'put','/profile',{avatarAssetId:first.body.id})).status).toBe(404);
+  expect((await change(first.body.id)).status).toBe(200);
+  const url=(await get(1,'/posts/'+publicPost.id)).body.author.avatarUrl;expect(url).toContain('?v='+first.body.id);
+  const full=await get(0,`/users/${ids[0]}/avatar?full=1`);expect(full.status).toBe(200);expect(Buffer.from(full.body)).toEqual(readFileSync('assets/demo-social/camila.jpg'));expect(full.headers['cache-control']).toBe('private, no-store');
+  expect((await get(1,`/users/${ids[0]}/avatar?full=1`)).status).toBe(404);expect((await request(app).get('/api/social/users/'+ids[0]+'/avatar')).status).toBe(401);
+  const post=await db.socialPost.findFirstOrThrow({where:{authorId:ids[2],visibility:'PUBLIC',deletedAt:null}});
+  await send(0,'post',`/posts/${post.id}/comments`,{requestId:'avatar-comment-test',content:'Avatar atualizado'});await send(0,'put',`/posts/${post.id}/reaction`,{type:'STRONG'});await send(0,'post',`/friends/${ids[2]}`);
+  const check=async(expected:string|null)=>{
+    expect((await get(1,'/posts/'+publicPost.id)).body.author.avatarUrl).toBe(expected);
+    expect((await get(2,`/posts/${post.id}/comments`)).body.items.find((c:any)=>c.author.id===ids[0]).author.avatarUrl).toBe(expected);
+    expect((await get(2,`/posts/${post.id}/reactions`)).body.items.find((u:any)=>u.id===ids[0]).avatarUrl).toBe(expected);
+    expect((await get(2,'/notifications')).body.items.find((n:any)=>n.actor.id===ids[0]).actor.avatarUrl).toBe(expected);
+    expect((await get(2,'/friends')).body.find((f:any)=>f.user.id===ids[0]).user.avatarUrl).toBe(expected);
+  };
+  await check(url);expect((await change(second.body.id)).status).toBe(200);await check(`/api/social/users/${ids[0]}/avatar?v=${second.body.id}`);
+  expect((await change(null)).status).toBe(200);await check(null);expect((await get(0,`/users/${ids[0]}/avatar`)).status).toBe(404);
+  expect(await db.socialAsset.count({where:{id:{in:[first.body.id,second.body.id]}}})).toBe(2);expect(await db.trainingSessionPhoto.count()).toBe(beforePhotos);
+});
+
 it('sair do grupo revoga acesso inclusive ao autor e aos bytes das fotos de grupo',async()=>{
   expect((await agents[0].post('/api/fitness-groups/'+groupId+'/leave').set(headers).send({})).status).toBe(200);
   expect((await get(0,'/posts/'+groupPost.id)).status).toBe(404);
