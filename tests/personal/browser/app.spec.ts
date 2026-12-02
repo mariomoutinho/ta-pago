@@ -1110,6 +1110,7 @@ test("prescrição completa no mobile e leitura do aluno em conta própria", asy
   await page
     .getByRole("button", { name: "Confirmar prescrição", exact: true })
     .click();
+  await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click();
   await page
     .getByRole("radio", { name: "Status do plano: Ativo — liberar para o aluno", exact: true })
     .click();
@@ -1558,6 +1559,7 @@ test("personal prepara treino sem aluno e copia para o perfil sem alterar o mode
   await page.getByLabel("Carga 1", { exact: true }).fill("20");
   await page.getByLabel("Intervalo 1", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click();
+  await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click();
   await page.getByRole("button", { name: "Salvar treino", exact: true }).click();
   await expect(page.getByText("Treino salvo.", { exact: true })).toBeVisible();
   await page.reload();
@@ -1937,7 +1939,7 @@ test("telas do treino preservam navegação, gerenciam grupos e adicionam pela b
   await expect(page.getByLabel("Nome do plano *", { exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Expandir exercício Leg press", exact: true }).click();
   await page.getByRole("button", { name: "Recolher exercício Leg press", exact: true }).locator("..").locator("..").getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
-  await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click(); await page.getByLabel("Série/repetições 1", { exact: true }).and(page.locator("input:not([readonly])")).fill("2/15"); await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click(); await page.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click(); await page.getByLabel("Série/repetições 1", { exact: true }).and(page.locator("input:not([readonly])")).fill("2/15"); await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click(); await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click(); await page.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
   await expect(page.getByText("Rascunho salvo. O aluno ainda não vê os treinos. Toque em Liberar para o aluno quando estiver pronto.", { exact: true })).toBeVisible();
   saved = await getPlan(); expect(saved.workouts[0].exercises).toHaveLength(6);
   expect(saved.workouts[0].exercises.filter((item: { groupId: string }) => item.groupId === "circuito")).toHaveLength(4);
@@ -2040,6 +2042,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await page.getByRole("button", { name: "Salvar preset", exact: true }).click();
   await expect(page.getByText("Preset salvo.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click();
+  await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click();
   await page.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
   await expect(page.getByText("Rascunho salvo. O aluno ainda não vê os treinos. Toque em Liberar para o aluno quando estiver pronto.", { exact: true })).toBeVisible();
   const saved = (await (await page.request.get(endpoint)).json())[0];
@@ -2055,6 +2058,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await page.getByRole("button", { name: "Ver preset", exact: true }).click();
   await expect(page.getByText(/Distância \(km\): 2.5/)).toBeVisible();
   await page.getByRole("button", { name: "Usar preset Mobilidade e corrida", exact: true }).click();
+  await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click();
   await expect(page.getByText('Escolha um preset', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ações de Alongamento teste', exact: true }).last().click();
@@ -2071,6 +2075,7 @@ for (const destination of ["aluno", "preparado"] as const) {
     const headers = { "X-Requested-With": "TaPago" };
     await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: "Personal Direto", email: `direct-${destination}@example.com`, role: "personal", password: "senha-ficticia-12345" } });
     await page.request.post(base + "/api/exercises", { headers, data: { name: "Exercício direto", muscleGroup: "Peitoral", category: "Musculação" } });
+    await page.request.post(base + "/api/exercises", { headers, data: { name: "Segundo exercício direto", muscleGroup: "Peitoral", category: "Musculação" } });
     await page.request.post(base + "/api/prescription-presets", { headers, data: { name: "Meu preset particular", series: [{ sets: 2, repetitions: "10", load: null, restSeconds: 30 }] } });
     let endpoint = base + "/api/workout-templates";
     if (destination === "aluno") {
@@ -2087,8 +2092,7 @@ for (const destination of ["aluno", "preparado"] as const) {
       await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
     }
     await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Exercício direto');
-    await expect(page.getByRole("button", { name: "Expandir exercício Exercício direto", exact: true })).toHaveAttribute("aria-expanded", "false");
-    await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+    await page.getByRole('button', { name: 'Expandir exercício Exercício direto', exact: true }).locator('..').locator('..').getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
     await expect(page.getByText("Escolha um preset", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Adicionar sem preset", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Criar novo preset", exact: true })).toBeVisible();
@@ -2103,6 +2107,16 @@ for (const destination of ["aluno", "preparado"] as const) {
     await page.getByRole("button", { name: "Usar preset 3/8", exact: true }).click();
     await expect(page.getByText('Escolha um preset', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toHaveValue('Exercício direto');
+    await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Segundo exercício direto');
+    await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Usar preset Meu preset particular', exact: true }).click();
+    await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toHaveValue('Segundo exercício direto');
+    await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
+    await page.getByTestId('dialog-panel').getByRole('button', { name: 'Fechar', exact: true }).click();
+    await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Fechar biblioteca', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Detalhes de Exercício direto', exact: true })).toHaveCount(1);
     await page.getByRole('button', { name: 'Ações de Exercício direto', exact: true }).click();
     await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
@@ -2120,7 +2134,9 @@ for (const destination of ["aluno", "preparado"] as const) {
     await expect(page.getByText(destination === "aluno" ? "Rascunho salvo. O aluno ainda não vê os treinos. Toque em Liberar para o aluno quando estiver pronto." : "Treino salvo.", { exact: true })).toBeVisible();
     const saved = (await (await page.request.get(endpoint)).json())[0];
     const exercises = destination === "aluno" ? saved.workouts[0].exercises : saved.exercises;
+    expect(exercises).toHaveLength(2);
     expect(exercises[0].series[0]).toMatchObject({ sets: 3, repetitions: "8", type: "repetitions-load" });
+    expect(exercises[1].series[0]).toMatchObject({ sets: 2, repetitions: '10', restSeconds: 30 });
     expect(exercises[0].notes).toBe('Manter controle do movimento.');
     expect((await (await page.request.get(base + "/api/prescription-presets")).json())).toHaveLength(1);
   });
@@ -2141,6 +2157,8 @@ test("Programas organiza rotinas com treinos e copia para o aluno sem alterar a 
   await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
   await page.getByRole("button", { name: "Usar preset 3/8", exact: true }).click();
   await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar biblioteca', exact: true }).click();
   await page.getByRole("button", { name: "Salvar treino", exact: true }).click();
   await expect(page.getByText("Rotina salva com sucesso.", { exact: true })).toBeVisible();
   await page.reload();
@@ -2327,6 +2345,7 @@ test("Studio mantém modelos reais, busca, CRUD e layouts claro e escuro", async
   await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click();
   await page.getByLabel("Série/repetições 1", { exact: true }).fill("3/12");
   await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click();
+  await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click();
   await page.getByRole("button", { name: "Salvar treino", exact: true }).click();
   await expect(page.getByText("2 modelos", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Ações do treino Novo Studio", exact: true }).click();

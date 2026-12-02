@@ -85,25 +85,27 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
       </>;
     }} />
     </View>
-    {edit && <WorkoutScreen prescription title={edit.key ? "Editar prescrição" : "Prescrever exercício"} backLabel="Voltar ao treino" back={() => { setEdit(null); pending(false); }}><PrescriptionForm choosePreset={!edit.key} item={edit.item} cancel={() => { setEdit(null); pending(false); }} done={item => {
+    {edit && <WorkoutScreen prescription title={edit.key ? "Editar prescrição" : "Prescrever exercício"} backLabel={picker ? "Voltar à biblioteca" : "Voltar ao treino"} back={() => { setEdit(null); pending(!!picker); }}><PrescriptionForm choosePreset={!edit.key} item={edit.item} cancel={() => { setEdit(null); pending(!!picker); }} done={item => {
       if (edit.key) update(edit.key, item);
       else {
         const identified = identifyWorkout({ ...workout, exercises: [item] }).exercises[0];
         change({ ...workout, exercises: pickerGroup ? insertExerciseInGroup(workout.exercises, identified, pickerGroup) : [...workout.exercises, identified] });
+        setSuccess('Exercício adicionado ao treino. Escolha o próximo ou feche a biblioteca para voltar ao treino.');
       }
-      setEdit(null); pending(false);
+      setEdit(null); pending(!!picker);
     }} /></WorkoutScreen>}
-    {picker ? <WorkoutScreen title={picker === "add" || picker === "group" ? "Adicionar exercício" : picker === "replace" ? "Trocar exercício" : "Adicionar exercício alternativo"} backLabel="Voltar ao treino" back={closeOperation}><View style={{ gap: 12 }}>
+    {picker ? <View style={edit ? { display: 'none' } : undefined}><WorkoutScreen title={picker === "add" || picker === "group" ? "Adicionar exercício" : picker === "replace" ? "Trocar exercício" : "Adicionar exercício alternativo"} backLabel="Voltar ao treino" back={closeOperation}><View style={{ gap: 12 }}>
       <Button variant="secondary" onPress={closeOperation}>Fechar biblioteca</Button>
+      <Notice>{success}</Notice>
       <ExerciseLibrary select={exercise => {
-        if (picker === "add" || picker === "group") { setEdit({ item: { ...prescriptionSchema.parse({ exerciseId: exercise.id, groupId: picker === "group" ? pickerGroup : null }), exercise }, key: null }); setPicker(null); }
+        if (picker === "add" || picker === "group") { setSuccess(''); setEdit({ item: { ...prescriptionSchema.parse({ exerciseId: exercise.id, groupId: picker === "group" ? pickerGroup : null }), exercise }, key: null }); }
         else if (active && picker === "replace") setReplacement(exercise);
         else if (active) {
           if (exercise.id === active.exerciseId) { setError("Selecione uma alternativa diferente do exercício principal."); return; }
           update(target!, { ...active, alternativeExerciseId: exercise.id, alternativeExercise: exercise }); closeOperation();
         }
       }} />
-    </View></WorkoutScreen> : null}
+    </View></WorkoutScreen></View> : null}
     {replacement && active && <Confirm title="Trocar exercício?" description={"Substituir " + active.exercise?.name + " por " + replacement.name + "? A prescrição será mantida. Revise sua compatibilidade antes de salvar."} onClose={() => setReplacement(null)} onConfirm={async () => { update(target!, { ...active, exerciseId: replacement.id, exercise: replacement, alternativeExerciseId: null, alternativeExercise: null }); closeOperation(); }} />}
     {preset && active && <WorkoutScreen title={preset === "save" ? "Salvar preset" : "Adicionar preset"} backLabel="Voltar ao treino" back={() => { if (!busy) closeOperation(); }}>
       <Notice error>{error || presets.error}</Notice>

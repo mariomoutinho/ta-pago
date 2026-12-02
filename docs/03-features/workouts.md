@@ -105,7 +105,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.10.9",
+  "version": "12.10.10",
   "authority": "code",
   "audience": [
     "developer",
@@ -200,6 +200,8 @@ Na biblioteca aberta por um treino de aluno ou treino preparado, cada card mostr
 A janela oferece cinco modelos editáveis em Presets padrão: 1/8 mobilidade (uma série de oito, com campo de tempo), 2x15, 3/8, 3x8-12 e 3x8-60 (três séries de oito com intervalo de 60 segundos). Eles ficam disponíveis sem cadastro prévio e sem gravar registros na conta. Seus presets mantém os modelos privados criados pelo personal. A busca filtra ambas as listas; Ver preset mostra os valores antes de aplicar. Cada aplicação recebe uma cópia independente que pode ser ajustada antes de salvar.
 
 Ao selecionar um exercício para adicionar ao treino ou modelo preparado, a janela Escolha um preset permite buscar por nome, ver os campos salvos, usar um preset, adicionar sem preset ou criar um novo. Usar preset valida a prescrição, inclui automaticamente o exercício no treino em edição e retorna à lista, sem exigir Confirmar prescrição. A aplicação usa uma cópia independente das séries e configurações e preserva a identidade do exercício e seu grupo; falhas mantêm a escolha aberta e permitem tentar novamente, sem inclusão duplicada por toques repetidos. A prescrição pode ser ajustada depois em Editar exercício. Adicionar sem preset e Criar novo preset mantêm a configuração manual com confirmação. Salvar a rotina ou o treino continua sendo uma ação separada, conforme o editor. Criar novo preset abre as linhas configuráveis com o nome e a ação Salvar preset; salvar na biblioteca não salva automaticamente a rotina. Presets antigos com configuração geral continuam sendo aceitos.
+
+Após incluir um novo exercício, a lista de destino é a biblioteca de exercícios, tanto ao aplicar um preset quanto ao confirmar uma prescrição manual. Busca, filtros e detalhes expandidos da biblioteca são preservados, permitindo inclusões consecutivas no mesmo treino e no mesmo grupo, quando houver. Cancelar a escolha de preset também retorna à biblioteca sem incluir o exercício. Uma mensagem confirma a inclusão; Fechar biblioteca ou Voltar ao treino encerra a seleção e permite revisar/salvar o treino. Editar a prescrição de um exercício já incluído continua retornando ao treino.
 
 As linhas exibem somente os atributos do tipo escolhido: Repetições e carga; Repetições, carga e tempo; Repetições e tempo; Tempo e inclinação; Corrida; Observações; Cadência. Adicionar série abre a seleção do tipo; Tipo permite trocar uma linha existente. Replicar séries duplica a última linha; excluir mantém pelo menos uma. Adicionar preset acrescenta linhas, até o limite de 50. Série/rep aceita 3/15 e 3/8-12; tempo e intervalo usam segundos, distância usa km e velocidade usa km/h.
 
