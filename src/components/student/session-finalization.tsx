@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
-import { Button, Field, Label, Notice } from '@/components/personal/ui';
+import { Button, Choices, Field, Label, Notice } from '@/components/personal/ui';
 import { api, message } from '@/features/personal/api';
 import { selectSessionPhoto } from '@/features/personal/session-photo';
 import { useTheme } from '@/hooks/use-theme';
@@ -16,12 +16,20 @@ export function SessionFinalization({ sessionId, name, finalized, persisted, alr
   const [uploadedIds,setUploadedIds] = useState<string[]>([]);
   const [feedbackOpen,setFeedbackOpen] = useState(false);
   const [shareCompletion,setShareCompletion] = useState<string | null>(null);
+  const [sharing, setSharing] = useState('private'), [caption, setCaption] = useState('');
+  const publicationId = `session-completion:${sessionId}`;
+  const sharedPhotos = useRef<string[]>([]), published = useRef(false);
   async function choosePhoto(camera = false) { if (busy) return; setBusy(true); setError(''); try { const photo = await selectSessionPhoto(camera); if (photo) setPhotos(values => [...values,photo]); } catch(e) { setError(message(e)); } finally { setBusy(false); } }
   async function save() {
     if (lock.current) return; lock.current = true; setBusy(true); setError('');
     try {
       if (!completed) { await api(`/me/training-sessions/${sessionId}/finalize`, 'POST', { comment }); setCompleted(true); persisted?.(); }
-      for (const photo of photos) if (!uploaded.current.has(photo.requestId)) { await api(`/me/training-sessions/${sessionId}/photos`, 'POST', photo); uploaded.current.add(photo.requestId); setUploadedIds([...uploaded.current]); }
+      for (const photo of photos) if (!uploaded.current.has(photo.requestId)) { const saved = await api<{id:string}>(`/me/training-sessions/${sessionId}/photos`, 'POST', photo); sharedPhotos.current.push(saved.id); uploaded.current.add(photo.requestId); setUploadedIds([...uploaded.current]); }
+      if (sharing === 'feed' && !published.current) {
+        await api('/social/profile', 'PUT', {});
+        await api('/social/posts', 'POST', { requestId: publicationId, sessionId, modality: 'Musculação', caption, visibility: 'FRIENDS', shareToFeed: true, saveToCalendar: true, media: sharedPhotos.current.map(id => ({sessionPhotoId:id})) });
+        published.current = true;
+      }
       await finalized();
     } catch(e) { setError(message(e)); } finally { lock.current = false; setBusy(false); }
   }
@@ -33,8 +41,10 @@ export function SessionFinalization({ sessionId, name, finalized, persisted, alr
         {!!photos.length && <View style={{ flexDirection: 'row',flexWrap: 'wrap',gap: 4,maxWidth: '45%' }}>{photos.map((photo,i) => <View key={photo.requestId} style={{ width: 74,height: 82,justifyContent: 'center' }}><Image source={{ uri: photo.thumbnail }} accessibilityLabel={`Fotografia selecionada ${i+1}`} style={{ width: 68,height: 68,borderRadius: 34 }} />{!uploadedIds.includes(photo.requestId) && <Pressable accessibilityRole="button" accessibilityLabel={`Remover fotografia ${i+1}`} disabled={busy} onPress={() => setPhotos(values => values.filter(p => p.requestId !== photo.requestId))} style={{ position: 'absolute',top: 0,right: -6,width: 44,height: 44,alignItems: 'center',justifyContent: 'center' }}><View style={{ backgroundColor: t.primaryAction,borderRadius: 10,width: 20,height: 20,alignItems: 'center',justifyContent: 'center' }}><Label size={13}>×</Label></View></Pressable>}</View>)}</View>}
         <View style={{ flex: 1,gap: 6,flexDirection: photos.length ? 'column' : 'row' }}><Button label="Adicionar foto do treino" disabled={busy || photos.length >= 12} variant="secondary" onPress={() => void choosePhoto()}>Adicionar foto</Button><Button disabled={busy || photos.length >= 12} variant="secondary" onPress={() => void choosePhoto(true)}>Usar câmera</Button></View>
       </View>
-      <Label size={11} muted>Fotos privadas, sem publicação automática.</Label>
+      <Label size={11} muted>{sharing === 'feed' ? 'A publicação será compartilhada com seus amigos.' : 'Fotografias salvas somente no calendário e no acompanhamento.'}</Label>
     </View>
+    <Choices label="Destino do registro" value={sharing} onChange={value => { if (!busy) setSharing(value); }} options={[{value:'private',label:'Salvar somente no calendário'},{value:'feed',label:'Publicar no feed'}]} />
+    {sharing === 'feed' && <Field label="Legenda da publicação (opcional)" value={caption} onChangeText={setCaption} maxLength={500} multiline editable={!busy} />}
     <Notice error>{error}</Notice><Button disabled={busy} onPress={() => void save()}>{busy ? 'Salvando…' : completed ? error ? 'Tentar enviar fotos novamente' : photos.some(p => !uploadedIds.includes(p.requestId)) ? 'Salvar fotografias' : 'Fotos salvas' : 'Finalizar treino'}</Button>
     {!completed && review && <Button disabled={busy} variant="secondary" onPress={review}>Rever séries realizadas</Button>}
     {completed && <><Button variant="secondary" onPress={() => router.push(`/social/nova?sessao=${sessionId}` as Href)}>Compartilhar no feed (opcional)</Button><Button variant="secondary" onPress={() => router.replace('/treinos')}>Voltar à minha rotina</Button><Button variant="secondary" onPress={() => router.replace('/perfil')}>Voltar ao meu perfil</Button><Button variant="secondary" onPress={() => router.replace('/perfil')}>Ver calendário de treinos</Button></>}

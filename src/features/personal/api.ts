@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { readSession } from "./session-storage";
+import { boundedJson } from '../../../shared/bounded-request';
 export function apiBase() {
   const configured = process.env.EXPO_PUBLIC_PERSONAL_API_URL;
   if (configured) return configured.replace(/\/$/, "");
@@ -25,11 +26,14 @@ export async function api<T>(
   url: string,
   method = "GET",
   data?: unknown,
+  options?: { signal?: AbortSignal },
 ): Promise<T> {
   const token = Platform.OS === "web" ? null : await readSession();
   let response: Response;
+  let body: any;
   try {
-    response = await fetch(`${apiBase()}/api${url}`, {
+    ({ response, body } = await boundedJson(`${apiBase()}/api${url}`, {
+      signal: options?.signal,
       method,
       credentials: Platform.OS === "web" ? "include" : "omit",
       headers: {
@@ -39,13 +43,12 @@ export async function api<T>(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: data === undefined ? undefined : JSON.stringify(data),
-    });
+    }, method === 'GET' ? 20000 : 45000));
   } catch (error) {
     throw new Error(
       `Não foi possível acessar o servidor. Confira sua conexão e tente novamente. ${error instanceof Error ? error.message : ""}`,
     );
   }
-  const body = await response.json();
   if (!response.ok)
     throw new ApiError(
       body.error ?? "Não foi possível concluir a operação",

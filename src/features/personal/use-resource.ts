@@ -1,27 +1,35 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { api, message } from "./api";
+import { onAppRecovery } from './app-recovery';
 export function useResource<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const request = useRef<AbortController | null>(null), version = useRef(0), currentPath = useRef(path);
   const reload = useCallback(async () => {
+    const id = ++version.current;
+    request.current?.abort();
+    if (currentPath.current !== path) { currentPath.current = path; setData(null); setLoading(!!path); }
     if (!path) {
       setLoading(false);
       return;
     }
+    const controller = new AbortController(); request.current = controller;
     try {
-      setData(await api<T>(path));
-      setError("");
+      const value = await api<T>(path, 'GET', undefined, { signal: controller.signal });
+      if (id === version.current) { setData(value); setError(''); }
     } catch (e) {
-      setError(message(e));
+      if (id === version.current && !controller.signal.aborted) setError(message(e));
     } finally {
-      setLoading(false);
+      if (id === version.current) setLoading(false);
     }
   }, [path]);
   useFocusEffect(
     useCallback(() => {
       void reload();
+      const remove = onAppRecovery(() => void reload());
+      return () => { remove(); version.current++; request.current?.abort(); };
     }, [reload]),
   );
   return { data, error, loading, reload };

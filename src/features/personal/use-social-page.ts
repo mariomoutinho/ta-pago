@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api, message } from './api';
 import type { CursorPage } from '../../../shared/social';
+import { onAppRecovery } from './app-recovery';
 
 export function useSocialPage<T extends { id: string }>(path: string | null) {
   const [items, setItems] = useState<T[]>([]), [cursor, setCursor] = useState<string | null>(null), [loading, setLoading] = useState(true), [more, setMore] = useState(false), [error, setError] = useState('');
@@ -13,7 +14,7 @@ export function useSocialPage<T extends { id: string }>(path: string | null) {
     setLoading(true); setError('');
     try { const result = await api<CursorPage<T>>(path); if (generation.current !== version) return; setItems(previous => loadedPages.current > 1 && !changed ? [...result.items, ...previous.filter(v => !result.items.some(n => n.id === v.id))] : result.items); if (loadedPages.current === 1) setCursor(result.nextCursor); } catch (e) { if (generation.current === version) setError(message(e)); } finally { if (generation.current === version) setLoading(false); }
   }, [path]);
-  useFocusEffect(useCallback(() => { void reload(); return () => { generation.current++; }; }, [reload]));
+  useFocusEffect(useCallback(() => { void reload(); const remove = onAppRecovery(() => void reload()); return () => { remove(); generation.current++; }; }, [reload]));
   const loadMore = useCallback(async () => {
     if (!path || !cursor || paging.current || loading) return; paging.current = true;setMore(true);setError('');const version=generation.current;
     try { const result = await api<CursorPage<T>>(path + (path.includes('?') ? '&' : '?') + 'cursor=' + encodeURIComponent(cursor)); if(version!==generation.current)return;setItems(old => [...old, ...result.items.filter(v => !old.some(p => p.id === v.id))]);setCursor(result.nextCursor);loadedPages.current++; } catch(e){if(version===generation.current)setError(message(e));}finally{paging.current=false;setMore(false);}

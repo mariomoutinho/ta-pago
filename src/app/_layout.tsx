@@ -10,8 +10,10 @@ import { SessionProvider, useSession } from "@/features/personal/auth";
 import { InitialPasswordPrompt } from '@/components/student/account-password';
 import { PersonalShell } from "@/components/personal/shell";
 import { Button, Notice, Label } from "@/components/personal/ui";
+import { useMobileOrientation } from '@/features/personal/mobile-orientation';
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 function Navigation() {
+  useMobileOrientation();
   const { user, loading, error, refresh } = useSession();
   const pathname=usePathname();
   const publicForm = pathname.startsWith("/cadastro/") || pathname.startsWith('/grupo/') || pathname==='/ativar' || pathname==='/notificacao';
@@ -27,7 +29,7 @@ function Navigation() {
       </Stack>
     );
   if (loading) return <Label>Carregando Tá Pago…</Label>;
-  if (error)
+  if (error && !user)
     return (
       <>
         <Notice error>{error}</Notice>

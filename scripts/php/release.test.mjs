@@ -20,6 +20,12 @@ function replace(dir,relative,change){
   fs.writeFileSync(manifestFile,JSON.stringify(manifest));
 }
 test('pacote real aceita todos os arquivos esperados',()=>assert.ok(validateRelease(release).files>0));
+test('PWA mantém identidade, orientação vertical e ícone maskable versionado',()=>{
+  const dir=fixture();replace(dir,'public_html/tapago/manifest.webmanifest',s=>JSON.stringify({...JSON.parse(s),orientation:'landscape'}));
+  assert.throws(()=>validateRelease(dir),/orientação PWA/);
+  replace(dir,'public_html/tapago/manifest.webmanifest',s=>JSON.stringify({...JSON.parse(s),orientation:'portrait-primary',icons:JSON.parse(s).icons.filter(i=>i.purpose!=='maskable')}));
+  assert.throws(()=>validateRelease(dir),/maskable ausente/);
+});
 test('worker de notificações não pode criar cache offline',()=>{
   const dir=fixture();replace(dir,'public_html/tapago/notifications-sw.js',value=>value+"\nself.addEventListener('fetch',()=>{});\n");
   assert.throws(()=>validateRelease(dir),/Worker de notificações/);

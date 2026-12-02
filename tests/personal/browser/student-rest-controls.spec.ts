@@ -65,7 +65,7 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
     await expect(progress(0)).toBeVisible(); await expect(counter(3)).toBeDisabled(); await shot('active');
     for (const width of [320, 360, 390, 430, 768, 1440]) { await page.setViewportSize({ width, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); const controls = page.getByTestId('student-rest-controls'); await expect(controls.getByRole('button')).toHaveCount(3); }
     await page.setViewportSize({ width: 390, height: 844 });
-    await advance(17000); await page.getByRole('button', { name: 'Pausar', exact: true }).click(); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 00:43'); await shot('paused');
+    await advance(17000); await page.getByRole('button', { name: 'Pausar', exact: true }).click(); await expect(page.getByRole('button', {name:'Retomar',exact:true})).toBeVisible(); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 00:43'); await shot('paused');
     await advance(120000); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 00:43'); await expect(progress(0)).toBeVisible();
     await page.reload(); await expect(page.getByRole('button', { name: 'Retomar', exact: true })).toBeVisible(); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 00:43');
     await page.getByRole('button', { name: theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro', exact: true }).click(); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 00:43');
@@ -77,6 +77,31 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
     await page.getByRole('button', { name: 'Expandir ' + names[0], exact: true }).click(); await page.getByRole('button', { name: 'Desfazer última série de ' + names[0], exact: true }).click(); await expect(counter(2)).toBeEnabled(); await expect(progress(1)).toBeVisible(); await page.getByRole('button', { name: 'Recolher ' + names[0], exact: true }).click();
     await start(2); await page.getByRole('button', { name: 'Desfazer', exact: true }).click(); await expect(counter(2)).toBeEnabled(); await expect(progress(1)).toBeVisible(); await expect(page.getByText('Marcação desfeita.', { exact: true })).toBeVisible(); await shot('undone');
     await advance(65000); await expect(progress(1)).toBeVisible();
+    // A resposta da marcação se perde depois do commit; a reabertura reenvia o MESMO operationId.
+    await page.route(base + `/api/me/workout-exercises/${item.id}/execution`, async route => { await route.fetch(); await route.abort('failed'); }, {times:1});
+    await advance(500); await counter(2).click();
+    await expect(page.getByText(/Não foi possível acessar o servidor/)).toBeVisible();
+    const operation = await page.evaluate(() => Object.keys(localStorage).filter(key=>key.startsWith('tapago.execution.')).map(key=>JSON.parse(localStorage.getItem(key)!)).find(value=>value.queued)?.queued.payload.operationId);
+    expect(operation).toBeTruthy(); await page.reload(); await expect(page.getByRole('timer')).toBeVisible();
+    expect((await (await page.request.get(executionEndpoint)).json()).progress[item.id].lastOperation).toBe(operation);
+    await page.getByRole('button',{name:'Desfazer',exact:true}).click(); await expect(progress(1)).toBeVisible();
+    for (const suspended of [30000,120000,300000,900000]) {
+      await start(2); await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()) + 1000)); now += suspended;
+      await page.clock.setSystemTime(new Date(now));
+      await page.evaluate(()=>window.dispatchEvent(new Event('tapago-resume')));
+      await page.clock.runFor(1000);
+      if (suspended < 60000) { await expect(page.getByRole('timer')).toBeVisible(); await page.getByRole('button',{name:'Desfazer',exact:true}).click(); }
+      else {
+        await expect(progress(2)).toBeVisible();
+        await page.getByRole('button',{name:'Expandir '+names[0],exact:true}).click();
+        await page.getByRole('button',{name:'Desfazer última série de '+names[0],exact:true}).click();
+        await page.getByRole('button',{name:'Recolher '+names[0],exact:true}).click();
+      }
+      await expect(progress(1)).toBeVisible();
+    }
+    await start(2); await page.clock.setSystemTime(new Date(now+3600000)); await page.clock.runFor(1000);
+    await expect(page.getByRole('timer')).toBeVisible(); await expect(progress(1)).toBeVisible();
+    await page.clock.setSystemTime(new Date(now)); await page.getByRole('button',{name:'Desfazer',exact:true}).click();
     await start(2); await page.getByRole('button', { name: 'Pausar', exact: true }).click(); await page.getByRole('button', { name: 'Desfazer', exact: true }).click(); await expect(counter(2)).toBeEnabled();
     await start(2); await finish(); await expect(counter(1)).toBeEnabled();
     await start(1); await expect(page.getByText('Descanso entre exercícios', { exact: true })).toBeVisible(); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 01:30'); await expect(progress(2)).toBeVisible(); await shot('transition');
@@ -92,11 +117,35 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
       await advance(500); await page.getByRole('button', { name: `Registrar série de ${names[i]}: ${count} restantes`, exact: true }).click();
       if (i !== names.length - 1 || count !== 1) { await expect(page.getByRole('timer')).toBeVisible(); await finish(); }
     }
-    await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click(); await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
+    await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible();
+    if (theme === 'light') {
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: 'Adicionar foto do treino', exact: true }).click();
+      await (await chooser).setFiles('assets/demo-social/lucas.jpg');
+      await expect(page.getByRole('img', { name: 'Fotografia selecionada 1', exact: true })).toBeVisible();
+      await page.getByRole('radio', { name: 'Destino do registro: Publicar no feed', exact: true }).click();
+      await page.getByRole('textbox', { name: 'Legenda da publicação (opcional)', exact: true }).fill('Treino completo com fotografia no feed.');
+    }
+    const publication = theme === 'light' ? page.waitForResponse(response=>response.url()===base+'/api/social/posts'&&response.request().method()==='POST') : null;
+    await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click();
+    if (publication) { const result = await publication; expect(result.ok(),await result.text()).toBe(true); await expect(page).toHaveURL(base+'/'); }
+    else await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
     const completion = await db.workoutCompletion.findFirstOrThrow({ where: { workoutId: workout.id } });
     expect((completion.loads as any[]).find(row => row.prescriptionId === item.id).load).toBe(12.5);
     expect((completion.sessionSnapshot as any).exercises[0].sets).toHaveLength(3);
     expect(await db.workoutCompletion.count({ where: { workoutId: workout.id } })).toBe(1);
+    const completedSession = await db.trainingSession.findFirstOrThrow({ where: {workoutId:workout.id} });
+    if (theme === 'light') {
+      const post = await db.socialPost.findFirstOrThrow({where:{sessionId:completedSession.id}});
+      expect(post.published).toBe(true); expect(post.visibility).toBe('FRIENDS');
+      expect(await db.trainingSessionPhoto.count({where:{sessionId:completedSession.id}})).toBe(1);
+      const payload = {requestId:`session-completion:${completedSession.id}`,sessionId:completedSession.id,caption:'Treino completo com fotografia no feed.',modality:'Musculação',visibility:'FRIENDS',shareToFeed:true,saveToCalendar:true,media:[]};
+      const retry = await page.request.post(base+'/api/social/posts',{headers,data:payload}); expect(retry.ok()).toBe(true);
+      expect(await db.socialPost.count({where:{sessionId:completedSession.id}})).toBe(1);
+      await page.goto(base+'/'); await expect(page.getByText(payload.caption,{exact:true})).toBeVisible(); await page.reload(); await expect(page.getByText(payload.caption,{exact:true})).toBeVisible();
+      const calendar = await (await page.request.get(base+'/api/me/workout-calendar/day?date='+completedSession.localDate)).json();
+      expect(calendar.find((value:{id:string})=>value.id===completedSession.id).photos).toHaveLength(1);
+    } else expect(await db.socialPost.count({where:{sessionId:completedSession.id}})).toBe(0);
     await page.goto(`${base}/treinos?rotina=${plan.id}&treino=${plan.workouts[1].id}`); await expect(page.getByRole('button', { name: 'Orientações gerais', exact: true })).toHaveCount(0);
     const group = page.getByRole('button', { name: /^Expandir Mobilidade de ombros/ }); await group.click(); await expect(page.getByLabel('Carga 1 (kg)', { exact: true }).filter({ visible: true })).toHaveCount(0); await shot('mobility'); await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
     for (const exercise of exercises.slice(5)) { await advance(500); await page.getByRole('button', { name: `Registrar série de ${exercise.name}: 1 restantes`, exact: true }).click(); await expect(page.getByRole('timer')).toHaveCount(0); }

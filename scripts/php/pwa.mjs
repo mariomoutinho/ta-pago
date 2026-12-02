@@ -12,8 +12,14 @@ export async function preparePwa(publicDir) {
       src:'assets/branding/logo-dark.png',width:size,height:size,resizeMode:'contain',backgroundColor:Palette.dark.canvas,removeTransparency:true,
     });
     fs.writeFileSync(path.join(iconsDir,`icon-${size}.png`),source);
+    fs.writeFileSync(path.join(iconsDir,`icon-${size}-warm-v2.png`),source);
   }
-  const manifest={id:'/',name:'Tá Pago',short_name:'Tá Pago',lang:'pt-BR',start_url:'/',scope:'/',display:'standalone',background_color:Palette.dark.canvas,theme_color:Palette.dark.canvas,icons:[192,512].map(size=>({src:`/assets/pwa/icon-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'}))};
+  const { default: Jimp } = await import('jimp-compact');
+  const mark = await Jimp.read('assets/branding/logo-dark.png');
+  const safe = new Jimp(512,512,Palette.dark.canvas);
+  safe.composite(mark.resize(320,320),96,96);
+  await safe.writeAsync(path.join(iconsDir,'icon-maskable-512-warm-v2.png'));
+  const manifest={id:'/',name:'Tá Pago',short_name:'Tá Pago',lang:'pt-BR',start_url:'/',scope:'/',display:'standalone',orientation:'portrait-primary',background_color:Palette.dark.canvas,theme_color:Palette.dark.canvas,icons:[...[192,512].map(size=>({src:`/assets/pwa/icon-${size}-warm-v2.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'})),{src:'/assets/pwa/icon-maskable-512-warm-v2.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
   fs.writeFileSync(path.join(publicDir,'manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
   const file=path.join(publicDir,'index.html');
   const html=fs.readFileSync(file,'utf8');
@@ -25,7 +31,7 @@ export async function preparePwa(publicDir) {
     '<meta name="apple-mobile-web-app-capable" content="yes" />',
     '<meta name="apple-mobile-web-app-title" content="Tá Pago" />',
     '<meta name="apple-mobile-web-app-status-bar-style" content="default" />',
-    '<link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/icon-180.png" />',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/icon-180-warm-v2.png" />',
   ].join('\n');
   fs.writeFileSync(file,html.replace(/<html\b[^>]*>/,'<html lang="pt-BR">').replace('</head>',meta+'\n</head>'));
 }

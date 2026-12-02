@@ -17,7 +17,7 @@ export function validateRelease(root) {
     if(relative==='manifest.json')continue;
     const isPublic=relative.startsWith(publicPrefix);
     const local=isPublic?relative.slice(publicPrefix.length):relative;
-    const allowed=isPublic ? local==='api/index.php' || local==='.htaccess' || local==='notifications-sw.js' || /^(?:index\.html|metadata\.json|manifest\.webmanifest|favicon\.ico)$/.test(local) || /^(?:assets|_expo)\/.+\.(?:js|css|png|jpe?g|gif|webp|svg|ico|ttf|otf|woff2?)$/.test(local)
+    const allowed=isPublic ? local==='api/index.php' || local==='.htaccess' || local==='notifications-sw.js' || /^(?:index\.html|metadata\.json|manifest\.webmanifest|favicon\.ico)$/.test(local) || /^(?:assets|_expo)\/.+\.(?:js|css|png|jpe?g|gif|webp|svg|ico|ttf|otf|woff2?|wav)$/.test(local)
       : /^tapago-private\/(?:bootstrap\.php|src\/[A-Za-z]+\.php|generated\/(?:contracts|models|seed|exercise-catalog)\.json)$/.test(relative);
     if(!allowed || /(?:^|\/)config\.php$|\.env(?:\.|$)|\.(?:sql|db|sqlite|key|pem|map|bak|zip)$/i.test(relative))throw new Error('Arquivo não autorizado: '+relative);
     const bytes=fs.readFileSync(full);
@@ -38,10 +38,12 @@ export function validateRelease(root) {
   if(!html.includes('/_expo/'))throw new Error('Assets Expo não referenciados na raiz');
   const pwa=JSON.parse(fs.readFileSync(path.join(publicDir,'manifest.webmanifest')));
   if(pwa.name!=='Tá Pago'||pwa.short_name!=='Tá Pago'||pwa.start_url!=='/'||pwa.scope!=='/'||pwa.display!=='standalone')throw new Error('Manifesto PWA incompatível');
+  if(pwa.id!=='/'||pwa.orientation!=='portrait-primary')throw new Error('Identidade ou orientação PWA incompatível');
+  if(!pwa.icons.some(i=>i.src==='/assets/pwa/icon-maskable-512-warm-v2.png'&&i.sizes==='512x512'&&i.purpose==='maskable'))throw new Error('Ícone maskable ausente');
   for(const size of [180,192,512]){
     const png=fs.readFileSync(path.join(publicDir,`assets/pwa/icon-${size}.png`));
     if(png.toString('hex',0,8)!=='89504e470d0a1a0a'||png.readUInt32BE(16)!==size||png.readUInt32BE(20)!==size)throw new Error('Dimensão de ícone PWA inválida');
-    if(size!==180 && !pwa.icons.some(i=>i.src===`/assets/pwa/icon-${size}.png`&&i.sizes===`${size}x${size}`&&i.type==='image/png'))throw new Error('Ícone ausente do manifesto');
+    if(size!==180 && !pwa.icons.some(i=>i.src===`/assets/pwa/icon-${size}-warm-v2.png`&&i.sizes===`${size}x${size}`&&i.type==='image/png'))throw new Error('Ícone ausente do manifesto');
   }
   if(!html.includes('rel="manifest" href="/manifest.webmanifest"')||!html.includes('name="apple-mobile-web-app-capable" content="yes"'))throw new Error('Metadados PWA ausentes');
   for(const match of html.matchAll(/(?:src|href)="([^"]+)"/g)){

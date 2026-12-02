@@ -4,12 +4,15 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import { api, message } from "./api";
 import { saveSession } from "./session-storage";
 import { clearNotificationsDevice } from "./push-device";
 import type { User } from "./types";
+import { onAppRecovery } from './app-recovery';
+import { cancelRestAlarm } from './rest-alarm';
 type Auth = {
   user: User | null;
   loading: boolean;
@@ -23,19 +26,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const request = useRef<Promise<void> | null>(null), generation = useRef(0);
   const refresh = useCallback(async () => {
+    if (request.current) return request.current;
+    const version = generation.current;
+    const action = (async () => {
     try {
       const result = await api<{ user: User | null }>("/auth/status");
+      if (version !== generation.current) return;
       setUser(result.user);
       setError("");
     } catch (e) {
-      setError(message(e));
+      if (version === generation.current) setError(message(e));
     } finally {
       setLoading(false);
     }
+    })();
+    request.current = action;
+    try { await action; } finally { request.current = null; }
   }, []);
   useEffect(() => {
     void refresh();
+    return onAppRecovery(() => void refresh());
   }, [refresh]);
   async function authenticate(action: "login" | "register", data: unknown, onAuthenticated?: () => Promise<void>) {
     const result = await api<{ user: User; token?: string }>(
@@ -44,15 +56,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       data,
     );
     if (result.token) await saveSession(result.token);
+    generation.current++;
     // Preferências de preenchimento não impedem um acesso já validado pela API.
     await onAuthenticated?.().catch(() => {});
     setUser(result.user);
     setError("");
   }
   async function logout() {
+    await cancelRestAlarm().catch(() => {});
     await clearNotificationsDevice().catch(() => {});
     await api("/auth/logout", "POST");
     await saveSession(null);
+    generation.current++;
     setUser(null);
   }
   return (

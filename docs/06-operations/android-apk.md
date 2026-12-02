@@ -4,7 +4,7 @@
   "title": "APK Android conectado ao site",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-02",
   "language": "pt-BR",
   "tags": ["06-operations", "android"],
   "indexable": true,
@@ -33,7 +33,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -46,11 +46,15 @@
 
 # APK Android conectado ao site
 
+## Versão 1.1.4
+
+Inclui agendamento nativo de descanso, serviço curto com foco de áudio transitório, som específico, orientação retrato e margem segura no ícone aprovado. A integração requer atualizar o APK e o frontend. Veja [recuperação mobile e limitações por plataforma](mobile-reliability.md), incluindo permissões e validação física ainda necessária. O pacote mantém a mesma identidade de instalação e assinatura, com versionCode 10104.
+
 ## Escopo
 
 O projeto `native-android` é um contêiner Android separado do aplicativo Expo e abre exclusivamente a origem HTTPS do Tá Pago. Preserva `src/app`, `src/components`, `src/constants` e `src/hooks`. O conteúdo continua servido pelo site: mudanças de telas e funcionalidades web aparecem ao carregar o aplicativo, sem gerar outro APK. Mudanças do contêiner, permissões e integração de notificações exigem recompilação e atualização do APK.
 
-O pacote é `br.com.coletivopindorama.tapago`, versão 1.1.2, versionCode 10102, com Android 8 ou superior. Tem ícone da marca, tema sem ActionBar, respeita barras do sistema, recortes da tela e teclado. Não oferece navegação offline nem replica o banco no dispositivo. A sessão usa cookies da WebView, separados da instalação PWA/navegador; o usuário precisa entrar novamente após a primeira instalação. A atualização assinada com a mesma chave preserva os dados do aplicativo.
+O pacote é `br.com.coletivopindorama.tapago`, versão 1.1.4, versionCode 10104, com Android 8 ou superior. Tem ícone da marca, tema sem ActionBar, respeita barras do sistema, recortes da tela e teclado. Não oferece navegação offline nem replica o banco no dispositivo; preserva o snapshot da execução e uma operação pendente para recuperação. A sessão usa cookies da WebView, separados da instalação PWA/navegador; o usuário precisa entrar novamente após a primeira instalação. A atualização assinada com a mesma chave preserva os dados do aplicativo.
 
 ## Capacidades e fronteiras
 

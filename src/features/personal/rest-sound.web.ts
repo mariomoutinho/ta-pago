@@ -1,17 +1,16 @@
+import { nativeRestAlarm } from './rest-alarm.web';
+import { Asset } from 'expo-asset';
 export function prepareRestSound() {
-  let audio: AudioContext | undefined;
-  try { audio = new AudioContext(); void audio.resume().catch(() => {}); } catch { /* Alerta visual permanece disponível. */ }
+  const player = typeof Audio !== 'undefined' ? new Audio(Asset.fromModule(require('../../../assets/audio/rest-alert.wav')).uri) : null;
+  if (player) { player.preload = 'auto'; player.load(); }
+  let prepared = false;
+  // Desbloqueia o elemento durante o clique; a reprodução audível só ocorre no fim do descanso.
+  if (player && !nativeRestAlarm()) { player.muted = true; void player.play().then(() => { player.pause(); player.currentTime = 0; player.muted = false; prepared = true; }).catch(() => { player.muted = false; }); }
   return {
     play() {
-      if (!audio || audio.state !== 'running') return;
-      for (const offset of [0, 0.25, 0.5]) {
-        const tone = audio.createOscillator(), volume = audio.createGain();
-        tone.frequency.value = 880; volume.gain.setValueAtTime(0.18, audio.currentTime + offset);
-        volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + offset + 0.2);
-        tone.connect(volume); volume.connect(audio.destination);
-        tone.start(audio.currentTime + offset); tone.stop(audio.currentTime + offset + 0.2);
-      }
+      if (!player || nativeRestAlarm() || !prepared) return;
+      player.currentTime = 0; void player.play().catch(() => {});
     },
-    close() { if (audio && audio.state !== 'closed') void audio.close().catch(() => {}); },
+    close() { prepared = false; if (player) player.pause(); },
   };
 }
