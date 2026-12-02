@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { normalizeExerciseSearch as normalize } from '../../../shared/exercise-search';
+import { matchesExerciseSearch, normalizeExerciseSearch as normalize } from '../../../shared/exercise-search';
 import { Image, Pressable, View } from "react-native";
 import X from 'lucide-react-native/icons/x';
 import { exerciseVideoThumbnail } from "@/features/personal/exercise-video";
@@ -209,7 +209,7 @@ export function ExerciseLibrary({
     (e) =>
       e.status === status &&
       (!onlyFavorites || isFavorite(e)) &&
-      normalize(e.name).includes(normalize(search)) &&
+      matchesExerciseSearch(e.name, search) &&
       normalize(e.muscleGroup).includes(normalize(muscle)) &&
       normalize(e.category).includes(normalize(category)),
   );

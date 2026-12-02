@@ -108,7 +108,7 @@ it('busca exercícios sem diferenciar acentos, caixa ou espaços nas pontas e pr
     expect(result.status).toBe(201); ids.push(result.body.id);
   }
   await other.post('/api/exercises').set(header).send({ name: 'Tríceps extensão busca fácil privado', muscleGroup: 'Tríceps', category: 'Musculação' });
-  for (const q of ['triceps extensao busca facil', 'TRÍCEPS EXTENSÃO BUSCA FÁCIL', '  tríceps extensão busca fácil  ', 'tri\u0301ceps extensa\u0303o busca fa\u0301cil']) {
+  for (const q of ['triceps extensao busca facil', 'TRÍCEPS EXTENSÃO BUSCA FÁCIL', '  tríceps extensão busca fácil  ', 'tri\u0301ceps extensa\u0303o busca fa\u0301cil', 'tri fa', 'FA   TRI', 'ext\tbus']) {
     const result = await personal.get('/api/exercises').query({ q });
     expect(result.status).toBe(200);
     expect(result.body.map((e: any) => e.id).sort()).toEqual([...ids].sort());

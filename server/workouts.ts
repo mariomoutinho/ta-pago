@@ -1,5 +1,5 @@
 import { orderSchema, ordered } from "./workout-order";
-import { normalizeExerciseSearch } from '../shared/exercise-search';
+import { matchesExerciseSearch } from '../shared/exercise-search';
 import { validateVideoOwner } from "./exercise-media";
 import { validExerciseGroups } from "../shared/workout-groups";
 import { Router } from "express";
@@ -182,8 +182,8 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
         },
         orderBy: { name: "asc" },
       });
-    const term = normalizeExerciseSearch(query('q'));
-    res.json(exercises.filter(exercise => normalizeExerciseSearch(exercise.name).includes(term)));
+    const search = query('q');
+    res.json(exercises.filter(exercise => matchesExerciseSearch(exercise.name, search)));
   });
   router.post("/exercises/catalog", async (_req, res) => {
     res.json({ added: await ensureExerciseCatalog(res.locals.user.id) });

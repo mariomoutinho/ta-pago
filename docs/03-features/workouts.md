@@ -105,7 +105,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.10.10",
+  "version": "12.10.11",
   "authority": "code",
   "audience": [
     "developer",
@@ -227,7 +227,7 @@ A biblioteca de adição e o cadastro de exercícios aparecem dentro da edição
 
 Na biblioteca, os exercícios começam recolhidos, mantendo nome, grupo, categoria e ações visíveis. Expandir exercício mostra instruções, imagem e vídeo; recolher desmonta o player para interromper a reprodução. Cada exercício pode ser expandido independentemente.
 
-A biblioteca usa painel central com criação no topo, busca e filtros por grupos/categorias, opções derivadas dos exercícios cadastrados e limpeza de filtros. Linhas compactas mostram miniatura automática do YouTube, imagem cadastrada para outros vídeos (ou marcador de mídia quando indisponível), nome e etiquetas; expandir revela os detalhes e ações. As cores seguem o tema Tá Pago.
+A biblioteca usa painel central com criação no topo, busca e filtros por grupos/categorias, opções derivadas dos exercícios cadastrados e limpeza de filtros. Cada trecho separado por espaço deve estar contido no nome do exercício, independentemente da ordem ou da distância entre os trechos: ros di encontra Rosca Direta com Halteres, Rosca Direta na polia baixa e Rosca Direta com barra; tri ma encontra Tríceps na máquina. A regra vale na tela e nas APIs Express/PHP, ignora acentos e caixa, aceita espaços repetidos e mantém os filtros existentes. Um termo ausente exclui o resultado; busca vazia mantém todos os exercícios permitidos pelos filtros. Linhas compactas mostram miniatura automática do YouTube, imagem cadastrada para outros vídeos (ou marcador de mídia quando indisponível), nome e etiquetas; expandir revela os detalhes e ações. As cores seguem o tema Tá Pago.
 
 O cadastro oferece listas de grupos musculares e categorias com opções predefinidas e valores já cadastrados, mantendo entrada livre. Os filtros da biblioteca usam as mesmas opções. A política CSP permite imagens HTTP/HTTPS para miniaturas do YouTube e imagens cadastradas; frames continuam limitados ao player permitido.
 

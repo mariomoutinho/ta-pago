@@ -14,3 +14,7 @@ $_GET=['q'=>'triceps extensao busca facil','favorite'=>'true'];searchCheck(array
 $_GET=['q'=>'triceps extensao busca facil','muscleGroup'=>'Peitoral'];searchCheck(searchCall('a','GET','/exercises')===[]);
 $_GET=['q'=>'triceps extensao busca facil','category'=>'Alongamento'];searchCheck(searchCall('a','GET','/exercises')===[]);
 echo "$checks verificações de busca sem acentos PHP/MySQL passaram.\n";
+
+foreach(['tri fa','FA   TRI',"ext\tbus"] as $term){$_GET=['q'=>$term];$found=array_column(searchCall('a','GET','/exercises'),'id');sort($found);searchCheck($found===$ids);}
+$_GET=['q'=>'tri inexistente'];searchCheck(searchCall('a','GET','/exercises')===[]);
+echo "Busca por trechos separados e em ordem livre aprovada em PHP/MySQL.\n";

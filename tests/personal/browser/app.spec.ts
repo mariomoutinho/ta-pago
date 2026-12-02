@@ -479,6 +479,25 @@ test("upload de MP4 salva e reproduz no player próprio sem iframe do YouTube", 
   await expect(video).toBeVisible();
 });
 
+test('busca por trechos separados encontra rosca direta e tríceps máquina', async ({ page }) => {
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Professor Trechos', email: 'term-search@example.test', password: 'senha-ficticia-12345' } });
+  const names = ['Rosca Direta com Halteres', 'Rosca Direta na polia baixa', 'Rosca Direta com barra'];
+  for (const name of [...names, 'Rosca Martelo de teste', 'Tríceps na máquina de teste']) await page.request.post(base+'/api/exercises', { headers, data: { name, muscleGroup: 'Braços', category: 'Musculação' } });
+  await page.goto(base+'/exercicios');
+  const search = page.getByLabel('Buscar exercícios...', { exact: true });
+  for (const value of ['ros di', '  DI   RÓS  ']) {
+    await search.fill(value);
+    for (const name of names) await expect(page.getByRole('button', { name: `Expandir exercício ${name}`, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Expandir exercício Rosca Martelo de teste', exact: true })).toHaveCount(0);
+  }
+  await search.fill('tri ma');
+  await expect(page.getByRole('button', { name: 'Expandir exercício Tríceps na máquina de teste', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Expandir exercício Rosca Direta com Halteres', exact: true })).toHaveCount(0);
+  await search.fill('ros inexistente');
+  await expect(page.getByRole('button', { name: 'Expandir exercício Rosca Direta com Halteres', exact: true })).toHaveCount(0);
+});
+
 test('busca da biblioteca encontra exercícios com ou sem acentos e preserva os nomes', async ({ page }) => {
   const headers = { 'X-Requested-With': 'TaPago' };
   await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Professor Busca', email: 'accent-search@example.test', password: 'senha-ficticia-12345' } });
