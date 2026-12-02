@@ -2039,6 +2039,10 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await page.getByRole("button", { name: "Ver preset", exact: true }).click();
   await expect(page.getByText(/Distância \(km\): 2.5/)).toBeVisible();
   await page.getByRole("button", { name: "Usar preset Mobilidade e corrida", exact: true }).click();
+  await expect(page.getByText('Escolha um preset', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ações de Alongamento teste', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
   await expect(page.getByLabel("Tempo 1", { exact: true }).filter({ visible: true })).toHaveValue("20");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -2081,6 +2085,11 @@ for (const destination of ["aluno", "preparado"] as const) {
     await expect(page.getByText(/Série\/rep: 3\/8/)).toBeVisible();
     await page.screenshot({ path: `test-results/direct-presets-${destination}.png`, fullPage: true });
     await page.getByRole("button", { name: "Usar preset 3/8", exact: true }).click();
+    await expect(page.getByText('Escolha um preset', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Detalhes de Exercício direto', exact: true })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Ações de Exercício direto', exact: true }).click();
+    await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
     await expect(page.getByLabel("Série/repetições 1", { exact: true }).filter({ visible: true })).toHaveValue("3/8");
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -2112,9 +2121,10 @@ test("Programas organiza rotinas com treinos e copia para o aluno sem alterar a 
   await page.getByRole("button", { name: "+ Adicionar treino", exact: true }).click();
   await expect(page.getByLabel("Nome da rotina *", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
+  await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Supino da rotina');
   await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
   await page.getByRole("button", { name: "Usar preset 3/8", exact: true }).click();
-  await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Salvar treino", exact: true }).click();
   await expect(page.getByText("Rotina salva com sucesso.", { exact: true })).toBeVisible();
   await page.reload();
@@ -2138,7 +2148,7 @@ test("Programas organiza rotinas com treinos e copia para o aluno sem alterar a 
   expect(plans[0].workouts).toHaveLength(2); expect(plans[0].workouts[0].exercises[0].series[0].sets).toBe(3);
   expect((await (await page.request.get(base + "/api/programs")).json())[0].name).toBe("Programa antigo");
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/program-routine-mobile.png", fullPage: true });
 });
 

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
-import { Button, Dialog, Field, Label } from "@/components/personal/ui";
+import { Button, Dialog, Field, Label, Notice } from "@/components/personal/ui";
+import { message } from '@/features/personal/api';
 import { prescriptionSchema, type Prescription } from "../../../shared/workouts";
 import { SeriesEditor } from "./series-editor";
 import { PresetPicker } from "./preset-picker";
@@ -15,7 +16,8 @@ export function PrescriptionForm({ item, done, cancel, choosePreset = false }: {
   const [picking, setPicking] = useState(choosePreset);
   const [creating, setCreating] = useState(false);
   const [advanced, setAdvanced] = useState(false);
-  const [version, setVersion] = useState(0);
+  const savingPreset = useRef(false);
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
   return <View style={{ gap: 24, padding: width < 600 ? 18 : 32, borderWidth: 1, borderColor: t.border, borderRadius: 20, backgroundColor: t.background }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
       <Label size={width < 600 ? 20 : 24} bold>{item.exercise?.name}</Label>
@@ -24,10 +26,16 @@ export function PrescriptionForm({ item, done, cancel, choosePreset = false }: {
         <Label size={12}>{[item.exercise.category, item.exercise.muscleGroup].filter(Boolean).join(' · ')}</Label>
       </View>}
     </View>
-    {picking ? <Dialog title="Escolha um preset" onClose={cancel}><PresetPicker showHeading={false} skip={() => setPicking(false)} create={() => { setCreating(true); setPicking(false); }} select={preset => {
-      setData({ ...data, ...(preset.configuration ?? {}), series: preset.series.map(row => ({ ...row })) }); setVersion(version + 1); setPicking(false);
+    {picking ? <Dialog title="Escolha um preset" onClose={() => { if (!savingPreset.current) cancel(); }}><Notice error>{error}</Notice><PresetPicker disabled={busy} showHeading={false} skip={() => setPicking(false)} create={() => { setCreating(true); setPicking(false); }} select={async preset => {
+      if (savingPreset.current) return;
+      savingPreset.current = true; setBusy(true); setError('');
+      try {
+        const parsed = prescriptionSchema.parse({ ...data, ...(preset.configuration ?? {}), series: preset.series.map(row => ({ ...row })) });
+        await done({ ...parsed, exercise: item.exercise, alternativeExercise: item.alternativeExercise });
+      } catch (e) { setError(message(e)); }
+      finally { savingPreset.current = false; setBusy(false); }
     }} /></Dialog> : <>
-      <SeriesEditor presentation="prescription" key={version} item={data} initialSavingPreset={creating} saveLabel="Confirmar prescrição" save={async series => {
+      <SeriesEditor presentation="prescription" item={data} initialSavingPreset={creating} saveLabel="Confirmar prescrição" save={async series => {
         const parsed = prescriptionSchema.parse({ ...data, series });
         await done({ ...parsed, exercise: item.exercise, alternativeExercise: item.alternativeExercise });
       }} />
@@ -41,6 +49,6 @@ export function PrescriptionForm({ item, done, cancel, choosePreset = false }: {
         {(["rir", "rpe"] as const).map(key => <Field key={key} label={key.toUpperCase()} keyboardType="decimal-pad" value={data[key] == null ? "" : String(data[key])} onChangeText={value => setData({ ...data, [key]: value.trim() ? Number(value.replace(",", ".")) : null })} />)}
       </View>}
     </>}
-    {picking && <Button variant="secondary" onPress={cancel}>Cancelar</Button>}
+    {picking && <Button disabled={busy} variant="secondary" onPress={cancel}>Cancelar</Button>}
   </View>;
 }
