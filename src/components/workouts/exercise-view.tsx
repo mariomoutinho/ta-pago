@@ -62,7 +62,7 @@ export function ExerciseDetails({ exercise, collapsible = false, compact = false
     </View>
   );
 }
-export function PrescriptionView({ item, hideSeries = false, showExerciseDetails = true, studentLoads = false, startRest }: { item: Prescription; hideSeries?: boolean; showExerciseDetails?: boolean; studentLoads?: boolean; startRest?: (seconds: number, label: string) => void }) {
+export function PrescriptionView({ item, hideSeries = false, hideParameters = false, showExerciseDetails = true, studentLoads = false, startRest }: { item: Prescription; hideSeries?: boolean; hideParameters?: boolean; showExerciseDetails?: boolean; studentLoads?: boolean; startRest?: (seconds: number, label: string) => void }) {
   const values = [
     item.sets !== null ? `${item.sets} séries` : "",
     item.repetitions ? `${item.repetitions} repetições` : "",
@@ -81,7 +81,7 @@ export function PrescriptionView({ item, hideSeries = false, showExerciseDetails
           {[...seriesFields(row.type ?? "repetitions-load"), ...(studentLoads && !seriesFields(row.type ?? "repetitions-load").some(field => field.key === 'load') ? [{ key: 'load' as const, label: 'Carga (kg)' }] : [])].map(field => <View key={field.key} style={{ flex: 1, minWidth: 70, gap: 4 }}><Label size={12} bold>{field.label}</Label>{field.key === 'restSeconds' && startRest && !!row.restSeconds ? <Button variant="secondary" label={`Iniciar intervalo de ${row.restSeconds} segundos da série ${i + 1}`} onPress={() => startRest(row.restSeconds!, `${item.exercise?.name ?? 'Exercício'} · série ${i + 1}`)}>{row.restSeconds} s ▶</Button> : <Label>{seriesValue(row, field.key) || "—"}</Label>}</View>)}
         </View>)}
       </View>}
-      {values.filter(v => !(hideSeries || item.series?.length) || !(/ séries$| repetições$| kg$|^Descanso:|^Duração:/.test(v))).map((v) => (
+      {!hideParameters && values.filter(v => !(hideSeries || item.series?.length) || !(/ séries$| repetições$| kg$|^Descanso:|^Duração:/.test(v))).map((v) => (
         startRest && v.startsWith('Descanso:') && !!item.restSeconds ? <Button key={v} variant="secondary" label={`Iniciar intervalo de ${item.restSeconds} segundos`} onPress={() => startRest(item.restSeconds!, item.exercise?.name ?? 'Exercício')}>{v} ▶</Button> : <Label key={v}>{v}</Label>
       ))}
       {!!item.notes && <Notice>{item.notes}</Notice>}

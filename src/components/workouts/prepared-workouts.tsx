@@ -6,9 +6,8 @@ import { api, message } from "@/features/personal/api";
 import { copyPreparedWorkout, workoutTemplateSchema, type WorkoutData, type WorkoutTemplate, type WorkoutFolder } from "../../../shared/workouts";
 import { identifyWorkout, prescriptionKey, WorkoutEditor } from "./workout-editor";
 import { SaveForm } from "./form";
-import { PrescriptionView } from "./exercise-view";
 import { canPersistExerciseOrder } from "../../../shared/workout-groups";
-import { WorkoutExerciseList } from "./workout-exercise-list";
+import { CatalogExerciseList } from "./catalog-exercise-list";
 import { PageHeader } from "../studio/page-header";
 import { SearchInput } from "../studio/search-input";
 import { StudioAction } from "../studio/controls";
@@ -108,7 +107,7 @@ export function PreparedWorkouts({ select }: { select?: (workout: WorkoutData) =
           {unavailable && <Notice>Este modelo contém exercício indisponível. Edite-o na seção Catálogo de treinos antes de usar.</Notice>}
           {expanded === template.id && <View style={{ gap: 12, paddingTop: 12 }}>
             {!!template.instructions && <Notice>{template.instructions}</Notice>}
-            <WorkoutExerciseList items={template.exercises} unmountCollapsed details={item => <PrescriptionView item={item} />} />
+            <CatalogExerciseList items={template.exercises} />
           </View>}
         </WorkoutTemplateCard>;
       })}

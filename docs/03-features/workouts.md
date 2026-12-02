@@ -11,6 +11,9 @@
   ],
   "indexable": true,
   "sources": [
+    "shared/prescription-summary.ts",
+    "src/components/workouts/catalog-exercise-list.tsx",
+    "tests/personal/prescription-summary.test.ts",
     "shared/preset-summary.ts",
     "src/components/workouts/preset-selection-dialog.tsx",
     "tests/personal/preset-summary.test.ts",
@@ -112,7 +115,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.12.0",
+  "version": "12.13.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -131,6 +134,16 @@
 ---
 
 # Treinos personalizados
+
+## Resumo compacto no Catálogo de treinos
+
+A visualização de modelos em `/treinos-preparados` usa `CatalogExerciseList`, uma variante de leitura que preserva pesquisa, pastas, edição, cópia e menus. Cada prescrição mostra sua posição real, nome completo, identificação de origem e colunas alinhadas de séries, repetições ou tempo e intervalo entre séries. A largura medida do conteúdo determina a composição: a partir de 850 px, uma linha; abaixo disso, informações secundárias quebram em linhas sem rolagem horizontal. Os dois temas usam somente os tokens existentes. O editor e a execução do aluno mantêm seus componentes anteriores.
+
+`prescriptionSummary` reutiliza `presetDetails` e `seriesFields`: considera as séries efetivamente salvas, conserva faixas e configurações diferentes, distingue zero de ausência e omite campos inaplicáveis. Sem séries tipadas, lê os campos gerais existentes, sem criar valores padrão. Cargas prescritas, tempo adicional, cadência, RIR/RPE e configurações heterogêneas permanecem nos detalhes. `PrescriptionView` recebe uma opção de omitir parâmetros já tratados, conservando mídias, orientações e alternativa.
+
+O modelo atual não persiste ID nem nome histórico do preset aplicado. Por isso, os registros mostram a etiqueta neutra **Personalizado**. Nenhuma associação é deduzida pela semelhança dos valores; editar ou excluir um preset não muda o resumo. A etiqueta colorida com nome real depende de futura modelagem de proveniência, fora deste ajuste visual. Também não existem campos próprios de intervalo entre exercícios, repetições por lado ou falha: a interface não inventa esses parâmetros.
+
+Os blocos de `exerciseBlocks` mantêm a ordem interna e aparecem dentro de um contorno de grupo combinado, com numeração individual conforme a ordem original. A expansão individual e coletiva compartilha o mesmo estado local por modelo, reutiliza `ExerciseExpansion` e não grava alterações. Modelos vazios possuem mensagem explícita. Os testes unitários cobrem valores efetivos, formatos legados, tipos, ausência, zero e imutabilidade; os testes de navegador cobrem temas, agrupamentos, detalhes, alternativas, expansão, presets posteriormente removidos, nomes extensos e resoluções desktop/mobile.
 
 ## Seleção compacta de presets
 

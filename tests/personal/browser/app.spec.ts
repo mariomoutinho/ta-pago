@@ -12,6 +12,122 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
+for (const theme of ['light', 'dark']) test(`catálogo apresenta prescrições compactas e responsivas em ${theme}`, async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Personal Catálogo', email: `catalog-summary-${theme}@example.test`, password: 'senha-sintetica-12345', role: 'personal' } });
+  const post = async (endpoint: string, data: unknown) => {
+    const response = await page.request.post(base + '/api' + endpoint, { headers, data });
+    expect(response.ok(), await response.text()).toBe(true); return response.json();
+  };
+  const names = ['Supino Reto com Halteres', 'Supino Inclinado com Halteres', 'Crucifixo na Máquina', 'Desenvolvimento com Halteres', 'Elevação Lateral', 'Tríceps na Polia', 'Tríceps Francês'];
+  const exercises = [];
+  for (const name of names) exercises.push(await post('/exercises', { name, muscleGroup: 'Peitoral', category: 'Musculação' }));
+  const preset = await post('/prescription-presets', { name: 'Hipertrofia de demonstração', series: [{ sets: 3, repetitions: '8-12', load: 20, restSeconds: 60 }] });
+  const prescriptions = exercises.map((exercise, index) => ({ exerciseId: exercise.id, series: [{ sets: index === 4 ? 1 : 3, repetitions: index === 4 ? '15' : '8-12', load: index === 0 ? 20 : null, restSeconds: index === 4 ? 0 : 60 }], notes: index === 0 ? 'Controle o movimento e mantenha a postura.' : '', alternativeExerciseId: index === 0 ? exercises[2].id : null, cadence: index === 0 ? '3-1-1' : '' }));
+  const template = await post('/workout-templates', { name: 'Peito Tríceps e Ombro', subtitle: 'Iniciação', instructions: 'Segunda fase: a iniciação. Priorize a execução técnica.', exercises: prescriptions });
+  // Alterar ou remover um preset não deve alterar as cópias já prescritas.
+  expect((await page.request.put(base + '/api/prescription-presets/' + preset.id, { headers, data: { ...preset, name: 'Preset alterado', series: [{ sets: 5, repetitions: '20', load: 40, restSeconds: 120 }] } })).ok()).toBe(true);
+  expect((await page.request.delete(base + '/api/prescription-presets/' + preset.id, { headers })).ok()).toBe(true);
+  await page.goto(base + '/treinos-preparados');
+  await page.getByRole('button', { name: 'Ver modelo', exact: true }).click();
+  const list = page.getByTestId('catalog-exercises'), cards = list.getByTestId('catalog-exercise-card');
+  await expect(cards).toHaveCount(7);
+  for (let index = 0; index < names.length; index++) {
+    await expect(cards.nth(index).getByLabel('Exercício ' + (index + 1), { exact: true })).toBeVisible();
+    await expect(cards.nth(index).getByText(names[index], { exact: true })).toBeVisible();
+    await expect(cards.nth(index).getByText('Personalizado', { exact: true })).toBeVisible();
+  }
+  await expect(cards.first().getByText('3 séries', { exact: true })).toBeVisible();
+  await expect(cards.first().getByText('8-12 repetições', { exact: true })).toBeVisible();
+  await expect(cards.first().getByText('60 s descanso', { exact: true })).toBeVisible();
+  await expect(cards.nth(4).getByText('1 série', { exact: true })).toBeVisible();
+  await expect(cards.nth(4).getByText('Sem intervalo', { exact: true })).toBeVisible();
+  await expect(list.getByText('Controle o movimento e mantenha a postura.', { exact: true })).toHaveCount(0);
+  const alignModel = () => page.locator('[data-studio-card="true"]').filter({ hasText: 'Peito Tríceps e Ombro' }).evaluate(node => {
+    let parent = node.parentElement;
+    while (parent && !(/auto|scroll/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight)) parent = parent.parentElement;
+    if (parent) parent.scrollTop += node.getBoundingClientRect().top - 110;
+  });
+  await alignModel();
+  await page.screenshot({ path: `data/catalog-summary-${theme}-collapsed.png`, animations: 'disabled' });
+  expect((await cards.first().boundingBox())!.height).toBeGreaterThanOrEqual(56);
+  expect((await cards.first().boundingBox())!.height).toBeLessThanOrEqual(68);
+  await cards.first().getByRole('button', { name: 'Expandir ' + names[0], exact: true }).click();
+  await expect(cards.first().getByText('20 kg', { exact: true })).toBeVisible();
+  await expect(cards.first().getByText('3-1-1', { exact: true })).toBeVisible();
+  await expect(cards.first().getByText('Controle o movimento e mantenha a postura.', { exact: true })).toBeVisible();
+  await expect(cards.first().getByText(/^Alternativa: Crucifixo na Máquina/)).toBeVisible();
+  await page.screenshot({ path: `data/catalog-summary-${theme}-expanded.png`, animations: 'disabled' });
+  await cards.first().getByRole('button', { name: 'Recolher ' + names[0], exact: true }).click();
+  await list.getByRole('button', { name: 'Expandir todos', exact: true }).click();
+  await expect(list.getByRole('button', { name: /^Recolher (?!todos)/ })).toHaveCount(7);
+  await page.screenshot({ path: `data/catalog-summary-${theme}-all-expanded.png`, animations: 'disabled' });
+  // A ação coletiva deve continuar consistente após recolher um membro.
+  await cards.first().getByRole('button', { name: 'Recolher ' + names[0], exact: true }).click();
+  await list.getByRole('button', { name: 'Expandir todos', exact: true }).click();
+  await list.getByRole('button', { name: 'Recolher todos', exact: true }).click();
+  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1694, 896], [1920, 1080], [320, 780], [360, 780], [393, 852], [430, 852]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(async () => cards.first().evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    if (width >= 1280) await alignModel(); else await cards.first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `data/catalog-summary-${theme}-${width}.png`, animations: 'disabled' });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro', exact: true }).click();
+  await expect(page.getByRole('button', { name: theme === 'light' ? 'Ativar tema claro' : 'Ativar tema escuro', exact: true })).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Expandir todos', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: theme === 'light' ? 'Ativar tema claro' : 'Ativar tema escuro', exact: true }).click();
+  await page.getByRole('button', { name: 'Recolher menu lateral', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Expandir menu lateral', exact: true })).toBeVisible();
+  await page.screenshot({ path: `data/catalog-summary-${theme}-sidebar-collapsed.png`, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Expandir menu lateral', exact: true }).click();
+  const long = await post('/exercises', { name: 'Mobilidade de ombros e rotação torácica com bastão e controle do movimento em toda a amplitude prescrita', muscleGroup: 'Ombros', category: 'Mobilidade' });
+  await post('/workout-templates', { name: 'Casos complementares', exercises: [
+    { exerciseId: long.id, groupId: 'synthetic-combination', series: [{ type: 'repetitions-time', sets: 2, repetitions: '1', durationSeconds: 30, restSeconds: 0 }], notes: 'Orientação real da combinação.' },
+    { exerciseId: exercises[1].id, groupId: 'synthetic-combination', series: [{ sets: 1, repetitions: '10', restSeconds: 0 }] },
+    { exerciseId: exercises[2].id, series: [{ type: 'running', sets: 1, repetitions: '', durationSeconds: 600, distance: 2, speed: 12, restSeconds: 0 }] },
+    { exerciseId: exercises[3].id, series: [] },
+    { exerciseId: exercises[4].id, series: [{ sets: 2, repetitions: '12', load: 10, restSeconds: 30 }, { sets: 1, repetitions: '8', load: 20, restSeconds: 60 }] },
+  ] });
+  await post('/workout-templates', { name: 'Modelo vazio', exercises: [] });
+  await page.reload();
+  await page.getByRole('textbox', { name: 'Buscar treinos do catálogo', exact: true }).fill('Casos complementares');
+  await page.getByRole('button', { name: 'Ver modelo', exact: true }).click();
+  await expect(cards).toHaveCount(5); await expect(list.getByTestId('catalog-combined')).toHaveCount(1);
+  await expect(cards.first().getByText(long.name, { exact: true })).toBeVisible();
+  await expect(cards.nth(2).getByText('600 s execução', { exact: true })).toBeVisible();
+  await expect(cards.nth(2).getByText(/séries|repetições/)).toHaveCount(0);
+  await list.getByRole('button', { name: 'Expandir todos', exact: true }).click();
+  await expect(cards.first().getByText('30 s', { exact: true })).toBeVisible();
+  await expect(cards.first().getByText('Orientação real da combinação.', { exact: true })).toBeVisible();
+  await expect(cards.nth(2).getByText('2 km', { exact: true })).toBeVisible();
+  await expect(cards.nth(4).getByText('Configuração 2', { exact: true })).toBeVisible();
+  await page.screenshot({ path: `data/catalog-summary-${theme}-combined.png`, animations: 'disabled' });
+  await page.setViewportSize({ width: 393, height: 852 }); await cards.first().scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `data/catalog-summary-${theme}-long-mobile.png`, animations: 'disabled' });
+  await page.getByRole('textbox', { name: 'Buscar treinos do catálogo', exact: true }).fill('Modelo vazio');
+  await page.getByRole('button', { name: 'Ver modelo', exact: true }).click();
+  await expect(list.getByText('Este modelo ainda não tem exercícios.', { exact: true })).toBeVisible();
+  // Ver modelo em outro cartão não herda a expansão anterior.
+  await page.getByRole('textbox', { name: 'Buscar treinos do catálogo', exact: true }).fill('Peito Tríceps e Ombro');
+  await page.getByRole('button', { name: 'Ver modelo', exact: true }).click();
+  await expect(list.getByRole('button', { name: /^Expandir (?!todos)/ })).toHaveCount(7);
+  const saved = await (await page.request.get(base + '/api/workout-templates')).json();
+  const original = saved.find((value: { id: string }) => value.id === template.id);
+  expect(original.exercises[0].series[0]).toMatchObject({ sets: 3, repetitions: '8-12', load: 20, restSeconds: 60 });
+  const reordered = await page.request.put(base + '/api/workout-templates/' + template.id + '/order', { headers, data: { revision: original.revision, ids: original.exercises.map((value: { clientId: string }) => value.clientId).reverse() } });
+  expect(reordered.ok(), await reordered.text()).toBe(true);
+  await page.reload(); await page.getByRole('textbox', { name: 'Buscar treinos do catálogo', exact: true }).fill('Peito Tríceps e Ombro');
+  await page.getByRole('button', { name: 'Ver modelo', exact: true }).click();
+  await expect(cards.first().getByText('Tríceps Francês', { exact: true })).toBeVisible();
+  await expect(cards.first().getByLabel('Exercício 1', { exact: true })).toBeVisible();
+});
+
 for (const theme of ['light', 'dark']) test(`seletor de presets compacto pesquisa, filtra, expande e adapta em ${theme}`, async ({ page }) => {
   test.setTimeout(150000);
   await page.setViewportSize({ width: 1440, height: 900 });
