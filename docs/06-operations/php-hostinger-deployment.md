@@ -4,7 +4,7 @@
   "title": "Hostinger Single — implantação PHP em tapago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-02",
   "language": "pt-BR",
   "tags": [
     "06-operations",
@@ -49,7 +49,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -69,6 +69,14 @@
 ---
 
 # Hostinger Single — implantação PHP em tapago
+
+## Publicação de 02/12/2026 — frequência e montagem de treinos
+
+A revisão `1388c40`, da branch `feat/warm-athletic-brand-identity`, foi publicada no subdomínio existente após pedido explícito de push e deploy. Inclui o calendário mensal de frequência na ficha profissional do aluno, a confirmação automática ao aplicar preset, o retorno à biblioteca mantendo busca e filtros e a busca por trechos sem diferenciar acentos ou caixa. Os sete testes de empacotamento passaram; os fluxos também foram validados anteriormente em bancos sintéticos Node e PHP/MySQL.
+
+O atualizador exclusivo de CLI verificou a compatibilidade do esquema e criou backup privado dos arquivos, configuração e banco, conferindo a integridade da cópia comprimida. Foram verificados 63 arquivos e substituídos cinco. Não houve migração de esquema. Contas, senhas, sessões e configuração permaneceram iguais antes e depois. O backup fica em `deploy-backups/current-1388c40-20261202-112003-3591deed`, dentro da pasta privada. Armazenamento, chaves, proteção HTTP e assets anteriores foram preservados. Em rollback, restaurar somente os arquivos necessários desse backup; não restaurar os dados automaticamente.
+
+O cron temporário foi excluído após a execução única. A listagem posterior mostrou somente o cron de notificações preexistente, e confirmou a ausência do atualizador, que removeu a si mesmo. O HTML público e o bundle `entry-a56943a08b3d939237a528fd45a614a5.js` correspondem ao pacote validado por SHA-256; `/api/health` retornou status ok. A revisão do JavaScript publicado nos temas claro e escuro conferiu busca ros di e tri ma, presets automáticos, duas inclusões consecutivas e retorno à biblioteca. Essa revisão usou respostas sintéticas interceptadas no navegador, sem acessar contas reais ou salvar treinos em produção. O site principal e o DNS não foram alterados.
 
 ## Publicação de 01/12/2026 — identidade visual e acesso do aluno
 
