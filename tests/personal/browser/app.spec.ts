@@ -12,6 +12,153 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
+for (const theme of ['light', 'dark']) test(`seletor de presets compacto pesquisa, filtra, expande e adapta em ${theme}`, async ({ page }) => {
+  test.setTimeout(150000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Personal Presets', email: `preset-dialog-${theme}@example.test`, password: 'senha-sintetica-12345', role: 'personal' } });
+  await page.request.post(base + '/api/exercises', { headers, data: { name: 'Supino demonstração de presets', muscleGroup: 'Peitoral', category: 'Musculação' } });
+  const timed = await (await page.request.post(base + '/api/prescription-presets', { headers, data: { name: 'Alongamento fictício', series: [{ type: 'repetitions-time', sets: 2, repetitions: '1', durationSeconds: 30, load: null, restSeconds: 0 }] } })).json();
+  const personal = await (await page.request.post(base + '/api/prescription-presets', { headers, data: { name: 'Hipertrofia tradicional', series: [{ sets: 3, repetitions: '8-12', load: 10, restSeconds: 60 }], configuration: { rir: 2, rpe: 8, cadence: '3-1-1', notes: 'Controle o movimento.' } } })).json();
+  await page.goto(base + '/treinos-preparados');
+  await page.getByRole('button', { name: '+ Criar treino', exact: true }).click();
+  await page.getByLabel('Nome do treino *', { exact: true }).fill('Modelo presets');
+  await page.getByRole('button', { name: '+ Adicionar exercício', exact: true }).click();
+  const librarySearch = page.getByLabel('Buscar exercícios...', { exact: true });
+  await librarySearch.fill('Supino demonstração de presets');
+  await page.getByRole('button', { name: 'Favoritar exercício Supino demonstração de presets', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mostrar exercícios: ★ Favoritos', exact: true }).click();
+  await page.getByRole('button', { name: 'Grupos musculares', exact: true }).click();
+  await page.getByRole('button', { name: 'Peitoral', exact: true }).click();
+  await page.getByRole('button', { name: 'Categorias', exact: true }).click();
+  await page.getByRole('button', { name: 'Musculação', exact: true }).click();
+  const add = page.getByRole('button', { name: '+ Adicionar ao treino', exact: true });
+  await add.click();
+  const dialog = page.getByTestId('dialog-panel'), search = page.getByRole('textbox', { name: 'Buscar preset pelo nome', exact: true });
+  await expect(dialog.getByText('Configure a prescrição do exercício.', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('tab', { name: 'Todos', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(dialog.getByRole('button', { name: /^Recolher preset / })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Ver preset', exact: true })).toHaveCount(0);
+  const backgroundScroll = () => page.evaluate(() => [...document.querySelectorAll('div')].filter(node => !node.closest('[role="dialog"]') && /auto|scroll/.test(getComputedStyle(node).overflowY)).map(node => node.scrollTop));
+  const beforeBackgroundScroll = await backgroundScroll();
+  await page.mouse.move(5, 450); await page.mouse.wheel(0, 500);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await backgroundScroll()).toEqual(beforeBackgroundScroll);
+  await search.focus();
+  for (let index = 0; index < 12; index++) { await page.keyboard.press('Tab'); expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true); }
+  await page.screenshot({ path: `data/preset-dialog-${theme}-collapsed.png`, animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Expandir preset Hipertrofia tradicional', exact: true }).click();
+  const card = page.getByTestId('preset-card-' + personal.id);
+  await expect(card.getByText('3 séries · 8-12 repetições · 60 s descanso', { exact: true })).toBeVisible();
+  await expect(card.getByText('3-1-1', { exact: true })).toBeVisible();
+  await expect(card.getByText('Controle o movimento.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: `data/preset-dialog-${theme}-expanded.png`, animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Recolher preset Hipertrofia tradicional', exact: true }).click();
+  await expect(card.getByText('Controle o movimento.', { exact: true })).toBeHidden();
+  await dialog.getByRole('tab', { name: 'Meus presets', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Usar preset 3/8', exact: true })).toHaveCount(0);
+  await search.fill('  HIPERTROFIA   TRADICIONAL ');
+  await expect(dialog.getByRole('button', { name: /^Usar preset / })).toHaveCount(1);
+  await page.screenshot({ path: `data/preset-dialog-${theme}-mine-search.png`, animations: 'disabled' });
+  await search.fill('nao existe');
+  await expect(dialog.getByText('Nenhum preset encontrado.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: `data/preset-dialog-${theme}-empty.png`, animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Limpar pesquisa', exact: true }).click();
+  await search.fill('ficticio');
+  await expect(page.getByTestId('preset-card-' + timed.id).getByText('2 séries · 1 repetição · 30 s de execução · sem intervalo', { exact: true })).toBeVisible();
+  await search.fill(''); await dialog.getByRole('tab', { name: 'Padrão', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Usar preset Hipertrofia tradicional', exact: true })).toHaveCount(0);
+  await page.screenshot({ path: `data/preset-dialog-${theme}-default.png`, animations: 'disabled' });
+  await dialog.getByRole('tab', { name: 'Todos', exact: true }).click();
+  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1728, 900], [1920, 1080], [320, 780], [360, 780], [393, 852], [430, 852]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(async () => (await dialog.boundingBox())!.height).toBeLessThanOrEqual(height * 0.88 + 2);
+    const bounds = (await dialog.boundingBox())!; expect(bounds.width).toBeLessThanOrEqual(720);
+    const footer = (await dialog.getByRole('button', { name: 'Adicionar sem preset', exact: true }).boundingBox())!;
+    expect(footer.y + footer.height).toBeLessThanOrEqual(height);
+    await page.screenshot({ path: `data/preset-dialog-${theme}-${width}.png`, animations: 'disabled' });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await dialog.getByRole('button', { name: 'Fechar Escolha um preset', exact: true }).click();
+  await expect(librarySearch).toHaveValue('Supino demonstração de presets');
+  await add.click(); await expect(search).toBeFocused(); await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
+  await expect(add).toBeFocused();
+  for (let index = 1; index <= 18; index++) await page.request.post(base + '/api/prescription-presets', { headers, data: { name: 'Preset fictício ' + index, series: [{ sets: 3, repetitions: '10', load: null, restSeconds: 45 }] } });
+  await page.route('**/api/prescription-presets', async route => { await new Promise(resolve => setTimeout(resolve, 650)); await route.continue(); });
+  await add.click();
+  await expect(dialog.getByText('Carregando presets…', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Usar preset Preset fictício 18', exact: true })).toBeVisible();
+  await page.unroute('**/api/prescription-presets');
+  expect(await dialog.evaluate(node => [...node.querySelectorAll('div')].some(element => element.scrollHeight > element.clientHeight + 5 && /auto|scroll/.test(getComputedStyle(element).overflowY)))).toBe(true);
+  await page.screenshot({ path: `data/preset-dialog-${theme}-long-list.png`, animations: 'disabled' });
+  await search.fill('3/8'); await dialog.getByRole('tab', { name: 'Padrão', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Usar preset 3/8', exact: true }).dblclick();
+  await expect(dialog).toHaveCount(0);
+  await expect(librarySearch).toHaveValue('Supino demonstração de presets');
+  await expect(page.getByRole('complementary', { name: 'Composição do treino' }).getByText('1 exercício', { exact: true })).toBeVisible();
+  for (const filter of ['Peitoral', 'Musculação', 'Favoritos']) await expect(page.getByRole('button', { name: 'Remover filtro ' + filter, exact: true })).toBeVisible();
+  await page.screenshot({ path: `data/preset-dialog-${theme}-applied.png`, animations: 'disabled' });
+});
+
+test('presets criam sem incluir exercício, isolam contas e recuperam erros', async ({ page, browser }) => {
+  test.setTimeout(150000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Personal Criação', email: 'preset-create-dialog@example.test', password: 'senha-sintetica-12345', role: 'personal' } });
+  const foreign = await browser.newContext();
+  try {
+    await provisionBrowserPersonal(db, foreign.request, base, { headers, data: { name: 'Outra conta', email: 'preset-foreign-dialog@example.test', password: 'senha-sintetica-12345', role: 'personal' } });
+    await foreign.request.post(base + '/api/prescription-presets', { headers, data: { name: 'Preset privado de outra conta', series: [{ sets: 4, repetitions: '12', load: null, restSeconds: 90 }] } });
+  } finally { await foreign.close(); }
+  await page.request.post(base + '/api/exercises', { headers, data: { name: 'Supino criação de preset', muscleGroup: 'Peitoral', category: 'Musculação' } });
+  await page.goto(base + '/treinos-preparados'); await page.getByRole('button', { name: '+ Criar treino', exact: true }).click();
+  await page.getByLabel('Nome do treino *', { exact: true }).fill('Modelo de criação'); await page.getByRole('button', { name: '+ Adicionar exercício', exact: true }).click();
+  await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Supino criação de preset');
+  await page.route('**/api/prescription-presets', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Consulta indisponível para teste' }) }));
+  const add = page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }); await add.click();
+  const dialog = page.getByTestId('dialog-panel');
+  await expect(dialog.getByText('Consulta indisponível para teste', { exact: true })).toBeVisible();
+  await page.unroute('**/api/prescription-presets'); await dialog.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+  await expect(dialog.getByText('Você ainda não possui presets personalizados.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Preset privado de outra conta', { exact: true })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Novo preset', exact: true }).click();
+  await page.getByLabel('Nome do preset', { exact: true }).fill('Rascunho fictício cancelado');
+  await page.getByRole('button', { name: 'Voltar à seleção de presets', exact: true }).click();
+  await expect(dialog.getByText('Você ainda não possui presets personalizados.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Novo preset', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
+  await page.getByLabel('Nome do preset', { exact: true }).fill('Preset criado no fluxo');
+  await page.getByLabel('Série/repetições 1', { exact: true }).fill('4/12');
+  await page.getByLabel('Intervalo 1', { exact: true }).fill('0');
+  await page.getByRole('button', { name: 'Salvar preset', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Usar preset Preset criado no fluxo', exact: true })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Composição do treino' })).toBeHidden();
+  const originals = await (await page.request.get(base + '/api/prescription-presets')).json(); expect(originals).toHaveLength(1);
+  await page.route('**/api/prescription-presets', async route => { await new Promise(resolve => setTimeout(resolve, 400)); await route.continue(); });
+  await dialog.getByRole('button', { name: 'Usar preset Preset criado no fluxo', exact: true }).dblclick();
+  await expect(dialog).toHaveCount(0); await page.unroute('**/api/prescription-presets');
+  await expect(page.getByRole('complementary', { name: 'Composição do treino' }).getByText('1 exercício', { exact: true })).toBeVisible();
+  await add.click(); await dialog.getByRole('button', { name: 'Adicionar sem preset', exact: true }).click();
+  await page.getByLabel('Série/repetições 1', { exact: true }).filter({ visible: true }).fill('2/15');
+  await page.getByRole('button', { name: 'Confirmar prescrição', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'Composição do treino' }).getByText('2 exercícios', { exact: true })).toBeVisible();
+  expect(await (await page.request.get(base + '/api/prescription-presets')).json()).toEqual(originals);
+  await add.click();
+  await expect(dialog.getByRole('button', { name: 'Usar preset Preset criado no fluxo', exact: true })).toBeVisible();
+  await page.request.delete(base + '/api/prescription-presets/' + originals[0].id, { headers });
+  await dialog.getByRole('button', { name: 'Usar preset Preset criado no fluxo', exact: true }).click();
+  await expect(dialog.getByText('Este preset não está mais disponível. Atualize a lista e escolha outro.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Fechar Escolha um preset', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'Composição do treino' }).getByText('2 exercícios', { exact: true })).toBeVisible();
+  await page.getByRole('complementary', { name: 'Composição do treino' }).getByRole('button', { name: '✓ Salvar treino', exact: true }).click();
+  await expect(page.getByText('Treino salvo.', { exact: true })).toBeVisible();
+  const saved = (await (await page.request.get(base + '/api/workout-templates')).json())[0];
+  expect(saved.exercises).toHaveLength(2); expect(saved.exercises[0].series[0]).toMatchObject({ sets: 4, repetitions: '12', restSeconds: 0 });
+  expect(saved.exercises[1].series[0]).toMatchObject({ sets: 2, repetitions: '15' });
+});
+
 for (const theme of ['light', 'dark']) test(`painel de composição desktop preserva rascunho, grupos e salvamento em ${theme}`, async ({ page }) => {
   test.setTimeout(180000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -138,7 +285,7 @@ test('painel em catálogo abre após confirmar, preserva celular e bloqueia grav
   const search = page.getByLabel('Buscar exercícios...', { exact: true });
   await search.fill('Composição exemplo 1');
   await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
-  await page.getByTestId('dialog-panel').getByRole('button', { name: 'Fechar', exact: true }).click();
+  await page.getByTestId('dialog-panel').getByRole('button', { name: 'Fechar Escolha um preset', exact: true }).click();
   await expect(panel).toBeHidden();
   await expect(search).toHaveValue('Composição exemplo 1');
   for (let index = 1; index <= 7; index++) {
@@ -2242,9 +2389,9 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Alongamento teste');
   await page.getByRole("button", { name: "Expandir exercício Alongamento teste", exact: true }).click();
   await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
-  await page.getByLabel("Pesquise por nome", { exact: true }).fill("Mobilidade e corrida");
-  await page.getByRole("button", { name: "Ver preset", exact: true }).click();
-  await expect(page.getByText(/Distância \(km\): 2.5/)).toBeVisible();
+  await page.getByLabel("Buscar preset pelo nome", { exact: true }).fill("Mobilidade e corrida");
+  await page.getByRole("button", { name: "Expandir preset Mobilidade e corrida", exact: true }).click();
+  await expect(page.getByTestId('dialog-panel').getByText('2.5 km', { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Usar preset Mobilidade e corrida", exact: true }).click();
   await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click();
   await expect(page.getByText('Escolha um preset', { exact: true })).toHaveCount(0);
@@ -2253,7 +2400,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
   await expect(page.getByLabel("Tempo 1", { exact: true }).filter({ visible: true })).toHaveValue("20");
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/series-types-mobile.png", fullPage: true });
 });
 
@@ -2283,14 +2430,14 @@ for (const destination of ["aluno", "preparado"] as const) {
     await page.getByRole('button', { name: 'Expandir exercício Exercício direto', exact: true }).locator('..').locator('..').getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
     await expect(page.getByText("Escolha um preset", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Adicionar sem preset", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Criar novo preset", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Novo preset", exact: true })).toBeVisible();
     for (const name of ["1/8 mobilidade", "2x15", "3/8", "3x8-12", "3x8-60", "Meu preset particular"]) {
       await expect(page.getByRole("button", { name: `Usar preset ${name}`, exact: true })).toBeVisible();
     }
     expect(await page.getByRole('button', { name: /^Usar preset / }).evaluateAll(buttons => buttons[0].getAttribute('aria-label'))).toBe('Usar preset Meu preset particular');
-    await page.getByLabel("Pesquise por nome", { exact: true }).fill("3/8");
-    await page.getByRole("button", { name: "Ver preset", exact: true }).click();
-    await expect(page.getByText(/Série\/rep: 3\/8/)).toBeVisible();
+    await page.getByLabel("Buscar preset pelo nome", { exact: true }).fill("3/8");
+    await page.getByRole("button", { name: "Expandir preset 3/8", exact: true }).click();
+    await expect(page.getByTestId('dialog-panel').getByText('3 séries · 8 repetições', { exact: true })).toBeVisible();
     await page.screenshot({ path: `test-results/direct-presets-${destination}.png`, fullPage: true });
     await page.getByRole("button", { name: "Usar preset 3/8", exact: true }).click();
     await expect(page.getByText('Escolha um preset', { exact: true })).toHaveCount(0);
@@ -2302,7 +2449,7 @@ for (const destination of ["aluno", "preparado"] as const) {
     await page.getByRole('button', { name: 'Usar preset Meu preset particular', exact: true }).click();
     await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toHaveValue('Segundo exercício direto');
     await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
-    await page.getByTestId('dialog-panel').getByRole('button', { name: 'Fechar', exact: true }).click();
+    await page.getByTestId('dialog-panel').getByRole('button', { name: 'Fechar Escolha um preset', exact: true }).click();
     await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fechar biblioteca', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Detalhes de Exercício direto', exact: true })).toHaveCount(1);

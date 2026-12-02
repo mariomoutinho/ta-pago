@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { useTheme } from "@/hooks/use-theme";
 import { api, message } from "@/features/personal/api";
@@ -13,6 +13,9 @@ import Save from 'lucide-react-native/icons/save';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import { PrescriptionAction } from './prescription-action';
 type Row = { type: SeriesType; values: Record<string, string> };
+function SeriesAction({ modern, title, icon, onPress, primary = false, disabled = false }: Parameters<typeof PrescriptionAction>[0] & { modern: boolean }) {
+  return modern ? <PrescriptionAction title={title} icon={icon} onPress={onPress} primary={primary} disabled={disabled} /> : <Button onPress={onPress} disabled={disabled} variant={primary ? 'primary' : 'secondary'}>{title}</Button>;
+}
 const display = (rows: SeriesRow[]): Row[] => rows.map(r => ({ type: r.type ?? "repetitions-load", values: Object.fromEntries(seriesFields(r.type ?? "repetitions-load").map(f => [f.key, seriesValue(r, f.key)])) }));
 function parse(rows: Row[]) {
   return seriesSchema.parse(rows.map(row => {
@@ -21,12 +24,9 @@ function parse(rows: Row[]) {
     return { type: row.type, sets: Number(parts[0]), repetitions: parts[1] ?? "", load: null, restSeconds: null, ...values };
   }));
 }
-export function SeriesEditor({ item, save, onDirty, draft = false, disabled = false, saveLabel, initialSavingPreset = false, presetTools = true, presentation }: { item: Prescription; save: (series: SeriesRow[]) => Promise<void>; onDirty?: (dirty: boolean) => void; draft?: boolean; disabled?: boolean; saveLabel?: string; initialSavingPreset?: boolean; presetTools?: boolean; presentation?: 'prescription' }) {
+export function SeriesEditor({ item, save, onDirty, draft = false, disabled = false, saveLabel, initialSavingPreset = false, presetTools = true, presetOnly = false, onPresetSaved, onPresetCancel, presentation }: { item: Prescription; save: (series: SeriesRow[]) => Promise<void>; onDirty?: (dirty: boolean) => void; draft?: boolean; disabled?: boolean; saveLabel?: string; initialSavingPreset?: boolean; presetTools?: boolean; presetOnly?: boolean; onPresetSaved?: () => void; onPresetCancel?: () => void; presentation?: 'prescription' }) {
   const t = useTheme();
   const modern = presentation === 'prescription';
-  const Action = ({ title, icon, onPress, primary = false, disabled = false }: Parameters<typeof PrescriptionAction>[0]) => modern
-    ? <PrescriptionAction title={title} icon={icon} onPress={onPress} primary={primary} disabled={disabled} />
-    : <Button onPress={onPress} disabled={disabled} variant={primary ? 'primary' : 'secondary'}>{title}</Button>;
   const [rows, setRows] = useState<Row[]>(() => display(initialSeries(item)));
   const [saving, setBusy] = useState(false);
   const busy = disabled || saving;
@@ -34,14 +34,18 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
   const [success, setSuccess] = useState("");
   const [preset, setPreset] = useState<"save" | "load" | null>(initialSavingPreset ? "save" : null);
   const [name, setName] = useState("");
+  const [returnToPicker, setReturnToPicker] = useState(false);
+  const operationLock = useRef(false);
   const [typePicker, setTypePicker] = useState<number | "add" | null>(null);
   const [chosenType, setChosenType] = useState<SeriesType>(rows[0].type);
   const change = (next: Row[]) => { onDirty?.(true); setRows(next); setSuccess(""); setError(""); };
   async function run(action: () => Promise<void>) {
+    if (operationLock.current) return;
+    operationLock.current = true;
     setBusy(true); setError(""); setSuccess("");
     try { await action(); }
     catch (e) { setError(e instanceof Error && e.name === "ZodError" ? "Confira os campos: série/rep (ex.: 3/15), valores não negativos e tempo/intervalo em segundos inteiros." : message(e)); }
-    finally { setBusy(false); }
+    finally { operationLock.current = false; setBusy(false); }
   }
   const chooseType = (type: SeriesType) => {
     const source = typePicker === "add" ? undefined : rows[typePicker ?? 0];
@@ -67,28 +71,26 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
         </View>
       </View>)}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: modern ? 12 : 6 }}>
-        <Action icon={Plus} title="Adicionar série" primary={!modern} disabled={busy || rows.length >= 50} onPress={() => { setChosenType(rows[rows.length - 1].type); setTypePicker("add"); }} />
-        <Action icon={Copy} title="Replicar séries" disabled={busy || rows.length >= 50} onPress={() => { const last = rows[rows.length - 1]; change([...rows, { ...last, values: { ...last.values } }]); }} />
-        {presetTools && <Action icon={Bookmark} title="Adicionar preset" disabled={busy} onPress={() => setPreset("load")} />}
-        {presetTools && <Action icon={Save} title="Salvar como preset" disabled={busy} onPress={() => setPreset(preset === "save" ? null : "save")} />}
+        <SeriesAction modern={modern} icon={Plus} title="Adicionar série" primary={!modern} disabled={busy || rows.length >= 50} onPress={() => { setChosenType(rows[rows.length - 1].type); setTypePicker("add"); }} />
+        <SeriesAction modern={modern} icon={Copy} title="Replicar séries" disabled={busy || rows.length >= 50} onPress={() => { const last = rows[rows.length - 1]; change([...rows, { ...last, values: { ...last.values } }]); }} />
+        {presetTools && !presetOnly && <SeriesAction modern={modern} icon={Bookmark} title="Adicionar preset" disabled={busy} onPress={() => setPreset("load")} />}
+        {presetTools && !presetOnly && <SeriesAction modern={modern} icon={Save} title="Salvar como preset" disabled={busy} onPress={() => setPreset(preset === "save" ? null : "save")} />}
       </View>
       {preset === "save" && <View style={{ gap: 6 }}>
         <Field label="Nome do preset" value={name} onChangeText={setName} maxLength={160} />
-        <Button disabled={busy || !name.trim()} onPress={() => void run(async () => { await api("/prescription-presets", "POST", { name: name.trim(), series: parse(rows) }); setPreset(null); setName(""); setSuccess("Preset salvo."); })}>Salvar preset</Button>
+        <Button disabled={busy || !name.trim()} onPress={() => void run(async () => { await api("/prescription-presets", "POST", { name: name.trim(), series: parse(rows) }); setPreset(returnToPicker ? 'load' : null); setReturnToPicker(false); setName(""); setSuccess("Preset salvo."); onPresetSaved?.(); })}>Salvar preset</Button>
+        {(onPresetCancel || returnToPicker) && <Button variant="secondary" disabled={busy} onPress={() => { if (onPresetCancel) onPresetCancel(); else { setPreset('load'); setReturnToPicker(false); } }}>Voltar à seleção de presets</Button>}
       </View>}
       <Notice error>{error}</Notice><Notice>{success}</Notice>
-      <View style={modern ? { paddingTop: 24, borderTopWidth: 1, borderTopColor: t.border } : undefined}>
-        <Action icon={CircleCheck} primary disabled={busy} title={busy ? "Salvando…" : saveLabel ?? (draft ? "Confirmar séries" : "Salvar prescrição")} onPress={() => void run(async () => { await save(parse(rows)); onDirty?.(false); setSuccess(draft ? "Séries confirmadas. Salve o formulário para gravar." : "Prescrição salva."); })} />
-      </View>
+      {!presetOnly && <View style={modern ? { paddingTop: 24, borderTopWidth: 1, borderTopColor: t.border } : undefined}>
+        <SeriesAction modern={modern} icon={CircleCheck} primary disabled={busy} title={busy ? "Salvando…" : saveLabel ?? (draft ? "Confirmar séries" : "Salvar prescrição")} onPress={() => void run(async () => { await save(parse(rows)); onDirty?.(false); setSuccess(draft ? "Séries confirmadas. Salve o formulário para gravar." : "Prescrição salva."); })} />
+      </View>}
     </View>
-    {preset === "load" && <Dialog title="Escolha um preset" onClose={() => setPreset(null)}><View style={{ gap: 10 }}>
-      <Notice error>{error}</Notice>
-      <PresetPicker showHeading={false} create={() => setPreset("save")} select={p => {
+    {preset === "load" && <PresetPicker error={error} onClose={() => setPreset(null)} create={() => { setReturnToPicker(true); setPreset("save"); }} select={p => {
         const additions = p.series.length ? p.series : initialSeries({ ...item, ...(p.configuration ?? {}), series: [] });
         if (rows.length + additions.length > 50) { setError("Limite de 50 linhas por exercício."); return; }
         change([...rows, ...display(additions)]); setPreset(null);
-      }} />
-    </View></Dialog>}
+      }} />}
     {typePicker !== null && <Dialog title="Selecione o tipo da série" onClose={() => setTypePicker(null)}>
       <Choices label="Tipo da série" value={chosenType} options={seriesTypes} onChange={value => setChosenType(value as SeriesType)} />
       <Button onPress={() => chooseType(chosenType)}>Confirmar tipo</Button>

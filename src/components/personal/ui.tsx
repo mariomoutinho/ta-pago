@@ -276,6 +276,10 @@ export function Dialog({
   animationType = 'fade',
   closeOnBackdrop = false,
   compact = false,
+  presentation,
+  subtitle,
+  headerControls,
+  footer,
 }: {
   title: string;
   children: ReactNode;
@@ -283,13 +287,20 @@ export function Dialog({
   animationType?: 'none' | 'fade';
   closeOnBackdrop?: boolean;
   compact?: boolean;
+  presentation?: 'preset';
+  subtitle?: string;
+  headerControls?: ReactNode;
+  footer?: ReactNode;
 }) {
   const t = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const preset = presentation === 'preset';
+  const padding = width < 600 ? 16 : 24;
+  const [closeFocused, setCloseFocused] = useState(false);
   return (
-    <Modal transparent visible animationType={animationType} onRequestClose={onClose}>
+    <Modal transparent visible accessibilityLabel={preset ? title : undefined} animationType={preset ? 'none' : animationType} onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={s.overlay}
+        style={[s.overlay, preset && { padding: width < 600 ? 12 : 24, backgroundColor: t.overlay }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {closeOnBackdrop && <Pressable testID="dialog-backdrop" accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} style={StyleSheet.absoluteFill} />}
@@ -299,6 +310,7 @@ export function Dialog({
           style={[
             s.dialog,
             { backgroundColor: compact?t.backgroundElement:t.background, maxHeight: height * 0.92,...(compact?{maxWidth:380,borderRadius:18,borderWidth:1,borderColor:t.border}:{}) },
+            preset && { maxWidth: 720, maxHeight: height * 0.88, borderRadius: 18, borderWidth: 1, borderColor: t.border, boxShadow: `0 16px 48px ${t.shadow}` },
           ]}
         >
           <View
@@ -306,26 +318,29 @@ export function Dialog({
               s.row,
               {
                 justifyContent: "space-between",
-                padding: compact?12:20,
-                paddingLeft: compact?18:20,
-                borderBottomWidth: compact?0:1,
+                padding: preset ? padding : compact?12:20,
+                paddingLeft: preset ? padding : compact?18:20,
+                borderBottomWidth: compact || preset ? 0 : 1,
                 borderColor: t.border,
               },
             ]}
           >
-            <Label size={compact?17:20} bold>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={preset ? width < 600 ? 23 : 28 : compact?17:20} bold>
               {title}
-            </Label>
-            {compact?<Pressable accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} style={({pressed})=>({width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:10,backgroundColor:t.background,opacity:pressed?.7:1})}><X size={19} color={t.textSecondary}/></Pressable>:<Button variant="secondary" onPress={onClose}>
+            </Label>{subtitle && <Label size={14} muted>{subtitle}</Label>}</View>
+            {preset ? <Pressable accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} onFocus={() => setCloseFocused(true)} onBlur={() => setCloseFocused(false)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 9, borderWidth: 1, borderColor: closeFocused ? t.focusRing : t.controlBorder, backgroundColor: pressed ? t.backgroundSelected : t.backgroundElement, alignItems: 'center', justifyContent: 'center' })}><X size={19} color={t.textSecondary} /></Pressable> : compact?<Pressable accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} style={({pressed})=>({width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:10,backgroundColor:t.background,opacity:pressed?.7:1})}><X size={19} color={t.textSecondary}/></Pressable>:<Button variant="secondary" onPress={onClose}>
               Fechar
             </Button>}
           </View>
+          {headerControls && <View style={{ paddingHorizontal: padding, paddingBottom: 16 }}>{headerControls}</View>}
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: compact?18:24,paddingTop:compact?4:24 }}
+            style={preset ? { flexShrink: 1, minHeight: 0 } : undefined}
+            contentContainerStyle={{ padding: preset ? padding : compact?18:24,paddingTop:preset ? 0 : compact?4:24 }}
           >
             {children}
           </ScrollView>
+          {footer && <View style={{ paddingHorizontal: padding, paddingVertical: 16, borderTopWidth: 1, borderTopColor: t.borderSubtle, alignItems: 'center' }}>{footer}</View>}
         </View>
       </KeyboardAvoidingView>
     </Modal>

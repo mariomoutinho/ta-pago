@@ -51,8 +51,10 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
   const [addedKey, setAddedKey] = useState<string>();
   const [addedName, setAddedName] = useState('');
   const libraryScroll = useRef<{ node: HTMLElement; top: number } | null>(null);
+  const libraryOpener = useRef<HTMLElement | null>(null);
   function rememberLibraryScroll() {
     if (Platform.OS !== 'web') return;
+    libraryOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     let node = document.querySelector<HTMLInputElement>('input[aria-label="Buscar exercícios..."]')?.parentElement;
     while (node) {
       if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) { libraryScroll.current = { node, top: node.scrollTop }; return; }
@@ -60,8 +62,8 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
     }
   }
   useLayoutEffect(() => {
-    if (edit || !picker || !libraryScroll.current) return;
-    const frame = requestAnimationFrame(() => { const saved = libraryScroll.current; if (saved?.node.isConnected) saved.node.scrollTop = saved.top; });
+    if (edit || !picker || (!libraryScroll.current && !libraryOpener.current)) return;
+    const frame = requestAnimationFrame(() => { const saved = libraryScroll.current; if (saved?.node.isConnected) saved.node.scrollTop = saved.top; if (libraryOpener.current?.isConnected) libraryOpener.current.focus({ preventScroll: true }); });
     return () => cancelAnimationFrame(frame);
   }, [edit, picker]);
   const saveForm = useSaveForm();

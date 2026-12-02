@@ -11,6 +11,9 @@
   ],
   "indexable": true,
   "sources": [
+    "shared/preset-summary.ts",
+    "src/components/workouts/preset-selection-dialog.tsx",
+    "tests/personal/preset-summary.test.ts",
     "src/components/workouts/workout-builder-layout.web.tsx",
     "src/components/workouts/workout-builder-layout.tsx",
     "src/components/workouts/workout-composition-panel.tsx",
@@ -109,7 +112,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.11.0",
+  "version": "12.12.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -128,6 +131,18 @@
 ---
 
 # Treinos personalizados
+
+## Seleção compacta de presets
+
+`PresetPicker` reutiliza o modal compartilhado com apresentação específica: largura máxima de 720 px, altura máxima de 88% da janela, cabeçalho com título, orientação e X, busca com lupa, filtros **Todos**, **Meus presets** e **Padrão**, lista com rolagem própria e ação manual fixa no rodapé. A apresentação usa os tokens Warm Athletic, os ícones existentes e a mesma estrutura nos temas claro e escuro. Em telas estreitas, busca e criação ocupam linhas distintas. Os outros modais preservam sua apresentação anterior.
+
+A busca combina fragmentos do nome ignorando caixa, acentos e espaços excedentes. Meus presets consulta somente a biblioteca da conta autenticada; Padrão utiliza `defaultPrescriptionPresets`. Todos mantém as seções separadas e prioriza a biblioteca pessoal. Seções vazias não exibem títulos soltos. Consulta, ausência de resultados, biblioteca pessoal vazia e falhas possuem estados próprios, com nova tentativa e limpeza da pesquisa quando aplicável.
+
+Os cards começam recolhidos. A seta expande os parâmetros no próprio card por `ExerciseExpansion`, respeitando movimento reduzido. `shared/preset-summary.ts` centraliza resumo e detalhes a partir dos valores reais e do tipo de cada linha: séries, repetições, tempo, carga, inclinação, distância, velocidade, intervalo e configurações adicionais disponíveis. Zero significa **sem intervalo**; valores ausentes são omitidos. Não há campo distinto de intervalo entre exercícios no contrato atual; a interface identifica o intervalo suportado entre séries sem inventar esse parâmetro. Nomes não são corrigidos nem registros alterados pela consulta ou expansão.
+
+O + conserva a aplicação automática já existente na inclusão de exercícios. Presets privados têm sua disponibilidade consultada novamente antes da cópia; uma trava impede aplicação simultânea e o botão mostra andamento. A validação continua em `PrescriptionForm`, separando o original do preset da prescrição daquele exercício. Aplicar um modelo não altera o preset original. **Adicionar sem preset** abre a configuração manual e não cria modelos pessoais automaticamente.
+
+**Novo preset** reutiliza `SeriesEditor` e o endpoint de criação existente, preservando o exercício e o rascunho. Nesse fluxo, a confirmação do exercício fica oculta: salvar cadastra somente o preset e retorna à janela com a biblioteca atualizada. Cancelar a criação retorna à seleção. Na inclusão, confirmação válida volta à biblioteca de exercícios, preserva busca e rolagem e atualiza o painel Treino atual. X ou Escape não incluem exercícios; o foco retorna ao controle de inclusão da biblioteca. Não foram adicionadas dependências, migrations ou alterações no histórico dos alunos.
 
 ## Composição lateral no desktop
 
