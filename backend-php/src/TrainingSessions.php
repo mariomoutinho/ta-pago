@@ -7,6 +7,16 @@ final class PrivateSessionImage {
     public function send(): void { header('Content-Type: image/jpeg');header('Cache-Control: private, no-store');echo $this->bytes; }
 }
 trait TrainingSessions {
+    private function attendanceCalendar(array $student): array {
+        $month=$_GET['month']??'';ensure(is_string($month)&&preg_match('/^[1-9]\d{3}-(0[1-9]|1[0-2])$/D',$month)===1,'Mês inválido');
+        $start=$month.'-01';$end=(new \DateTimeImmutable($start))->format('Y-m-t');
+        $account=$student['linkStatus']==='active'?$student['accountId']:null;
+        $sessions=$account?$this->db->query("SELECT localDate FROM TrainingSession WHERE accountId=? AND status='COMPLETED' AND localDate>=? AND localDate<=?",[$account,$start,$end])->fetchAll(\PDO::FETCH_ASSOC):[];
+        $legacy=$this->db->query('SELECT c.completedOn AS localDate FROM WorkoutCompletion c JOIN Workout w ON w.id=c.workoutId JOIN WorkoutPlan p ON p.id=w.planId JOIN Student s ON s.id=p.studentId WHERE '.($account?'s.accountId=?':'s.id=?').' AND c.sessionId IS NULL AND c.completedOn>=? AND c.completedOn<=?',[$account??$student['id'],$start,$end])->fetchAll(\PDO::FETCH_ASSOC);
+        $manual=$account?[]:array_map(fn($r)=>['localDate'=>$r['date']],array_filter($this->db->rows('TrackingRecord',"studentId=? AND kind='training' AND date>=? AND date<=?",[$student['id'],$start,$end]),fn($r)=>($r['data']['status']??'')==='realizado'));
+        $days=[];foreach([...$sessions,...$legacy,...$manual] as $record){$date=$record['localDate'];$days[$date]=$days[$date]??['date'=>$date,'count'=>0];$days[$date]['count']++;}ksort($days);
+        return ['month'=>$month,'days'=>array_values($days),'total'=>count($sessions)+count($legacy)+count($manual)];
+    }
     private function trainingDate(?string $instant=null): string { return (new \DateTimeImmutable($instant??'now'))->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('Y-m-d'); }
     private function sessionPhotos(string $id): array { return array_map(fn($p)=>['id'=>$p['id'],'url'=>'/api/me/session-photos/'.$p['id'],'thumbnail'=>'/api/me/session-photos/'.$p['id'].'?thumbnail=1'],$this->db->query('SELECT id FROM TrainingSessionPhoto WHERE sessionId=? ORDER BY createdAt,id',[$id])->fetchAll(\PDO::FETCH_ASSOC)); }
     private function sessionView(array $s): array { unset($s['accountId'],$s['activeKey']);if(!empty($s['prescription']['legacyStartUnknown']))$s['startedAt']=null;$s['progress']=(object)$s['progress'];$s['photos']=$this->sessionPhotos($s['id']);return $s; }

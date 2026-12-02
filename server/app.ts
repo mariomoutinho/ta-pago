@@ -37,6 +37,7 @@ import { studentAccessRoutes } from "./student-access";
 import { adminRoutes } from "./admin";
 import { trainingSessionRoutes } from './training-sessions';
 import { socialRoutes } from './social';
+import { attendanceCalendar } from './attendance-calendar';
 
 type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean; passwordHash?: string };
 const persistentSessionExpiry = new Date("9999-12-31T23:59:59.000Z");
@@ -535,6 +536,10 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
       }),
     ),
   );
+  app.get('/api/students/:id/workout-calendar', async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(await attendanceCalendar(db, String(req.params.id), req.query.month));
+  });
   app.post('/api/students/:id/access', async (req, res) => {
     const access = await db.$transaction(async tx => {
       const student = await tx.student.findUniqueOrThrow({ where: { id: String(req.params.id) } });

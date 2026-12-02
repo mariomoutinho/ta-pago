@@ -80,6 +80,7 @@ trait Students {
             throw new HttpError(404,'Recurso não encontrado');
         }
         $s=$this->student($id,$mine);
+        if ($tail==='/workout-calendar' && $method==='GET' && !$mine) return $this->attendanceCalendar($s);
         if ($tail==='/access' && $method==='POST' && !$mine) return $this->issueStudentAccess($s);
         if ($tail==='' && $method==='GET') return $this->studentDetail($s,$mine);
         if ($tail==='' && $method==='PUT' && !$mine) {

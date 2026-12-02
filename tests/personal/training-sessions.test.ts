@@ -26,6 +26,32 @@ beforeAll(async () => {
   for (const title of ['ABC','Outro plano']) plans.push(await db.workoutPlan.create({ data: { studentId: student.id,title,objective: '',difficulty: '',startsAt: '2026-06-01',status: 'ativo',publishedAt: new Date(),workouts: { create: ['A','B','C'].map((name,orderIndex) => ({ name: title+' '+name,orderIndex,exercises: { create: { exerciseId: exercise.id,orderIndex: 0,series: [{ sets: 2,repetitions: '8-12',restSeconds: 60 }],restSeconds: 0 } } })) } },include: { workouts: { orderBy: { orderIndex: 'asc' },include: { exercises: true } } } }));
 });
 afterAll(async () => { await db.$disconnect(); rmSync(folder,{ recursive: true,force: true }); });
+
+it('calendário do professor acompanha o aluno, isola fichas e revoga o acesso', async () => {
+  const student = await db.student.findUniqueOrThrow({ where: { id: plans[0].studentId } });
+  const endpoint = `/api/students/${student.id}/workout-calendar?month=2026-04`;
+  await db.trainingSession.create({ data: { accountId: student.accountId!, requestId: 'attendance-completed', name: 'Caminhada', modality: 'Caminhada', status: 'COMPLETED', localDate: '2026-04-05', startedAt: new Date('2026-04-05T11:00:00Z'), endedAt: new Date('2026-04-05T11:30:00Z'), durationSeconds: 1800, prescription: {}, progress: {} } });
+  await db.workoutCompletion.create({ data: { workoutId: plans[0].workouts[0].id, completedOn: '2026-04-05', loads: [] } });
+  const expected = (await pupil.get('/api/me/workout-calendar?month=2026-04')).body;
+  const actual = await teacher.get(endpoint);
+  expect(actual.status).toBe(200);
+  expect(actual.body.days).toEqual(expected.days.map(({ date, count }: any) => ({ date, count })));
+  expect(actual.body.total).toBe(2);
+  expect((await other.get(endpoint)).status).toBeGreaterThanOrEqual(400);
+  expect((await teacher.get(endpoint.replace('2026-04', '2026-13'))).status).toBe(400);
+  const foreign = await provisionPersonal(db, { name: 'Professor externo', email: 'calendar-foreign@example.test', password: 'teste123' });
+  const stranger = request.agent(app);
+  await stranger.post('/api/auth/login').set(headers).send({ email: foreign.email, password: 'teste123' });
+  expect((await stranger.get(endpoint)).status).toBe(404);
+  const unlinked = await db.student.create({ data: { personalId: student.personalId, name: 'Sem conta', startDate: '2026-04-01', mainGoal: '' } });
+  await db.trackingRecord.create({ data: { studentId: unlinked.id, kind: 'training', date: '2026-04-06', data: { status: 'realizado' } } });
+  await db.trackingRecord.create({ data: { studentId: unlinked.id, kind: 'training', date: '2026-04-07', data: { status: 'ausente' } } });
+  expect((await teacher.get(`/api/students/${unlinked.id}/workout-calendar?month=2026-04`)).body).toEqual({ month: '2026-04', total: 1, days: [{ date: '2026-04-06', count: 1 }] });
+  await db.student.update({ where: { id: unlinked.id }, data: { linkStatus: 'ended' } });
+  expect((await teacher.get(`/api/students/${unlinked.id}/workout-calendar?month=2026-04`)).status).toBe(404);
+  await db.workoutCompletion.deleteMany({ where: { completedOn: '2026-04-05' } });
+  await db.trainingSession.deleteMany({ where: { requestId: 'attendance-completed' } });
+});
 const post = (url: string,data = {}) => pupil.post('/api'+url).set(headers).send(data);
 const edit = (id: string, data: object) => pupil.put(`/api/me/training-sessions/${id}`).set(headers).send(data);
 

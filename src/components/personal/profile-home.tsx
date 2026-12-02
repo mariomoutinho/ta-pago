@@ -4,6 +4,7 @@ import { formatDate, today } from "@/features/personal/api";
 import { useTheme } from "@/hooks/use-theme";
 import { Fonts } from "@/constants/theme";
 import { Button, Card, Label } from "./ui";
+import { AttendanceCalendar } from "./attendance-calendar";
 
 type Navigation = { onNavigate: (tab: string) => void };
 
@@ -59,8 +60,6 @@ export function ProfileHome({ student, studentView, onNavigate, onAddNote }: Nav
   const t = useTheme();
   const now = today();
   const current = new Date(`${now}T00:00:00Z`);
-  const monday = new Date(current);
-  monday.setUTCDate(current.getUTCDate() - (current.getUTCDay() + 6) % 7);
   const training = student.records.filter(r => r.kind === "training");
   const completed = training.filter(r => r.data.status === "realizado" && r.date <= now).sort((a, b) => b.date.localeCompare(a.date));
   const last = completed[0];
@@ -78,22 +77,7 @@ export function ProfileHome({ student, studentView, onNavigate, onAddNote }: Nav
           </Pressable>)}
       </View>
     </Card>
-    <Card style={card}>
-      <Label size={13} bold>Frequência de treinos</Label>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", marginVertical: 12 }}>
-        {["S", "T", "Q", "Q", "S", "S", "D"].map((label, index) => {
-          const date = new Date(monday); date.setUTCDate(monday.getUTCDate() + index);
-          const key = date.toISOString().slice(0, 10);
-          const entries = training.filter(r => r.date === key);
-          const status = entries.some(r => r.data.status === "realizado") ? "Realizado" : entries.some(r => r.data.status === "ausente") ? "Ausência registrada" : entries.length ? "Previsto" : "Sem registro";
-          return <View key={key} accessible accessibilityLabel={`${formatDate(key)}: ${status}`} style={{ alignItems: "center", gap: 5 }}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: key === now ? 2 : 1, borderColor: status === "Realizado" ? t.success : t.accent, alignItems: "center", justifyContent: "center" }}><Label size={13}>{status === "Realizado" ? "✓" : status === "Ausência registrada" ? "×" : status === "Previsto" ? "·" : ""}</Label></View>
-            <Label size={11} bold>{label}</Label>
-          </View>;
-        })}
-      </View>
-      <Label size={11} muted>{student.weeklyFrequency}× por semana planejados · ✓ realizado · × ausência · · previsto</Label>
-    </Card>
+    <AttendanceCalendar key={student.id} student={student} studentView={studentView} />
     <Card style={card}>
       <Label size={13} bold>Engajamento do aluno</Label>
       <View style={{ flexDirection: "row", gap: 12, marginTop: 14 }}>

@@ -668,6 +668,49 @@ test.beforeAll(async () => {
   server = createApp(db).listen(3197, "127.0.0.1");
   base = "http://127.0.0.1:3197";
 });
+
+test('calendário compartilhado preserva consulta e registro de atividades do aluno', async ({ page }) => {
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await page.clock.setFixedTime(new Date('2026-11-30T15:00:00Z'));
+  await page.request.post(base+'/api/auth/register', { headers, data: { name: 'Aluno Calendário', email: 'shared-calendar@example.test', password: 'senha-ficticia-12345', role: 'student' } });
+  const activity = await page.request.post(base+'/api/me/training-sessions', { headers, data: { requestId: 'shared-calendar-activity', name: 'Caminhada do calendário', modality: 'Caminhada', startedAt: '2026-11-20T08:00:00-03:00', durationSeconds: 1800 } });
+  expect(activity.status()).toBe(200);
+  await page.goto(base+'/perfil');
+  const calendar = page.getByTestId('student-calendar');
+  await expect(page.getByTestId('student-month-total')).toHaveText('1');
+  await calendar.getByRole('button', { name: '20/11/2026, 1 treino concluído, 0 fotografias', exact: true }).click();
+  await expect(page.getByTestId('dialog-panel').getByText('Caminhada do calendário', { exact: true })).toBeVisible();
+  await page.getByTestId('dialog-backdrop').click({ position: { x: 5, y: 5 } });
+  await calendar.getByRole('button', { name: '21/11/2026, Sem registro', exact: true }).click();
+  await expect(page.getByTestId('dialog-panel').getByText('Registrar atividade', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('dialog-panel').getByRole('button', { name: 'Escolher data: 21/11/2026', exact: true })).toBeVisible();
+});
+
+for (const theme of ['light', 'dark']) test(`professor consulta frequência mensal no calendário em ${theme}`, async ({ page }) => {
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Professor Calendário', email: `calendar-${theme}@example.test`, role: 'personal', password: 'senha-ficticia-12345' } });
+  const created = await page.request.post(base+'/api/students', { headers, data: { name: 'Aluno Calendário', email: `calendar-student-${theme}@example.test`, startDate: brazilToday(), trainingGroup: 'Online' } });
+  expect(created.status()).toBe(201);
+  const student = await created.json(), today = brazilToday(), label = today.slice(8)+'/'+today.slice(5,7)+'/'+today.slice(0,4);
+  await db.trackingRecord.create({ data: { studentId: student.id, kind: 'training', date: today, data: { status: 'realizado' } } });
+  await page.goto(base+'/alunos/'+student.id);
+  const calendar = page.getByTestId('personal-attendance-calendar');
+  await expect(calendar.getByText('1 treino concluído neste mês · 1 dia treinado', { exact: true })).toBeVisible();
+  await calendar.getByRole('button', { name: `${label}, Hoje, 1 treino concluído`, exact: true }).click();
+  await expect(page.getByTestId('dialog-panel').getByText('Frequência do dia', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('dialog-panel').getByText('1 treino concluído', { exact: true })).toBeVisible();
+  await page.getByTestId('dialog-backdrop').click({ position: { x: 5, y: 5 } });
+  await expect(page.getByTestId('dialog-panel')).toHaveCount(0);
+  await calendar.getByRole('button', { name: 'Mês anterior', exact: true }).click();
+  await expect(calendar.getByText('0 treinos concluídos neste mês · 0 dias treinados', { exact: true })).toBeVisible();
+  await calendar.getByRole('button', { name: 'Próximo mês', exact: true }).click();
+  await expect(calendar.getByRole('button', { name: new RegExp(`^${label}, Hoje, 1 treino`) })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await calendar.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `data/personal-attendance-${theme}.png`, animations: 'disabled' });
+});
 test.afterAll(async () => {
   await new Promise<void>((r) => server?.close(() => r()));
   await db.$disconnect();
