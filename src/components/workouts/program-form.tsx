@@ -15,8 +15,8 @@ export function ProgramForm({ program, onSaved, cancel = () => {}, initialWorkou
   const [pending, setPending] = useState(false);
   const [focused, setFocused] = useState(false);
   const [picking, setPicking] = useState(false);
-  return <SaveForm label={initialWorkout !== null ? "Salvar treino" : "Salvar rotina"} cancel={cancel} hideActions={focused || picking} save={async () => {
-    if (pending) throw new Error("Confirme ou cancele a prescrição aberta antes de salvar.");
+  return <SaveForm label={initialWorkout !== null ? "Salvar treino" : "Salvar rotina"} cancel={cancel} hideActions={focused || picking} save={async options => {
+    if (pending && !options?.composition) throw new Error("Confirme ou cancele a prescrição aberta antes de salvar.");
     const parsed = programRoutineSchema.parse({ ...data, workouts, revision: program?.revision });
     await api(program ? `/programs/${program.id}` : "/programs", program ? "PUT" : "POST", parsed);
     onSaved();

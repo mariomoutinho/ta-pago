@@ -11,6 +11,10 @@
   ],
   "indexable": true,
   "sources": [
+    "src/components/workouts/workout-builder-layout.web.tsx",
+    "src/components/workouts/workout-builder-layout.tsx",
+    "src/components/workouts/workout-composition-panel.tsx",
+    "src/components/personal/shell.tsx",
     "shared/exercise-search.ts",
     "src/components/workouts/prescription-action.tsx",
     "src/components/workouts/professional-exercise-summary.tsx",
@@ -105,7 +109,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.10.11",
+  "version": "12.11.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -124,6 +128,18 @@
 ---
 
 # Treinos personalizados
+
+## Composição lateral no desktop
+
+Na biblioteca aberta a partir de um treino, em navegadores com largura a partir de 1280 px, uma inclusão confirmada abre o painel lateral **Treino atual**. Buscar, consultar detalhes e cancelar a prescrição não incluem ocorrências nem abrem automaticamente o painel. O painel acompanha o mesmo `workout.exercises` do editor, incluindo os exercícios preexistentes, sem lista de composição paralela. A biblioteca permanece montada durante a prescrição, preservando sua busca e seus filtros.
+
+`WorkoutBuilderLayout` organiza biblioteca e painel em colunas. A transição dura 300 ms e respeita movimento reduzido. O painel possui cabeçalho, lista com rolagem própria e ações fixas; sua altura acompanha o espaço visível no navegador. A área profissional pode usar a largura disponível durante a composição, preservando a navegação institucional. Abaixo de 1280 px e no aplicativo nativo, mantém-se o fluxo de biblioteca e prescrição sem painel lateral.
+
+`WorkoutCompositionPanel` reutiliza `WorkoutExerciseList` em apresentação compacta, as miniaturas reais da biblioteca, os blocos de `shared/workout-groups` e os controles de ordenação existentes. Os grupos movem-se como blocos e conservam suas prescrições individuais. **Organizar exercícios** revela seleção, combinação e menus existentes. Expandir mostra parâmetros e permite abrir o mesmo `PrescriptionForm`; editar altera somente a ocorrência no treino. Excluir exige confirmação e remove a associação, preservando biblioteca e demais treinos.
+
+O fechamento pelo X preserva o rascunho e oferece **Treino atual (n)** para reabrir. Uma nova inclusão reabre o painel. **Continuar editando** mantém a composição e foca a busca; **Ver treino** fecha a biblioteca e retorna ao editor com o rascunho. A confirmação de inclusão usa nome real, cores semânticas de sucesso e pode ser dispensada; expira após sete segundos.
+
+**Salvar treino** chama o `SaveForm` já responsável pelo plano, programa ou modelo. Não existe gravação remota independente a cada inclusão: as associações novas continuam no rascunho e são gravadas pela operação atômica existente. A ordenação de associações previamente salvas conserva o endpoint e a revisão já usados pelo editor. A trava compartilhada bloqueia solicitações duplicadas e novas alterações durante a gravação; erros preservam a composição e aparecem junto às ações para permitir nova tentativa. Nenhuma migration ou dependência foi adicionada. Os cenários de navegador usam banco temporário e aluno fictício, sem alterar históricos reais.
 
 ## Datas do plano
 

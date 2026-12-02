@@ -164,19 +164,21 @@ function ExerciseForm({
     </Card>
   );
 }
-function ExerciseThumbnail({ exercise }: { exercise: Exercise }) {
+export function ExerciseThumbnail({ exercise, size = 64 }: { exercise: Exercise; size?: number }) {
   const [failed, setFailed] = useState(false);
   const uri = exerciseVideoThumbnail(exercise.videoUrl) ?? exercise.imageUrl;
   return uri && !failed ? (
     <Image source={{ uri }} accessibilityLabel={`Miniatura: ${exercise.name}`}
-      style={{ width: 64, height: 64 }} resizeMode="cover" onError={() => setFailed(true)} />
+      style={{ width: size, height: size }} resizeMode="cover" onError={() => setFailed(true)} />
   ) : <Label size={24}>{exercise.videoUrl ? "▷" : "◇"}</Label>;
 }
 
 export function ExerciseLibrary({
   select,
+  selectionDisabled = false,
 }: {
   select?: (exercise: Exercise) => void;
+  selectionDisabled?: boolean;
 }) {
   const t = useTheme();
   const [filterPanel, setFilterPanel] = useState<"muscle" | "category" | null>(null);
@@ -323,7 +325,7 @@ export function ExerciseLibrary({
           </Pressable>
           </View>
           {select && <View style={{ padding: 8, borderTopWidth: 1, borderColor: t.border }}>
-            <Button variant="secondary" onPress={() => select(e)}>+ Adicionar ao treino</Button>
+            <Button disabled={selectionDisabled} variant="secondary" onPress={() => select(e)}>+ Adicionar ao treino</Button>
           </View>}
           {expanded.includes(e.id) && <View style={{ padding: 14, borderTopWidth: 1, borderColor: t.border }}>
           <ExerciseDetails exercise={e} />

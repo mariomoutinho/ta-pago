@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { Button, Card, Confirm, Label, s } from "@/components/personal/ui";
+import { Badge, Button, Card, Confirm, Label, s } from "@/components/personal/ui";
 import { useTheme } from "@/hooks/use-theme";
 import type { Prescription } from "../../../shared/workouts";
 import { combineExercises, detachExercise, detachSelectedExercises, exerciseBlocks, exerciseKey, insertExerciseInGroup, removeExercises, reorderGroupExercises, separateExercises } from "../../../shared/workout-groups";
@@ -10,10 +10,13 @@ import { ExerciseExpansion } from "./exercise-expansion";
 import { SortableExercises } from "./sortable-exercises";
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import { studioWebProps } from '@/components/studio/controls';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import { ExerciseThumbnail } from './exercise-library';
 export type WorkoutChange = "order" | "combine" | "separate" | "delete" | "duplicate" | "membership" | "edit";
 let sequence = 0;
 const nextOccurrenceKey = () => "local-" + Date.now() + "-" + ++sequence;
-export function WorkoutExerciseList({ items, disabled = false, change, itemMenu, editItem, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey }: {
+export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey }: {
+  compact?: boolean; highlightKey?: string;
   summary?: (item: Prescription) => ReactNode;
   collapseKey?: number;
   finished?: (item: Prescription) => boolean;
@@ -34,6 +37,7 @@ export function WorkoutExerciseList({ items, disabled = false, change, itemMenu,
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   useEffect(() => { if (collapseKey === 0) setExpanded(new Set()); }, [collapseKey]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [organizing, setOrganizing] = useState(false);
   const [menu, setMenu] = useState<{ block?: string; item?: string } | null>(null);
   const [destination, setDestination] = useState<{ groupId?: string; itemKey?: string } | null>(null);
   const [remove, setRemove] = useState<Set<string> | null>(null);
@@ -83,7 +87,8 @@ export function WorkoutExerciseList({ items, disabled = false, change, itemMenu,
         <Button disabled={disabled} variant="secondary" onPress={() => setSelected(new Set())}>Limpar seleção</Button>
       </View>
     </Card>}
-    {!!ids.length && <View style={s.row}>
+    {compact && !!ids.length && <Button variant="secondary" onPress={() => setOrganizing(value => !value)}>{organizing ? "Concluir organização" : "Organizar exercícios"}</Button>}
+    {!!ids.length && (!compact || organizing) && <View style={s.row}>
       {change && <View style={{ flexDirection: "row", alignItems: "center" }}><ExerciseCheckbox label="Selecionar todos os exercícios" checked={allSelected} mixed={selectedItems.length > 0 && !allSelected} disabled={disabled} toggle={() => setSelected(allSelected ? new Set() : new Set(items.map(exerciseKey)))} /><Label>Selecionar todos</Label></View>}
       <Button variant="secondary" onPress={() => setExpanded(all ? new Set() : new Set([...ids, ...items.map(exerciseKey)]))}>{all ? "Recolher todos" : "Expandir todos"}</Button>
     </View>}
@@ -92,15 +97,16 @@ export function WorkoutExerciseList({ items, disabled = false, change, itemMenu,
       const name = title(block), open = expanded.has(key), index = ids.indexOf(key);
       const keys = block.items.map(exerciseKey), checked = keys.every(key => selected.has(key));
       const done = !!finished && block.items.every(finished);
-      return <Card style={{ padding: 10, marginBottom: 8, borderRadius: 10, backgroundColor: done ? t.primaryAction : t.background, borderColor: keys.some(key => selected.has(key)) ? t.accent : t.border }}>
+      return <View testID={compact && keys.includes(highlightKey ?? '') ? 'composition-new-exercise' : undefined}><Card style={{ padding: compact ? 6 : 10, marginBottom: 8, borderRadius: 10, backgroundColor: done ? t.primaryAction : keys.includes(highlightKey ?? '') ? t.accentSoft : t.background, borderColor: keys.some(key => selected.has(key)) || keys.includes(highlightKey ?? '') ? t.accent : t.border }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
           {change && handle}
-          {change && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}
+          {change && (!compact || organizing) && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}
+          {compact && block.items[0].exercise && <View style={{ width: 40, height: 40, overflow: 'hidden', borderRadius: 8, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><ExerciseThumbnail exercise={block.items[0].exercise} size={40} /></View>}
           <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + name} aria-expanded={open} onPress={() => toggle(key)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}>
-            {block.items.map(item => <Text key={exerciseKey(item)} style={{ color: done ? '#fff' : t.text, fontWeight: '700', fontSize: 14, lineHeight: 21 }}>{item.exercise?.name ?? "Exercício indisponível"}</Text>)}
+            {block.items.map(item => <View key={exerciseKey(item)}><Text style={{ color: done ? '#fff' : t.text, fontWeight: '700', fontSize: compact ? 12 : 14, lineHeight: compact ? 18 : 21 }}>{item.exercise?.name ?? "Exercício indisponível"}</Text>{compact && <Badge>{item.exercise?.muscleGroup || 'Exercício'}{block.groupId ? ' · Combinado' : ''}</Badge>}</View>)}
           </Pressable>
           {completion&&<View>{block.items.map(item=><View key={exerciseKey(item)}>{completion(item)}</View>)}</View>}
-          {change && <Pressable accessibilityRole="button" accessibilityLabel={"Ações de " + name} disabled={disabled} onPress={() => block.groupId ? setMenu({ block: key }) : openItemMenu(keys[0])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Label size={22}>⋯</Label></Pressable>}
+          {change && compact && !organizing ? <Pressable accessibilityRole="button" accessibilityLabel={"Remover do treino: " + name} disabled={disabled} onPress={() => setRemove(new Set(keys))} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Trash2 size={16} color={t.danger} /></Pressable> : change && <Pressable accessibilityRole="button" accessibilityLabel={"Ações de " + name} disabled={disabled} onPress={() => block.groupId ? setMenu({ block: key }) : openItemMenu(keys[0])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Label size={22}>⋯</Label></Pressable>}
           <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel={(open ? "Recolher " : "Expandir ") + name} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => toggle(key)}
             style={({ pressed }) => ({ width: 44, height: 44, flexShrink: 0, borderRadius: 10, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.65 : 1 })}>
             <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? '#ffffff22' : open ? t.accentSoft : t.backgroundElement }}>
@@ -131,7 +137,7 @@ export function WorkoutExerciseList({ items, disabled = false, change, itemMenu,
             <Button label={"Descer exercício " + (index + 1)} disabled={disabled || index === blocks.length - 1} variant="secondary" onPress={() => void reorder(index, index + 1).catch(() => {})}>↓</Button>
           </View>}
         </ExerciseExpansion>
-      </Card>;
+      </Card></View>;
     }}</SortableExercises>
     </View>
     {(menuBlock || menuItem) && <ActionMenu title={menuBlock ? "Ações do bloco" : "Ações do exercício"} onClose={() => setMenu(null)}>

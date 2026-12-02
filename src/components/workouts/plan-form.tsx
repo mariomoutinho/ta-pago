@@ -65,8 +65,8 @@ export function PlanForm({
       hideActions={focused || templatePicker}
       label={addingWorkout ? "Salvar treino" : data.status === "rascunho" ? "Salvar rascunho" : data.status === "ativo" ? "Salvar e liberar para o aluno" : "Salvar plano arquivado"}
       cancel={cancel}
-      save={async () => {
-        if (pending)
+      save={async options => {
+        if (pending && !options?.composition)
           throw new Error(
             "Confirme ou cancele a prescrição aberta antes de salvar.",
           );

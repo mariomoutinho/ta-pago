@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { View } from "react-native";
-import { Page } from "@/components/personal/shell";
+import { Page, WorkspaceContent } from "@/components/personal/shell";
 import { Button, Heading, Label, Notice } from "@/components/personal/ui";
 import { WorkoutPlans } from "@/components/workouts/plans";
 import { useResource } from "@/features/personal/use-resource";
@@ -17,7 +17,7 @@ export default function StudentWorkouts() {
     } as Href);
   };
   return <Page resetKey={`${rotina ?? ""}/${treino ?? ""}`}>
-    <View style={{ gap: 18, width: "100%", maxWidth: 960, alignSelf: "center" }}>
+    <WorkspaceContent header={<>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Button variant="secondary" onPress={() => router.push(`/alunos/${id}` as Href)}>Perfil do aluno</Button>
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -26,9 +26,10 @@ export default function StudentWorkouts() {
         </View>
       </View>
       {treino && student ? <Label muted>{student.name}</Label> : <Heading title={student ? `Treinos de ${student.name}` : "Treinos do aluno"} />}
+      </>}>
       <Notice error>{error}</Notice>
       {student && <WorkoutPlans studentId={id} hideRoutineBack route={{ planId: rotina, workoutId: treino,
         selectPlan: planId => navigate(planId), selectWorkout: workoutId => navigate(rotina, workoutId) }} />}
-    </View>
+    </WorkspaceContent>
   </Page>;
 }

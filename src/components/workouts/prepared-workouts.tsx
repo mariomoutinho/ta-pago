@@ -27,8 +27,8 @@ function PreparedWorkoutForm({ template, done, cancel, clone = false, folderId =
   const [discard, setDiscard] = useState(false);
   return <Card>
     {!focused && <Label size={20} bold>{clone ? "Clonar treino" : template ? "Editar treino" : "Criar treino"}</Label>}
-    <SaveForm hideActions={focused} label="Salvar treino" cancel={() => setDiscard(true)} save={async () => {
-      if (pending) throw new Error("Confirme ou cancele a prescrição aberta antes de salvar.");
+    <SaveForm hideActions={focused} label="Salvar treino" cancel={() => setDiscard(true)} save={async options => {
+      if (pending && !options?.composition) throw new Error("Confirme ou cancele a prescrição aberta antes de salvar.");
       const parsed = workoutTemplateSchema.safeParse({ ...data, revision, folderId: template?.folderId ?? folderId });
       if (!parsed.success) throw new Error(parsed.error.issues.map(issue => issue.message).join(" · "));
       await api(template && !clone ? `/workout-templates/${template.id}` : "/workout-templates", template && !clone ? "PUT" : "POST", parsed.data);

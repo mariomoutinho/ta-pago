@@ -1,8 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Button, Notice, s } from "@/components/personal/ui";
 import { FormattedField } from "@/components/personal/formatted-field";
 import { message } from "@/features/personal/api";
+
+type SaveOptions = { composition?: boolean };
+const SaveFormContext = createContext<{ busy: boolean; error: string; submit: (options?: SaveOptions) => Promise<boolean> } | null>(null);
+export const useSaveForm = () => useContext(SaveFormContext);
 
 export function SaveForm({
   children,
@@ -12,31 +16,29 @@ export function SaveForm({
   hideActions = false,
 }: {
   children: ReactNode;
-  save: () => Promise<void>;
+  save: (options?: SaveOptions) => Promise<void>;
   cancel: () => void;
   label?: string;
   hideActions?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const lock = useRef(false);
+  async function submit(options?: SaveOptions) {
+    if (lock.current) return false;
+    lock.current = true; setBusy(true); setError('');
+    try { await save(options); return true; }
+    catch (e) { setError(message(e)); return false; }
+    finally { lock.current = false; setBusy(false); }
+  }
   return (
-    <View style={{ gap: 12 }}>
+    <SaveFormContext.Provider value={{ busy, error, submit }}><View style={{ gap: 12 }}>
       {children}
       <Notice error>{error}</Notice>
       <View style={[s.row, hideActions && { display: "none" }]}>
         <Button
           disabled={busy}
-          onPress={async () => {
-            setBusy(true);
-            setError("");
-            try {
-              await save();
-            } catch (e) {
-              setError(message(e));
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onPress={() => void submit()}
         >
           {busy ? "Salvando…" : label}
         </Button>
@@ -44,7 +46,7 @@ export function SaveForm({
           Cancelar
         </Button>
       </View>
-    </View>
+    </View></SaveFormContext.Provider>
   );
 }
 export function TextFields<T extends object>({
