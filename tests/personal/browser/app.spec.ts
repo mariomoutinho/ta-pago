@@ -479,6 +479,22 @@ test("upload de MP4 salva e reproduz no player próprio sem iframe do YouTube", 
   await expect(video).toBeVisible();
 });
 
+test('busca da biblioteca encontra exercícios com ou sem acentos e preserva os nomes', async ({ page }) => {
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Professor Busca', email: 'accent-search@example.test', password: 'senha-ficticia-12345' } });
+  for (const name of ['Tríceps extensão busca fácil', 'Triceps extensao busca facil']) {
+    expect((await page.request.post(base+'/api/exercises', { headers, data: { name, muscleGroup: 'Tríceps', category: 'Musculação' } })).status()).toBe(201);
+  }
+  await page.goto(base+'/exercicios');
+  const search = page.getByLabel('Buscar exercícios...', { exact: true });
+  for (const value of ['triceps extensao busca facil', 'TRÍCEPS EXTENSÃO BUSCA FÁCIL', '  tríceps extensão busca fácil  ', 'tri\u0301ceps extensa\u0303o busca fa\u0301cil']) {
+    await search.fill(value);
+    for (const name of ['Tríceps extensão busca fácil', 'Triceps extensao busca facil']) await expect(page.getByRole('button', { name: `Expandir exercício ${name}`, exact: true })).toBeVisible();
+  }
+  await search.fill('nenhum exercício com este nome');
+  await expect(page.getByRole('button', { name: 'Expandir exercício Tríceps extensão busca fácil', exact: true })).toHaveCount(0);
+});
+
 test("favoritos da biblioteca persistem após recarga e combinam com a busca", async ({ page }) => {
   const headers = { "X-Requested-With": "TaPago" };
   await provisionBrowserPersonal(db, page.request, base, { headers, data: {

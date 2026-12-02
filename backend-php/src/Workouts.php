@@ -3,6 +3,10 @@ declare(strict_types=1);
 namespace TaPago;
 
 trait Workouts {
+    private function normalizeExerciseSearch(string $value): string {
+        $value=strtr(mb_strtolower($value,'UTF-8'),['á'=>'a','à'=>'a','â'=>'a','ã'=>'a','ä'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ó'=>'o','ò'=>'o','ô'=>'o','õ'=>'o','ö'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ç'=>'c','ñ'=>'n','ý'=>'y','ÿ'=>'y']);
+        return trim(preg_replace('/\p{M}/u','',$value)??$value);
+    }
     private function studentCalendar(): array {
         ensure(($this->user['role']??'')==='student','Acesso do aluno',403);
         $month=$_GET['month']??null;
@@ -358,7 +362,10 @@ trait Workouts {
         if ($method==='GET' && !$id) {
             if ($table==='Exercise') $this->importExerciseCatalog();
             $rows=$this->db->rows($table,'ownerId=?',[$this->user['id']],$table==='Exercise'?'name ASC':'createdAt DESC');
-            if ($table==='Exercise') $rows=array_values(array_filter($rows,fn($e)=>(($_GET['favorite']??'')!=='true' || $e['favorite']) && (!isset($_GET['q']) || mb_stripos($e['name'],substr((string)$_GET['q'],0,160))!==false) && (!isset($_GET['category']) || $e['category']===$_GET['category']) && (!isset($_GET['muscleGroup']) || $e['muscleGroup']===$_GET['muscleGroup'])));
+            if ($table==='Exercise') {
+                $term=$this->normalizeExerciseSearch(mb_substr((string)($_GET['q']??''),0,160,'UTF-8'));
+                $rows=array_values(array_filter($rows,fn($e)=>(($_GET['favorite']??'')!=='true' || $e['favorite']) && str_contains($this->normalizeExerciseSearch($e['name']),$term) && (!isset($_GET['category']) || $e['category']===$_GET['category']) && (!isset($_GET['muscleGroup']) || $e['muscleGroup']===$_GET['muscleGroup'])));
+            }
             foreach ($rows as &$r) {
                 if ($table==='WorkoutTemplate') $r['exercises']=$this->hydrateItems($r['exercises'],$this->user['id']);
                 if ($table==='Program') foreach ($r['workouts'] as &$w) $w['exercises']=$this->hydrateItems($w['exercises'],$this->user['id']);

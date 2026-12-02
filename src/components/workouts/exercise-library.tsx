@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { normalizeExerciseSearch as normalize } from '../../../shared/exercise-search';
 import { Image, Pressable, View } from "react-native";
 import X from 'lucide-react-native/icons/x';
 import { exerciseVideoThumbnail } from "@/features/personal/exercise-video";
@@ -204,11 +205,6 @@ export function ExerciseLibrary({
     } catch (error) { setFavoriteError(message(error)); }
     finally { setSavingFavorites(current => current.filter(id => id !== exercise.id)); }
   };
-  const normalize = (v: string) =>
-    v
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
   const visible = data?.filter(
     (e) =>
       e.status === status &&

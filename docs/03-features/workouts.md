@@ -11,6 +11,7 @@
   ],
   "indexable": true,
   "sources": [
+    "shared/exercise-search.ts",
     "src/components/workouts/prescription-action.tsx",
     "src/components/workouts/professional-exercise-summary.tsx",
     "src/components/workouts/preset-library.tsx",
@@ -104,7 +105,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.10.8",
+  "version": "12.10.9",
   "authority": "code",
   "audience": [
     "developer",
@@ -171,6 +172,8 @@ Arquivos substituídos/removidos do cadastro são conservados para evitar exclus
 ## Favoritos na biblioteca
 
 Cada exercício tem uma estrela para marcar ou remover dos favoritos. Mostrar exercícios alterna entre Todos e Favoritos; o filtro combina com busca, grupo muscular, categoria e status. A biblioteca aberta ao montar treinos oferece as mesmas ações. A marcação só muda na tela após confirmação do servidor; falhas mostram uma mensagem e permitem tentar novamente.
+
+A busca por nome na biblioteca e na API `GET /exercises?q=...` ignora acentos, maiúsculas/minúsculas e espaços no início/fim. Por exemplo, triceps encontra Tríceps e a busca acentuada também encontra nomes sem acento. A comparação aceita acentos Unicode compostos ou separados, sem alterar os nomes salvos ou exibidos. A consulta continua restrita ao professor autenticado e combina com os filtros existentes. A normalização é compartilhada entre a tela e o Express; o PHP usa a mesma equivalência para a acentuação portuguesa, sem exigir extensões adicionais ou migração do banco.
 
 Exercise.favorite é um booleano persistido, inicialmente falso. Como cada exercício pertence a um personal, seus favoritos são privados. PUT /exercises/:id/favorite exige personal autorizado, propriedade do exercício e corpo com favorite booleano; repetir o mesmo valor é idempotente. GET /exercises?favorite=true retorna somente favoritos do proprietário. Editar, arquivar ou restaurar o cadastro preserva a marcação. A migração SQLite 20261101120000_exercise_favorites e a migração incremental MySQL 20261101_exercise_favorites.sql acrescentam a coluna sem recriar tabelas ou alterar prescrições.
 

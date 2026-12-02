@@ -1,4 +1,5 @@
 import { orderSchema, ordered } from "./workout-order";
+import { normalizeExerciseSearch } from '../shared/exercise-search';
 import { validateVideoOwner } from "./exercise-media";
 import { validExerciseGroups } from "../shared/workout-groups";
 import { Router } from "express";
@@ -170,20 +171,19 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
       typeof req.query[key] === "string"
         ? String(req.query[key]).slice(0, 160)
         : "";
-    res.json(
-      await db.exercise.findMany({
+    const exercises = await db.exercise.findMany({
         where: {
           ownerId: res.locals.user.id,
           ...(query("favorite") === "true" ? { favorite: true } : {}),
-          ...(query("q") ? { name: { contains: query("q") } } : {}),
           ...(query("muscleGroup")
             ? { muscleGroup: query("muscleGroup") }
             : {}),
           ...(query("category") ? { category: query("category") } : {}),
         },
         orderBy: { name: "asc" },
-      }),
-    );
+      });
+    const term = normalizeExerciseSearch(query('q'));
+    res.json(exercises.filter(exercise => normalizeExerciseSearch(exercise.name).includes(term)));
   });
   router.post("/exercises/catalog", async (_req, res) => {
     res.json({ added: await ensureExerciseCatalog(res.locals.user.id) });

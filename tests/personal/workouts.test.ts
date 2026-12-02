@@ -101,6 +101,24 @@ afterAll(async () => {
   await db.$disconnect();
   rmSync(folder, { recursive: true, force: true });
 });
+it('busca exercícios sem diferenciar acentos, caixa ou espaços nas pontas e preserva filtros e proprietário', async () => {
+  const ids: string[] = [];
+  for (const name of ['Tríceps extensão busca fácil', 'Triceps extensao busca facil']) {
+    const result = await personal.post('/api/exercises').set(header).send({ name, muscleGroup: 'Tríceps', category: 'Musculação' });
+    expect(result.status).toBe(201); ids.push(result.body.id);
+  }
+  await other.post('/api/exercises').set(header).send({ name: 'Tríceps extensão busca fácil privado', muscleGroup: 'Tríceps', category: 'Musculação' });
+  for (const q of ['triceps extensao busca facil', 'TRÍCEPS EXTENSÃO BUSCA FÁCIL', '  tríceps extensão busca fácil  ', 'tri\u0301ceps extensa\u0303o busca fa\u0301cil']) {
+    const result = await personal.get('/api/exercises').query({ q });
+    expect(result.status).toBe(200);
+    expect(result.body.map((e: any) => e.id).sort()).toEqual([...ids].sort());
+  }
+  await personal.put(`/api/exercises/${ids[0]}/favorite`).set(header).send({ favorite: true });
+  expect((await personal.get('/api/exercises').query({ q: 'triceps extensao busca facil', favorite: 'true' })).body.map((e: any) => e.id)).toEqual([ids[0]]);
+  expect((await personal.get('/api/exercises').query({ q: 'triceps extensao busca facil', muscleGroup: 'Peitoral' })).body).toEqual([]);
+  expect((await personal.get('/api/exercises').query({ q: 'triceps extensao busca facil', category: 'Alongamento' })).body).toEqual([]);
+  await personal.put(`/api/exercises/${ids[0]}/favorite`).set(header).send({ favorite: false });
+});
 it("upload MP4 é privado, valida arquivos e libera reprodução só em treino publicado", async () => {
   const file = readFileSync("tests/personal/fixtures/exercise.mp4");
   const upload = (agent: typeof personal, bytes = file, type = "video/mp4") => agent.put("/api/exercise-videos").set(header).set("Content-Type", type).send(bytes);
