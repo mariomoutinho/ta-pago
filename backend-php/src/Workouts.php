@@ -125,7 +125,7 @@ trait Workouts {
     private function myPlans(): array {
         $this->pupil(); $out=[];
         foreach ($this->db->rows('Student','accountId=?',[$this->user['id']]) as $s) {
-            foreach ($this->db->rows('WorkoutPlan',"studentId=? AND publishedAt IS NOT NULL AND status IN ('ativo','arquivado')",[$s['id']]) as $p) {
+            foreach ($this->db->rows('WorkoutPlan',"studentId=? AND publishedAt IS NOT NULL AND status='ativo'",[$s['id']]) as $p) {
                 $p=$this->plan($p); $p['student']=['name'=>$s['name'],'linkStatus'=>$s['linkStatus'],'personal'=>$this->teacher($s['personalId'])]; $out[]=$p;
             }
         }
@@ -310,6 +310,17 @@ trait Workouts {
         }
         return ['workoutId'=>$id,'exercises'=>$exercises];
     }
+    private function closePlanSessions(string $planId): void {
+        foreach($this->db->rows('TrainingSession','planId=? AND activeKey IS NOT NULL',[$planId]) as $session)
+            $this->db->update('TrainingSession',$session['id'],['status'=>'ABANDONED','activeKey'=>null,'endedAt'=>now()]);
+    }
+    private function deletePlan(array $plan,array $body): array {
+        ensure(!array_diff(array_keys($body),['revision']),'Informe somente a revisão da rotina');
+        ensure(($body['revision']??null)===$plan['revision'],'Rotina atualizada em outra sessão. Abra novamente antes de excluir.',409);
+        $this->db->update('WorkoutPlan',$plan['id'],['status'=>'excluido','revision'=>$plan['revision']+1]);
+        $this->closePlanSessions($plan['id']);
+        return ['ok'=>true];
+    }
     private function savePlan(string $studentId,array $body,?array $existing=null): array {
         $d=$this->validation->parse('planSchema',$body);
         ensure(!$existing || ($d['revision']??null)===$existing['revision'],'Plano atualizado em outra sessão. Abra novamente.',409);
@@ -329,6 +340,7 @@ trait Workouts {
         }
         $d['publishedAt']=$existing['publishedAt']??($d['status']==='ativo'?now():null);
         $p=$existing?$this->db->update('WorkoutPlan',$existing['id'],[...$d,'revision'=>$existing['revision']+1]):$this->db->create('WorkoutPlan',[...$d,'studentId'=>$studentId]);
+        if($d['status']==='arquivado')$this->closePlanSessions($p['id']);
         $keep=array_column($workouts,'id');
         foreach ($old['workouts'] as $w) if (!in_array($w['id'],$keep,true)) $this->db->update('Workout',$w['id'],['deletedAt'=>now()]);
         foreach ($workouts as $index=>$w) {

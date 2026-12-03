@@ -4,7 +4,7 @@
   "title": "Treinos personalizados",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-03",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -82,6 +82,12 @@
     "shared/default-presets.ts",
     "tests/personal/series-types.test.ts",
     "server/workouts.ts",
+    "server/training-sessions.ts",
+    "backend-php/src/TrainingSessions.php",
+    "backend-php/src/Students.php",
+    "backend-php/tests/plan-lifecycle.php",
+    "scripts/php/plan-lifecycle-test.mjs",
+    "tests/personal/browser/plan-lifecycle.spec.ts",
     "src/features/personal/exercise-video.ts",
     "src/components/workouts/exercise-video.web.tsx",
     "src/components/workouts/exercise-video.tsx",
@@ -115,7 +121,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.13.0",
+  "version": "12.14.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -134,6 +140,16 @@
 ---
 
 # Treinos personalizados
+
+## Arquivamento e exclusão de rotinas
+
+Os menus da lista e dos detalhes da rotina oferecem Excluir rotina para o professor proprietário, inclusive quando sua conta também é administradora. A confirmação identifica a rotina, informa o encerramento de sessões em andamento e preserva conclusões, séries registradas, fotografias, feedbacks, calendário e publicações existentes. Cancelar não envia a exclusão. Sucesso retorna à lista e a atualiza; falhas mantêm a confirmação para nova tentativa.
+
+DELETE /workout-plans/{id} recebe revision e exige a mesma propriedade e vínculo profissional usados na edição. Outra conta recebe 404, aluno recebe 403, revisão desatualizada recebe 409. A exclusão lógica usa o estado interno excluido no campo textual status, incrementa revision e bloqueia novas edições e ordenações; não remove fisicamente o plano, treinos ou seus históricos e não exige migração de banco. Rotinas excluídas desaparecem das listas profissionais, inclusive Arquivadas. Esse estado interno não pode ser solicitado pelo formulário de edição.
+
+Rotinas arquivadas ficam disponíveis somente na área profissional; deixam de ser retornadas pelas listas de rotinas do aluno e não abrem execução por URL antiga. A interface também filtra status e publicação antes de selecionar uma rotina. A lista do aluno contém apenas rotinas ativas publicadas; arquivar ou excluir não apaga atividades já concluídas do calendário nem publicações no feed. Sessões ainda abertas daquela rotina são encerradas como ABANDONED, preservando seu progresso e liberando o aluno para iniciar outra rotina. A consulta de recomendações também limpa sessões abertas de rotinas anteriormente arquivadas. Confirmar arquivamento informa esse comportamento.
+
+Express e PHP/MySQL aplicam as mesmas regras. npm run php:plan-test usa banco sintético isolado e cobre professor, administrador, propriedade, revisão, ocultação e preservação de histórico. Os testes de navegador exercitam os menus da lista e dos detalhes nos dois temas, cancelamento e retorno à visão do aluno.
 
 ## Resumo compacto no Catálogo de treinos
 
@@ -177,7 +193,7 @@ Os campos Data de início e Data de término na criação e edição de planos e
 
 O aluno com vínculo ativo edita a carga diretamente no campo do exercício; sair do campo salva automaticamente. Não há botão ou diálogo para editar/salvar carga. As gravações são serializadas, preservam a entrada durante o envio e mostram falha sem perder o texto para nova tentativa. Há uma carga por linha de séries, inclusive em exercícios sem carga originalmente preenchida; prescrições antigas sem linhas usam uma carga geral. Aceita zero e decimais com vírgula ou ponto. Um campo vazio volta à carga prescrita. Os valores persistem no servidor em `WorkoutExercise.studentLoads`, separados de `load` e `series`, sem alterar séries, repetições ou prescrições do personal.
 
-`PUT /me/workout-exercises/:id/loads` valida a conta vinculada, vínculo ativo, publicação, exclusão lógica e revisão do plano; aceita somente revisão e lista de cargas não negativas. A leitura descarta ajustes cuja assinatura da prescrição não corresponde mais à série/carga atualizada pelo professor. Planos arquivados ou vínculos encerrados permanecem somente para consulta. Aplicar a migração incremental `20261102_student_loads.sql` antes de atualizar os modelos e o runtime PHP; não executar o esquema completo na base existente.
+`PUT /me/workout-exercises/:id/loads` valida a conta vinculada, vínculo ativo, publicação, exclusão lógica e revisão do plano; aceita somente revisão e lista de cargas não negativas. A leitura descarta ajustes cuja assinatura da prescrição não corresponde mais à série/carga atualizada pelo professor. Planos arquivados ficam ocultos nas listas do aluno; o histórico concluído continua preservado. Vínculos encerrados permanecem somente para consulta de rotinas ativas publicadas. Aplicar a migração incremental `20261102_student_loads.sql` antes de atualizar os modelos e o runtime PHP; não executar o esquema completo na base existente.
 
 Na consulta do aluno, intervalos maiores que zero são botões. Cada toque aceito registra uma série realizada e inicia uma contagem regressiva compartilhada na tela do treino, pelo prazo real do relógio, e substitui um intervalo anterior. Ao zerar, apresenta **Intervalo concluído**, tenta emitir três sinais sonoros via Web Audio e vibra em dispositivos compatíveis. Cancelar ou sair da tela do treino encerra o cronômetro. Recolher exercícios não interrompe a contagem. O som é preparado no toque para respeitar as políticas de reprodução do navegador. O APK atual usa a mesma implementação web.
 
@@ -329,7 +345,7 @@ npm run personal:start
 5. Salve como ativo. Use o convite existente para conectar a conta do aluno ao mesmo cadastro.
 6. Entre como aluno em outra sessão e abra Treinos; confira instruções, ordem e ausência de controles de edição.
 7. Confira que outra conta de aluno não recebe o plano e outro personal não acessa o vínculo.
-8. Arquive um exercício e o plano; confira que o histórico publicado permanece legível.
+8. Arquive um exercício e a rotina; confira que a rotina fica oculta para o aluno e as atividades concluídas continuam no calendário.
 
 ## Testes automatizados e limites
 

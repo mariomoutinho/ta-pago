@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createDb } from "../../server/db";
-import { createTestApp as createApp, provisionPersonal, completeFixtureWorkout } from "./fixtures";
+import { createTestApp as createApp, provisionPersonal, completeFixtureWorkout, authorizeFixtureAdmin } from "./fixtures";
 const folder = mkdtempSync(path.join(tmpdir(), "tapago-workouts-"));
 process.env.PERSONAL_MEDIA_DIRECTORY = path.join(folder, "media");
 process.env.PERSONAL_PUSH_DIRECTORY = path.join(folder, "push");
@@ -532,10 +532,8 @@ it("duplica treino, remove logicamente e arquiva sem quebrar relações", async 
   expect(result.status).toBe(200);
   plan = result.body;
   expect((await student.post(`/api/me/workouts/${plan.workouts[0].id}/feedbacks`).set(header).send({ requestId: "archived-feedback", comment: "Teste" })).status).toBe(404);
-  expect((await student.get("/api/me/workout-plans")).body[0].workouts[0].feedbacks).toHaveLength(1);
-  expect((await student.get("/api/me/workout-plans")).body[0].status).toBe(
-    "arquivado",
-  );
+  expect((await student.get("/api/me/workout-plans")).body).toEqual([]);
+  expect(await db.workoutFeedback.count()).toBe(1);
   expect(
     await db.exercise.findUnique({ where: { id: exercise.id } }),
   ).not.toBeNull();
@@ -552,7 +550,7 @@ it("revogação remove acesso profissional, preserva leitura do aluno e exclusã
     (await personal.put(`/api/workout-plans/${plan.id}`).set(header).send(plan))
       .status,
   ).toBe(404);
-  expect((await student.get("/api/me/workout-plans")).body).toHaveLength(1);
+  expect((await student.get("/api/me/workout-plans")).body).toHaveLength(0);
   expect(
     (await student.delete(`/api/me/students/${studentId}`).set(header)).status,
   ).toBe(200);
@@ -673,4 +671,57 @@ it("aluno salva cargas isoladas, preserva prescrição e respeita vínculo e rev
  expect((await viewer.put(endpoint).set(header).send({revision:1,loads:[12,0]})).status).toBe(409);
  await owner.put('/api/workout-plans/'+created.id).set(header).send({...changed.body,status:'arquivado'});
  expect((await viewer.put(endpoint).set(header).send({revision:3,loads:[12,0]})).status).toBe(404);
+});
+
+for (const role of ['professor', 'admin']) it(`arquiva e exclui rotina como ${role}, oculta do aluno e preserva histórico`, async () => {
+  const owner = request.agent(app), viewer = request.agent(app);
+  const teacher = await provisionPersonal(db, { name: 'Responsável teste', email: `delete-plan-${role}@example.test`, password: 'teste123' });
+  if (role === 'admin') authorizeFixtureAdmin(teacher.id);
+  expect((await owner.post('/api/auth/login').set(header).send({ email: teacher.email, password: 'teste123' })).status).toBe(200);
+  const registered = await viewer.post('/api/auth/register').set(header).send({ name: 'Atleta teste', email: `delete-plan-student-${role}@example.test`, password: 'teste123', role: 'student' });
+  const accountId = registered.body.user.id;
+  const target = await db.student.create({ data: { accountId, personalId: teacher.id, name: 'Atleta teste', startDate: '2026-01-01', mainGoal: '', linkStatus: 'active' } });
+  const ex = (await owner.post('/api/exercises').set(header).send({ name: 'Exercício preservado', muscleGroup: 'Peito', category: 'Musculação' })).body;
+  let routine = (await owner.post(`/api/students/${target.id}/workout-plans`).set(header).send({ ...planData, title: 'Rotina para excluir', status: 'ativo', workouts: [{ name: 'Treino preservado', exercises: [{ exerciseId: ex.id, sets: 1, repetitions: '10', restSeconds: 0 }] }] })).body;
+  const workoutId = routine.workouts[0].id;
+  const completed = await completeFixtureWorkout(viewer, workoutId);
+  expect((await viewer.post(`/api/me/workouts/${workoutId}/feedbacks`).set(header).send({ requestId: 'delete-plan-feedback', comment: 'Histórico preservado' })).status).toBe(201);
+  const photo = 'data:image/jpeg;base64,' + readFileSync('assets/demo-social/lucas-thumb.jpg').toString('base64');
+  expect((await viewer.post(`/api/me/training-sessions/${completed.id}/photos`).set(header).send({ requestId: 'delete-plan-photo', image: photo, thumbnail: photo })).status).toBe(200);
+  await db.socialProfile.create({ data: { userId: accountId } });
+  const publication = await viewer.post('/api/social/posts').set(header).send({ requestId: 'delete-plan-publication', sessionId: completed.id, shareToFeed: true, saveToCalendar: true, modality: 'Musculação', caption: 'Publicação preservada', media: [] });
+  expect(publication.status).toBe(200);
+  const opened = await viewer.post(`/api/me/workouts/${workoutId}/start`).set(header).send({ requestId: 'delete-plan-active-first' });
+  expect(opened.status).toBe(200);
+  const archived = await owner.put(`/api/workout-plans/${routine.id}`).set(header).send({ ...routine, status: 'arquivado' });
+  expect(archived.status).toBe(200); routine = archived.body;
+  expect((await viewer.get('/api/me/workout-plans')).body).toEqual([]);
+  expect((await viewer.get(`/api/me/workouts/${workoutId}/execution`)).status).toBe(404);
+  expect((await viewer.get('/api/me/workout-recommendation')).body.active).toBeNull();
+  expect((await db.trainingSession.findUniqueOrThrow({ where: { id: opened.body.id } })).status).toBe('ABANDONED');
+  expect((await owner.get(`/api/students/${target.id}/workout-plans`)).body[0].status).toBe('arquivado');
+  const restored = await owner.put(`/api/workout-plans/${routine.id}`).set(header).send({ ...routine, status: 'ativo' });
+  expect(restored.status).toBe(200); routine = restored.body;
+  const second = await viewer.post(`/api/me/workouts/${workoutId}/start`).set(header).send({ requestId: 'delete-plan-active-second' });
+  expect(second.status).toBe(200);
+  const endpoint = `/api/workout-plans/${routine.id}`;
+  expect((await other.delete(endpoint).set(header).send({ revision: routine.revision })).status).toBe(404);
+  expect((await viewer.delete(endpoint).set(header).send({ revision: routine.revision })).status).toBe(403);
+  expect((await owner.delete(endpoint).set(header).send({ revision: routine.revision - 1 })).status).toBe(409);
+  expect((await owner.delete(endpoint).set(header).send({ revision: routine.revision })).status).toBe(200);
+  expect((await owner.get(`/api/students/${target.id}/workout-plans`)).body).toEqual([]);
+  expect((await viewer.get('/api/me/workout-plans')).body).toEqual([]);
+  expect((await owner.put(endpoint).set(header).send(routine)).status).toBe(404);
+  expect((await owner.delete(endpoint).set(header).send({ revision: routine.revision })).status).toBe(404);
+  expect((await viewer.post(`/api/me/workouts/${workoutId}/start`).set(header).send({ requestId: 'delete-plan-blocked-start' })).status).toBe(404);
+  expect(await db.workoutCompletion.count({ where: { workoutId } })).toBe(1);
+  expect(await db.workoutFeedback.count({ where: { workoutId } })).toBe(1);
+  expect(await db.trainingSessionPhoto.count({ where: { sessionId: completed.id } })).toBe(1);
+  expect((await db.trainingSession.findUniqueOrThrow({ where: { id: second.body.id } })).activeKey).toBeNull();
+  expect((await db.trainingSession.findUniqueOrThrow({ where: { id: second.body.id } })).progress).toEqual(second.body.progress);
+  expect((await viewer.get(`/api/me/training-sessions/${completed.id}`)).status).toBe(200);
+  expect((await viewer.get(`/api/social/posts/${publication.body.id}`)).status).toBe(200);
+  const calendar = await viewer.get('/api/me/workout-calendar').query({ month: completed.localDate.slice(0, 7) });
+  expect(calendar.body.total).toBe(1);
+  expect((await db.workoutPlan.findUniqueOrThrow({ where: { id: routine.id } })).status).toBe('excluido');
 });

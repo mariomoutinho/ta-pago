@@ -93,7 +93,7 @@ trait Students {
         }
         if ($tail==='/export' && $method==='GET') {
             $s=$this->studentDetail($s,$mine);
-            $s['workoutPlans']=array_map(fn($p)=>$this->plan($p),$this->db->rows('WorkoutPlan','studentId=?'.($mine?" AND publishedAt IS NOT NULL AND status IN ('ativo','arquivado')":''),[$id]));
+            $s['workoutPlans']=array_map(fn($p)=>$this->plan($p),$this->db->rows('WorkoutPlan','studentId=?'.($mine?" AND publishedAt IS NOT NULL AND status='ativo'":" AND status<>'excluido'"),[$id]));
             return ['formatVersion'=>1,'exportedAt'=>now(),'student'=>$s];
         }
         if ($tail==='/revoke' && $method==='POST') return $this->revoke($s,$mine);
@@ -105,7 +105,7 @@ trait Students {
             return ['code'=>$code,'expiresInHours'=>48];
         }
         if ($tail==='/workout-plans' && !$mine) {
-            if ($method==='GET') return array_map(fn($p)=>$this->plan($p),$this->db->rows('WorkoutPlan','studentId=?',[$id],'startsAt DESC'));
+            if ($method==='GET') return array_map(fn($p)=>$this->plan($p),$this->db->rows('WorkoutPlan',"studentId=? AND status<>'excluido'",[$id],'startsAt DESC'));
             if ($method==='POST') { $this->status=201; return $this->savePlan($id,$body); }
         }
         if (preg_match('~^/evaluations(?:/([^/]+))?$~D',$tail,$m)) {

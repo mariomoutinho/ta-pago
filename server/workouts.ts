@@ -55,7 +55,7 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
         where: {
           student: { accountId: res.locals.user.id },
           publishedAt: { not: null },
-          status: { in: ["ativo", "arquivado"] },
+          status: "ativo",
         },
         include: {
           ...planInclude,
@@ -234,7 +234,7 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
     if (!student) throw new HttpError(404, "Aluno não encontrado");
     res.json(
       await db.workoutPlan.findMany({
-        where: { studentId },
+        where: { studentId, status: { not: 'excluido' } },
         include: planInclude,
         orderBy: { startsAt: "desc" },
       }),
@@ -252,6 +252,7 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
         ? await tx.workoutPlan.findFirst({
             where: {
               id,
+              status: { not: 'excluido' },
               student: { personalId: ownerId, linkStatus: { not: "ended" } },
             },
             include: planInclude,
@@ -309,6 +310,10 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
             data: { ...data, studentId: student.id, publishedAt },
           });
       const now = new Date();
+      if (data.status === 'arquivado') await tx.trainingSession.updateMany({
+        where: { planId: plan.id, activeKey: { not: null } },
+        data: { status: 'ABANDONED', activeKey: null, endedAt: now },
+      });
       // Remoções são lógicas; as relações e prescrições anteriores continuam íntegras.
       await tx.workout.updateMany({
         where: {
@@ -365,7 +370,7 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
   router.put("/workout-plans/:id/workouts/:workoutId/order", async (req, res) => {
     const { revision, ids } = orderSchema.parse(req.body);
     const result = await db.$transaction(async tx => {
-      const plan = await tx.workoutPlan.findFirst({ where: { id: String(req.params.id), student: { personalId: res.locals.user.id, linkStatus: { not: "ended" } } }, include: planInclude });
+      const plan = await tx.workoutPlan.findFirst({ where: { id: String(req.params.id), status: { not: 'excluido' }, student: { personalId: res.locals.user.id, linkStatus: { not: "ended" } } }, include: planInclude });
       if (!plan) throw new HttpError(404, "Plano não encontrado");
       if (plan.revision !== revision) throw new HttpError(409, "Plano atualizado em outra sessão. Abra novamente.");
       const workout = plan.workouts.find(w => w.id === String(req.params.workoutId));
@@ -387,6 +392,18 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
         String(req.params.id),
       ),
     );
+  });
+  router.delete('/workout-plans/:id', async (req, res) => {
+    if (Object.keys(req.body ?? {}).some(key => key !== 'revision')) throw new HttpError(400, 'Informe somente a revisão da rotina');
+    await db.$transaction(async tx => {
+      const plan = await tx.workoutPlan.findFirst({ where: { id: String(req.params.id), status: { not: 'excluido' }, student: { personalId: res.locals.user.id, linkStatus: { not: 'ended' } } } });
+      if (!plan) throw new HttpError(404, 'Rotina não encontrada');
+      if (plan.revision !== req.body?.revision) throw new HttpError(409, 'Rotina atualizada em outra sessão. Abra novamente antes de excluir.');
+      // Exclusão lógica: mantém conclusões, sessões, fotos e publicações vinculadas.
+      await tx.workoutPlan.update({ where: { id: plan.id, revision: plan.revision }, data: { status: 'excluido', revision: { increment: 1 } } });
+      await tx.trainingSession.updateMany({ where: { planId: plan.id, activeKey: { not: null } }, data: { status: 'ABANDONED', activeKey: null, endedAt: new Date() } });
+    });
+    res.json({ ok: true });
   });
   return router;
 }

@@ -51,7 +51,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -100,6 +100,8 @@ Passagem de dias, ausências, mudança de mês e abandono não alteram o ponteir
 A conclusão e reconciliação usam a mesma transação. SQLite serializa as escritas locais, com unicidade na sessão/conclusão; PHP bloqueia a conta e o plano com FOR UPDATE. A lista persistente de IDs processados evita reaplicar eventos após novas leituras ou falhas de rede. O custo dessa lista cresce com as conclusões da rotina; uma futura compactação deverá preservar a deduplicação e não poderá inferir eventos ausentes.
 
 ## Datas, calendário e histórico
+
+Arquivar ou excluir uma rotina a oculta das listas do aluno e encerra suas sessões ainda abertas, preservando o progresso registrado. Atividades já concluídas, fotografias, publicações, contagens do calendário e estatísticas não são excluídas por essa ação profissional. A exclusão lógica da rotina mantém as relações históricas; recomendações e execução não oferecem rotinas arquivadas ou excluídas.
 
 O registro manual pelo calendário utiliza o mesmo CreatePostForm da publicação no feed, dentro da janela Registrar atividade. Destinos, descrição, data, horário, duração e foto opcional são definidos antes de salvar. O aluno pode publicar no feed, guardar no calendário ou fazer ambos sem passar por uma etapa posterior de fotografias. A descrição das novas atividades salvas no calendário também fica no histórico como observação. O dia selecionado é preservado; sucesso fecha o registro e atualiza as contagens. POST social/posts centraliza a gravação e o reenvio idempotente; não gera WorkoutCompletion nem avança a sequência prescrita.
 

@@ -80,8 +80,12 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
   };
   router.get('/me/workout-recommendation', async (_req, res) => {
     await adoptLegacyProgress(account(res));
-    const active = await db.trainingSession.findUnique({ where: { activeKey: account(res) } });
+    let active = await db.trainingSession.findUnique({ where: { activeKey: account(res) } });
     const plans = await db.workoutPlan.findMany({ where: { status: 'ativo', publishedAt: { not: null }, student: { accountId: account(res), linkStatus: 'active' } }, orderBy: [{ startsAt: 'desc' }, { id: 'asc' }], select: { id: true } });
+    if (active?.planId && !plans.some(plan => plan.id === active!.planId)) {
+      await db.trainingSession.updateMany({ where: { id: active.id, activeKey: account(res) }, data: { status: 'ABANDONED', activeKey: null, endedAt: new Date(now()) } });
+      active = null;
+    }
     const recommendations = await db.$transaction(async tx => { const values = []; for (const plan of plans) { const value = await reconcileSequence(tx, plan.id); values.push({ planId: value.planId, planTitle: value.planTitle, workout: value.workout, advancedToday: value.lastAdvancedOn === localTrainingDate(now()) }); } return values; });
     res.json({ active: active ? serialize(active) : null, recommendations });
   });
@@ -105,7 +109,7 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
   });
   router.get('/me/workouts/:id/execution', async (req, res) => {
     if (res.locals.user.role !== 'student') throw new HttpError(403, 'Acesso do aluno');
-    const workout = await db.workout.findFirst({ where: { id: String(req.params.id), plan: { publishedAt: { not: null }, student: { accountId: account(res) } } } });
+    const workout = await db.workout.findFirst({ where: { id: String(req.params.id), deletedAt: null, plan: { status: 'ativo', publishedAt: { not: null }, student: { accountId: account(res) } } } });
     if (!workout) throw new HttpError(404, 'Treino não encontrado');
     await adoptLegacyProgress(account(res));
     const activeSession = await db.trainingSession.findUnique({ where: { activeKey: account(res) } });

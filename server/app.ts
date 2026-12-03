@@ -346,7 +346,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
         workoutPlans: {
           where: {
             publishedAt: { not: null },
-            status: { in: ["ativo", "arquivado"] },
+            status: "ativo",
           },
           include: planInclude,
         },
@@ -580,7 +580,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
   app.get("/api/students/:id/export", async (req, res) => {
     const s = await db.student.findUnique({
       where: { id: String(req.params.id) },
-      include: { ...studentInclude, workoutPlans: { include: planInclude } },
+      include: { ...studentInclude, workoutPlans: { where: { status: { not: 'excluido' } }, include: planInclude } },
     });
     res.attachment(`tapago-${req.params.id}.json`).json({
       formatVersion: 1,

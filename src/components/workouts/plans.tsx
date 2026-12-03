@@ -23,9 +23,9 @@ import { StudentPageHeader } from "@/components/student/page-header";
 import { LoadEvolution, type LoadTab } from '@/components/student/load-evolution';
 import { WorkoutSessions } from '@/components/student/workout-sessions';
 export type WorkoutRoute = { planId?: string; workoutId?: string; loadTab?: LoadTab; feedbacks?: boolean; selectHistory?: (id: string, tab: 'graficos' | 'feedbacks') => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
-function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkout, route }: {
+function PlanDetails({ plan, edit, archive, remove, add, studentView, reload, editWorkout, route }: {
   route?: WorkoutRoute;
-  plan: Plan; edit?: () => void; archive?: () => void; add?: () => void;
+  plan: Plan; edit?: () => void; archive?: () => void; remove?: () => void; add?: () => void;
   studentView: boolean; reload: () => Promise<void>;
   editWorkout?: (index: number, picker: boolean, groupId?: string) => void;
 }) {
@@ -81,7 +81,7 @@ function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkou
       </View>
       <View style={{ gap: 12 }}>
         <View><Label size={12} bold>Status da rotina</Label><Label size={13}>{plan.status === "ativo" ? "Ativa" : plan.status === "rascunho" ? "Rascunho" : "Arquivada"}</Label></View>
-        <View><Label size={12} bold>Visibilidade para o aluno</Label><Label size={13}>{plan.publishedAt ? "Publicada para o aluno vinculado" : "Ainda não publicada"}</Label></View>
+        <View><Label size={12} bold>Visibilidade para o aluno</Label><Label size={13}>{plan.status === 'arquivado' ? 'Oculta para o aluno' : plan.publishedAt ? "Publicada para o aluno vinculado" : "Ainda não publicada"}</Label></View>
         {plan.student && <View><Label size={12} bold>Personal responsável</Label><Label size={13}>{plan.student.personal.name}</Label></View>}
         {!!plan.instructions && <View><Label size={12} bold>Orientações</Label><Label size={13}>{plan.instructions}</Label></View>}
       </View>
@@ -112,6 +112,7 @@ function PlanDetails({ plan, edit, archive, add, studentView, reload, editWorkou
       <View style={{ gap: 12 }}>
         <Button onPress={() => { setMenu(false); edit?.(); }}>Editar plano</Button>
         {archive && plan.status !== "arquivado" && <Button variant="secondary" onPress={() => { setMenu(false); archive(); }}>Arquivar plano</Button>}
+        {remove && <Button variant="danger" onPress={() => { setMenu(false); remove(); }}>Excluir rotina</Button>}
       </View>
     </Dialog>}
   </View>;
@@ -174,13 +175,14 @@ export function WorkoutPlans({
   const [programData, setProgramData] = useState<PlanData | undefined>();
   const programs = useResource<Program[]>(programPicker ? "/programs" : null);
   const [archive, setArchive] = useState<Plan | null>(null);
+  const [remove, setRemove] = useState<Plan | null>(null);
   const [publish, setPublish] = useState<Plan | null>(null);
   const [discard, setDiscard] = useState(false);
   const [childScreen, setChildScreen] = useState(false);
   const [success, setSuccess] = useState("");
   const [studentReloading, setStudentReloading] = useState(false);
   const plans =
-    data?.filter((p) => !studentId || p.studentId === studentId) ?? [];
+    data?.filter((p) => (!studentId || p.studentId === studentId) && (!studentView || p.status === 'ativo' && !!p.publishedAt)) ?? [];
   const selectedPlan = plans.find(p => p.id === selected);
   const visible = plans.filter(p => {
     if (section === "Arquivadas") return p.status === "arquivado";
@@ -262,7 +264,7 @@ export function WorkoutPlans({
               subtitle: "", instructions: "", exercises: [],
             }] });
           }} edit={studentView ? undefined : () => setEditing(selectedPlan)}
-          archive={studentView ? undefined : () => setArchive(selectedPlan)} />
+          archive={studentView ? undefined : () => setArchive(selectedPlan)} remove={studentView ? undefined : () => setRemove(selectedPlan)} />
       </> : <>
         <View style={{ flexDirection: "row", gap: 6 }}>
           {["Rotinas de treino", "Arquivadas"].map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value}
@@ -311,12 +313,13 @@ export function WorkoutPlans({
           <Button variant="secondary" onPress={() => { setSelected(actions.id); setActions(null); }}>Ver treinos</Button>
           <Button onPress={() => { setEditing(actions); setActions(null); }}>Editar plano</Button>
           {actions.status !== "arquivado" && <Button variant="secondary" onPress={() => { setArchive(actions); setActions(null); }}>Arquivar plano</Button>}
+          <Button variant="danger" onPress={() => { setRemove(actions); setActions(null); }}>Excluir rotina</Button>
         </View>
       </Dialog>}
       {archive && (
         <Confirm
           title="Arquivar plano?"
-          description="O plano sairá dos planos ativos. O histórico publicado permanece disponível ao aluno."
+          description="A rotina ficará oculta para o aluno. Sessões em andamento desta rotina serão encerradas, preservando o progresso registrado e o histórico concluído."
           onClose={() => setArchive(null)}
           onConfirm={async () => {
             await api(`/workout-plans/${archive.id}`, "PUT", {
@@ -328,6 +331,13 @@ export function WorkoutPlans({
           }}
         />
       )}
+      {remove && <Confirm title="Excluir rotina?" description={`Excluir a rotina “${remove.title}”? Ela será removida das listas do professor e do aluno. Sessões em andamento serão encerradas; o histórico concluído, fotos e publicações serão preservados. Esta ação não pode ser desfeita pela interface.`}
+        onClose={() => setRemove(null)} onConfirm={async () => {
+          await api(`/workout-plans/${remove.id}`, 'DELETE', { revision: remove.revision });
+          if (selected === remove.id) setSelected(null);
+          setSuccess('Rotina excluída. Histórico preservado.');
+          await reload();
+        }} />}
       {publish && <Confirm
         title="Liberar rotina para o aluno?"
         description="O aluno vinculado poderá consultar todos os treinos desta rotina."

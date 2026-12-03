@@ -108,8 +108,12 @@ final class App {
         if (preg_match('~^/exercises/([^/]+)/favorite$~D',$path,$m) && $method==='PUT') return $this->favoriteExercise($m[1],$body);
         if (preg_match('~^/(exercises|programs|workout-templates|prescription-presets)(?:/([^/]+))?(/order)?$~D',$path,$m)) return $this->libraryRoute($method,$m[1],$m[2]??null,($m[3]??'')!=='',$body);
         if (preg_match('~^/workout-plans/([^/]+)(?:/workouts/([^/]+)/order)?$~D',$path,$m) && $method==='PUT') {
-            $plan=$this->db->required('WorkoutPlan','id=?',[$m[1]],true); $this->student($plan['studentId'],false);
+            $plan=$this->db->required('WorkoutPlan',"id=? AND status<>'excluido'",[$m[1]],true); $this->student($plan['studentId'],false);
             return isset($m[2]) ? $this->orderPlan($plan,$m[2],$body) : $this->savePlan($plan['studentId'],$body,$plan);
+        }
+        if (preg_match('~^/workout-plans/([^/]+)$~D',$path,$m) && $method==='DELETE') {
+            $plan=$this->db->required('WorkoutPlan',"id=? AND status<>'excluido'",[$m[1]],true); $this->student($plan['studentId'],false);
+            return $this->deletePlan($plan,$body);
         }
         throw new HttpError(404,'Recurso não encontrado');
     }

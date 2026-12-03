@@ -68,7 +68,7 @@ trait TrainingSessions {
     }
     private function trainingExecution(string $id): array {
         $this->trainingAdoptLegacy();
-        $w=$this->db->required('Workout','id=?',[$id]);$p=$this->db->required('WorkoutPlan','id=? AND publishedAt IS NOT NULL',[$w['planId']]);$this->student($p['studentId'],true);
+        $w=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$id]);$p=$this->db->required('WorkoutPlan',"id=? AND status='ativo' AND publishedAt IS NOT NULL",[$w['planId']]);$this->student($p['studentId'],true);
         $active=$this->db->one('TrainingSession','activeKey=?',[$this->user['id']]);$s=$active&&$active['workoutId']===$id?$active:null;$progress=$s['progress']??[];$pending=null;
         foreach($progress as $key=>$value)if(!empty($value['pending'])){$pending=['workoutId'=>$id,'planId'=>$w['planId'],'itemId'=>$key,'pending'=>$value['pending']];break;}
         return ['session'=>$s?$this->sessionView($s):null,'activeSession'=>$active?$this->sessionView($active):null,'progress'=>(object)$progress,'active'=>$pending,'completed'=>false,'serverNow'=>floor(microtime(true)*1000)];
@@ -143,7 +143,13 @@ trait TrainingSessions {
         if(preg_match('~^/me/training-sessions/from-completion/([^/]+)$~D',$path,$m)&&$method==='POST')return [true,$this->trainingFromCompletion($m[1],$body)];
         if(preg_match('~^/me/training-sessions/([^/]+)$~D',$path,$m)&&$method==='PUT')return [true,$this->trainingEdit($m[1],$body)];
         if(preg_match('~^/me/training-sessions/([^/]+)$~D',$path,$m)&&$method==='DELETE'){ensure(($body['confirm']??false)===true,'Confirme a exclusão.');ensure(!array_key_exists('deleteFromFeed',$body)||is_bool($body['deleteFromFeed']),'Opção de feed inválida.');$this->trainingRemove($m[1],$body['deleteFromFeed']??false);return [true,['ok'=>true]];}
-        if($path==='/me/workout-recommendation'&&$method==='GET'){$this->trainingAdoptLegacy();$plans=$this->db->query("SELECT p.id FROM WorkoutPlan p JOIN Student s ON s.id=p.studentId WHERE s.accountId=? AND s.linkStatus='active' AND p.status='ativo' AND p.publishedAt IS NOT NULL ORDER BY p.startsAt DESC,p.id",[$this->user['id']])->fetchAll(\PDO::FETCH_ASSOC);$active=$this->db->one('TrainingSession','activeKey=?',[$this->user['id']]);return [true,['active'=>$active?$this->sessionView($active):null,'recommendations'=>array_map(fn($p)=>$this->trainingSequence($p['id']),$plans)]];}
+        if($path==='/me/workout-recommendation'&&$method==='GET'){
+            $this->trainingAdoptLegacy();
+            $plans=$this->db->query("SELECT p.id FROM WorkoutPlan p JOIN Student s ON s.id=p.studentId WHERE s.accountId=? AND s.linkStatus='active' AND p.status='ativo' AND p.publishedAt IS NOT NULL ORDER BY p.startsAt DESC,p.id",[$this->user['id']])->fetchAll(\PDO::FETCH_ASSOC);
+            $active=$this->db->one('TrainingSession','activeKey=?',[$this->user['id']]);
+            if($active && $active['planId'] && !in_array($active['planId'],array_column($plans,'id'),true)){$this->closePlanSessions($active['planId']);$active=null;}
+            return [true,['active'=>$active?$this->sessionView($active):null,'recommendations'=>array_map(fn($p)=>$this->trainingSequence($p['id']),$plans)]];
+        }
         if(preg_match('~^/me/workouts/([^/]+)/start$~D',$path,$m)&&$method==='POST')return [true,$this->trainingStart($m[1],$body)];
         if(preg_match('~^/me/workouts/([^/]+)/execution$~D',$path,$m)&&$method==='GET')return [true,$this->trainingExecution($m[1])];
         if(preg_match('~^/me/workout-exercises/([^/]+)/execution$~D',$path,$m)&&$method==='POST')return [true,$this->trainingCommand($m[1],$body)];
