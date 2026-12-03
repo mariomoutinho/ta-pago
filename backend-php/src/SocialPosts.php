@@ -9,14 +9,7 @@ trait SocialPosts {
         $p=$this->db->required('SocialPost','id=? AND authorId=? AND deletedAt IS NULL',[$postId,$this->user['id']],true);
         $calendarRemoved=false;
         if(($body['deleteFromCalendar']??false)&&$p['sessionId']) {
-            $s=$this->db->one('TrainingSession','id=? AND accountId=?',[$p['sessionId'],$this->user['id']],true);
-            ensure($s&&$s['status']==='COMPLETED','Atividade concluída indisponível para exclusão.',409);
-            $this->db->update('TrainingSession',$s['id'],['status'=>'ABANDONED','activeKey'=>null]);
-            $this->db->query('DELETE FROM WorkoutCompletion WHERE sessionId=?',[$s['id']]);
-            if($s['planId']&&$this->db->one('WorkoutPlan','id=?',[$s['planId']])) {
-                $this->db->update('WorkoutPlan',$s['planId'],['sequenceState'=>['nextWorkoutId'=>'','processed'=>[],'cycles'=>0]]);
-                $this->trainingSequence($s['planId']);
-            }
+            $this->trainingRemove($p['sessionId']);
             $calendarRemoved=true;
         }
         $this->db->update('SocialPost',$p['id'],['deletedAt'=>now()]);

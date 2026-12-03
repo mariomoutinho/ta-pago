@@ -64,4 +64,8 @@ callSocial('a','DELETE','/posts/'.$deletePosts[1]['id'],['deleteFromCalendar'=>t
 $kept=callSocial('a','DELETE','/posts/'.$deletePosts[0]['id'],['confirm'=>true]);expectSocial(!$kept['calendarRemoved']&&$db->required('TrainingSession','id=?',[$deleteSession['id']])['status']==='COMPLETED','Excluir só feed mantém calendário');
 $detail=(new \TaPago\App($db,$config))->handle('GET','/me/training-sessions/'.$deleteSession['id']);expectSocial(array_column($detail['publications'],'id')===[$deletePosts[1]['id']],'Histórico lista somente publicações próprias não excluídas');
 $removed=callSocial('a','DELETE','/posts/'.$deletePosts[1]['id'],['confirm'=>true,'deleteFromCalendar'=>true]);expectSocial($removed['calendarRemoved']&&$db->required('TrainingSession','id=?',[$deleteSession['id']])['status']==='ABANDONED','Excluir também calendário retira evento concluído');
+$calendarOnly=$db->create('TrainingSession',['accountId'=>'a','requestId'=>'calendar-only-fixture','name'=>'Sem publicação','modality'=>'Corrida','status'=>'COMPLETED','localDate'=>'2026-02-03','startedAt'=>'2026-02-03T11:00:00.000Z','prescription'=>['exercises'=>[]]]);
+$_COOKIE['tapago_session_php']=$tokens['a'];
+$removed=(new \TaPago\App($db,$config))->handle('DELETE','/me/training-sessions/'.$calendarOnly['id'],['confirm'=>true]);
+expectSocial($removed['ok']&&$db->required('TrainingSession','id=?',[$calendarOnly['id']])['status']==='ABANDONED','Calendário exclui atividade sem publicação');
 echo "$checks verificações sociais PHP/MySQL passaram.\n";

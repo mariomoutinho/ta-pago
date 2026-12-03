@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
-import { Button, Dialog, Label, Notice } from '@/components/personal/ui';
+import { Button, Confirm, Dialog, Label, Notice } from '@/components/personal/ui';
 import { DeletePublication } from '@/components/social/delete-publication';
 import { api, formatDate, message } from '@/features/personal/api';
 import { useResource } from '@/features/personal/use-resource';
@@ -34,6 +34,7 @@ function SessionHistory({ value, close, dismiss, changed }: { value: Historical;
   const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);
   const [shareCompletion,setShareCompletion] = useState<string | null>(null);
   const [deletingPublication,setDeletingPublication] = useState<string | null>(null);
+  const [removingActivity,setRemovingActivity] = useState(false);
   useEffect(() => { let current = true; if (!value.legacy) void api<Historical>(`/me/training-sessions/${value.id}`).then(result => { if (current) setSession(result); }).catch(e => { if (current) setError(message(e)); }); return () => { current = false; }; }, [value.id, value.legacy]);
   async function refresh(id = session.id) { setSession(await api<Historical>(`/me/training-sessions/${id}`)); changed(); }
   if (deletingPublication) return <DeletePublication postId={deletingPublication} hasActivity close={() => setDeletingPublication(null)} deleted={calendarRemoved => {
@@ -50,10 +51,16 @@ function SessionHistory({ value, close, dismiss, changed }: { value: Historical;
     try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); const record = await materialize(); await api(`/me/training-sessions/${record.id}/photos`,'POST',photo); setPending(null); await refresh(record.id); }
     catch(e) { setError(message(e)); } finally { setBusy(false); }
   }
+  if (removingActivity) return <Confirm title="Excluir atividade do calendário?" description="Esta atividade será removida do calendário e das estatísticas de treinos. As publicações do feed, se houver, serão mantidas." onClose={() => setRemovingActivity(false)} onConfirm={async () => {
+    const record = await materialize();
+    await api(`/me/training-sessions/${record.id}`, 'DELETE', { confirm: true });
+    changed(); dismiss();
+  }} />;
   if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await refresh(); }} recording={false} error="" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel="Voltar ao histórico" />;
   return <Dialog title={editing ? 'Editar atividade' : 'Histórico da sessão'} onClose={() => { if (!busy) dismiss(); }} closeOnBackdrop><View style={{ gap: 12 }}><Notice error>{error}</Notice>{editing ? <EditActivity key={session.id} session={session} cancel={() => setEditing(false)} saved={async () => { await refresh(); setEditing(false); }} /> : <>
     <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>
     {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}
+    <Button disabled={busy} variant="danger" onPress={() => setRemovingActivity(true)}>Excluir atividade do calendário</Button>
     <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>
     {!!session.publications?.length && <View style={{ gap: 8 }}><Label bold>Publicações desta atividade</Label>{session.publications.map((post, index) => <View key={post.id} style={{ gap: 6 }}><Label size={12}>{post.caption || 'Publicação sem legenda'}</Label><Button disabled={busy} variant="danger" onPress={() => setDeletingPublication(post.id)}>{session.publications!.length > 1 ? `Excluir publicação ${index + 1}` : 'Excluir publicação'}</Button></View>)}</View>}
     {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}

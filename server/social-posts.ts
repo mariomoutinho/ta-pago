@@ -4,7 +4,7 @@ import { HttpError } from './evaluations';
 import { socialSubmissionSchema, socialPostEditSchema } from '../shared/social';
 import { localTrainingDate } from '../shared/training-session';
 import { socialAuthorSelect, socialUser, type SocialContext } from './social-access';
-import { reconcileSequence } from './training-sessions';
+import { removeCalendarSession } from './training-sessions';
 
 export async function deleteSocialPost(db: Db, ctx: SocialContext, id: string, deleteFromCalendar: boolean, now: number) {
   return db.$transaction(async tx => {
@@ -12,15 +12,7 @@ export async function deleteSocialPost(db: Db, ctx: SocialContext, id: string, d
     if (!post) throw new HttpError(404, 'Publicação indisponível');
     let calendarRemoved = false;
     if (deleteFromCalendar && post.sessionId) {
-      const session = await tx.trainingSession.findFirst({ where: { id: post.sessionId, accountId: ctx.viewer } });
-      if (!session || session.status !== 'COMPLETED') throw new HttpError(409, 'Atividade concluída indisponível para exclusão.');
-      // Preserva fotos/snapshot para outras publicações, retirando o evento das estatísticas.
-      await tx.trainingSession.update({ where: { id: session.id }, data: { status: 'ABANDONED', activeKey: null } });
-      await tx.workoutCompletion.deleteMany({ where: { sessionId: session.id } });
-      if (session.planId && await tx.workoutPlan.findUnique({ where: { id: session.planId } })) {
-        await tx.workoutPlan.update({ where: { id: session.planId }, data: { sequenceState: { nextWorkoutId: '', processed: [], cycles: 0 } } });
-        await reconcileSequence(tx, session.planId);
-      }
+      await removeCalendarSession(tx, post.sessionId, ctx.viewer);
       calendarRemoved = true;
     }
     await tx.socialPost.update({ where: { id }, data: { deletedAt: new Date(now) } });

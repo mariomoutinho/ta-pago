@@ -37,6 +37,17 @@ trait TrainingSessions {
             foreach($modes as $mode=>$load)$loads[]=['prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'],'mode'=>$mode,'load'=>$load];
         }return ['snapshot'=>['version'=>1,'exercises'=>$exercises],'loads'=>$loads];
     }
+    private function trainingRemove(string $id): void {
+        $s=$this->trainingOwned($id);
+        if($s['status']==='ABANDONED')return;
+        ensure($s['status']==='COMPLETED','Exclua apenas atividades concluídas.',409);
+        $this->db->update('TrainingSession',$id,['status'=>'ABANDONED','activeKey'=>null]);
+        $this->db->query('DELETE FROM WorkoutCompletion WHERE sessionId=?',[$id]);
+        if($s['planId']&&$this->db->one('WorkoutPlan','id=?',[$s['planId']])) {
+            $this->db->update('WorkoutPlan',$s['planId'],['sequenceState'=>['nextWorkoutId'=>'','processed'=>[],'cycles'=>0]]);
+            $this->trainingSequence($s['planId']);
+        }
+    }
     private function trainingSequence(string $planId): array {
         $plan=$this->db->required('WorkoutPlan','id=?',[$planId],true);$workouts=$this->db->rows('Workout','planId=? AND deletedAt IS NULL',[$planId],'orderIndex ASC,id ASC');$ids=array_column($workouts,'id');
         $state=$plan['sequenceState']??['nextWorkoutId'=>$ids[0]??'','processed'=>[],'cycles'=>0];if(!in_array($state['nextWorkoutId'],$ids,true))$state['nextWorkoutId']=$ids[0]??'';
@@ -130,6 +141,7 @@ trait TrainingSessions {
         if($path==='/me/workout-calendar'&&$method==='GET')return [true,$this->trainingCalendar()];if($path==='/me/workout-calendar/day'&&$method==='GET')return [true,$this->trainingDay()];
         if(preg_match('~^/me/training-sessions/from-completion/([^/]+)$~D',$path,$m)&&$method==='POST')return [true,$this->trainingFromCompletion($m[1],$body)];
         if(preg_match('~^/me/training-sessions/([^/]+)$~D',$path,$m)&&$method==='PUT')return [true,$this->trainingEdit($m[1],$body)];
+        if(preg_match('~^/me/training-sessions/([^/]+)$~D',$path,$m)&&$method==='DELETE'){ensure(($body['confirm']??false)===true,'Confirme a exclusão.');$this->trainingRemove($m[1]);return [true,['ok'=>true]];}
         if($path==='/me/workout-recommendation'&&$method==='GET'){$this->trainingAdoptLegacy();$plans=$this->db->query("SELECT p.id FROM WorkoutPlan p JOIN Student s ON s.id=p.studentId WHERE s.accountId=? AND s.linkStatus='active' AND p.status='ativo' AND p.publishedAt IS NOT NULL ORDER BY p.startsAt DESC,p.id",[$this->user['id']])->fetchAll(\PDO::FETCH_ASSOC);$active=$this->db->one('TrainingSession','activeKey=?',[$this->user['id']]);return [true,['active'=>$active?$this->sessionView($active):null,'recommendations'=>array_map(fn($p)=>$this->trainingSequence($p['id']),$plans)]];}
         if(preg_match('~^/me/workouts/([^/]+)/start$~D',$path,$m)&&$method==='POST')return [true,$this->trainingStart($m[1],$body)];
         if(preg_match('~^/me/workouts/([^/]+)/execution$~D',$path,$m)&&$method==='GET')return [true,$this->trainingExecution($m[1])];

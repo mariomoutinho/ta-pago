@@ -185,3 +185,17 @@ it('excluir atividade compartilhada remove conclusão e recalcula sequência sem
   expect(await db.trainingSession.count({ where: { accountId: student.accountId!, status: 'COMPLETED' } })).toBe(before - 1);
   expect(await next()).toBe(plan.workouts[0].id);
 });
+
+it('exclui pelo calendário sem depender de publicação e exige propriedade e confirmação', async () => {
+  const created = await post('/me/training-sessions', { requestId: 'calendar-only-removal', name: 'Atividade sem feed', modality: 'Corrida', startedAt: '2026-02-03T08:00:00-03:00', durationSeconds: 1800 });
+  expect(created.status).toBe(200);
+  const endpoint = `/api/me/training-sessions/${created.body.id}`;
+  expect((await pupil.delete(endpoint).set(headers).send({})).status).toBe(400);
+  expect((await other.delete(endpoint).set(headers).send({ confirm: true })).status).toBe(404);
+  expect((await teacher.delete(endpoint).set(headers).send({ confirm: true })).status).toBe(403);
+  const initial = (await pupil.get('/api/me/workout-calendar?month=2026-02')).body.total;
+  expect((await pupil.delete(endpoint).set(headers).send({ confirm: true })).status).toBe(200);
+  expect((await pupil.get('/api/me/workout-calendar?month=2026-02')).body.total).toBe(initial - 1);
+  expect((await pupil.get('/api/me/workout-calendar/day?date=2026-02-03')).body).toEqual([]);
+  expect((await pupil.delete(endpoint).set(headers).send({ confirm: true })).status).toBe(200);
+});

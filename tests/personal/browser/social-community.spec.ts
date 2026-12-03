@@ -100,3 +100,34 @@ for (const theme of ['dark', 'light']) test(`excluir publicação no feed e pelo
   await expect(page.getByTestId('student-month-total')).toHaveText('0');
   expect((await db.socialPost.findUniqueOrThrow({ where: { id: posts[1].id } })).deletedAt).not.toBeNull();
 });
+
+for (const theme of ['dark', 'light']) test(`excluir atividade sem publicação pelo calendário: ${theme}`, async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T18:00:00Z'));
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.request.post(base + '/api/auth/register', { headers, data: { name: 'Aluno calendário', email: `delete-activity-${theme}@example.test`, password: 'teste123', role: 'student' } });
+  await page.request.put(base + '/api/social/profile', { headers, data: {} });
+  for (const kind of ['sem postagem', 'postagem apagada']) {
+    const session = await (await page.request.post(base + '/api/me/training-sessions', { headers, data: { requestId: `calendar-only-${kind}-${theme}`, name: kind, modality: 'Corrida', startedAt: '2026-12-01T08:00:00-03:00', durationSeconds: 1800 } })).json();
+    if (kind === 'postagem apagada') {
+      const post = await (await page.request.post(base + '/api/social/posts', { headers, data: { requestId: `calendar-deleted-post-${theme}`, caption: 'Publicação removida', modality: 'Corrida', sessionId: session.id } })).json();
+      expect((await page.request.delete(base + `/api/social/posts/${post.id}`, { headers, data: { confirm: true } })).status()).toBe(200);
+    }
+  }
+  await page.goto(base + '/perfil');
+  const calendar = page.getByTestId('student-calendar');
+  await calendar.getByRole('button', { name: /^01\/12\/2026, 2 treinos concluídos/ }).click();
+  await page.getByRole('button', { name: 'Consultar sessão sem postagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Excluir atividade do calendário', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page.getByRole('button', { name: 'Excluir atividade do calendário', exact: true }).click();
+  await page.screenshot({ path: `data/calendar-only-delete-${theme}.png`, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(page.getByTestId('student-month-total')).toHaveText('1');
+  await calendar.getByRole('button', { name: /^01\/12\/2026, 1 treino concluído/ }).click();
+  await page.getByRole('button', { name: 'Consultar sessão postagem apagada', exact: true }).click();
+  await page.getByRole('button', { name: 'Excluir atividade do calendário', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(calendar.getByRole('button', { name: '01/12/2026, Sem registro', exact: true })).toBeVisible();
+  await expect(page.getByTestId('student-month-total')).toHaveText('0');
+});
