@@ -33,7 +33,6 @@ export default function StudentProfile() {
     <StudentProfilePhoto />
     <View testID="student-profile-workouts"><StudentTrainingOverview refreshKey={data?.map(link=>link.id).join(':')??'loading'} /></View>
     <Button variant="secondary" onPress={() => router.push('/grupos')}>Grupos e desafios</Button>
-    <Button variant="secondary" onPress={() => router.push(`/social/perfil?id=${user?.id}` as Href)}>Meu perfil social</Button>
     {loading && <Notice>Carregando seu perfil…</Notice>}
     {error && <Button variant="secondary" onPress={() => void reload()}>Tentar novamente</Button>}
     {data?.map(link=><ProfileCard id={`student-profile-teacher-${link.id}`} key={link.id}>

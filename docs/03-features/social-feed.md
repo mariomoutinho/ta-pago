@@ -48,7 +48,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -76,6 +76,8 @@ O horário no registro e na edição de atividades usa FormattedField com másca
 RF-01 possui implementação persistida em SQLite/Node e MySQL/PHP. Início apresenta Amigos, Grupos e Desafios. A adesão é explícita: contas antigas não se tornam pesquisáveis ao abrir o aplicativo. Publicar ou ativar o perfil permite participar; o usuário pode desativar a busca do seu nome.
 
 Calendário, pendências e registro de atividades foram movidos para Perfil reutilizando StudentTrainingOverview, DailySessions e RegisterActivity, com os mesmos endpoints. Professor, acompanhamento, convite e saída da conta permanecem nessa página. Finalizar treino retorna a `/` e oferece compartilhamento opcional. Feedback privado não vira legenda automaticamente.
+
+O perfil do aluno não apresenta o atalho Meu perfil social. O acesso à tela Início permanece na navegação fixa.
 
 Registrar atividade pelo calendário e Nova publicação no feed compartilham CreatePostForm. Destino, modalidade, vínculo opcional com sessão, nome, data brasileira, horário, duração, descrição e câmera/galeria ficam no mesmo formulário. Fotografias são opcionais e podem ser incluídas antes de salvar; não há uma segunda etapa obrigatória após registrar a atividade. Os controles Compartilhar no feed e Salvar no meu calendário permitem escolher um ou ambos; nenhum destino selecionado impede o envio. Pelo calendário, o dia clicado vem preenchido e o destino inicial é somente o calendário; pelo feed, ambos começam ativados. A descrição é usada como legenda e, nas novas atividades de calendário, como observação do histórico. A única submissão reaproveita POST social/posts e seus identificadores idempotentes, sem concluir séries de um treino prescrito. Falhas mantêm campos e fotos para nova tentativa; uma sessão existente é reutilizada sem criar outra ocorrência. Não altera banco ou backend.
 
