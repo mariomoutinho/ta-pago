@@ -28,7 +28,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -129,6 +129,8 @@ npm run capacitor:apk -- --upgrade
 ```
 
 As saídas ficam em `data/capacitor-release`. O script executa unitários Android, lint, builds debug/release e APK de instrumentação. Para desenvolvimento visual: `npm run capacitor:open`. Não usa configurações privadas no controle de versão. O comando antigo `npm run android:apk` continua apontando para native-android, sem modificação.
+
+A versão 1.2.2-capacitor-poc (versionCode 10202) inclui o formulário unificado de registro/publicação e o redesign de Atividades do dia. O APK de testes contém a interface exportada localmente; publicar o site não substitui essa cópia. O nome do arquivo gerado é derivado de versionName no Gradle. A variante preview conserva o identificador br.com.coletivopindorama.tapago.capacitor e a assinatura existente para atualização sobre o APK paralelo, sem exigir desinstalação ou limpeza dos dados. O APK legado que carrega o site continua independente.
 
 O wrapper legado tem alteração local preexistente de distribuição incompatível com seu checksum; ela foi preservada. Sua compilação foi confirmada com a distribuição original Gradle 8.14.3 já instalada, executando `gradle -p native-android --offline --no-daemon testReleaseUnitTest lintRelease assembleRelease`. Não remover a verificação de integridade para contornar esse problema.
 
