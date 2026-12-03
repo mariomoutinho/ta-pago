@@ -1815,7 +1815,7 @@ test("home organiza ações do personal, mostra dados reais e adapta larguras", 
   await page.getByRole("button", { name: "Catálogo de treinos", exact: true }).click();
   await expect(page).toHaveURL(base + "/treinos-preparados");
   await expect(page.getByRole("link", { name: "Programas", exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Ir para o início", exact: true }).click();
+  await page.goto(base);
   await expect(page).toHaveURL(base + "/");
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -1840,7 +1840,7 @@ test("home organiza ações do personal, mostra dados reais e adapta larguras", 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   await expect(page.getByRole("link", { name: "Início", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Ir para o início", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Abrir menu", exact: true })).toBeVisible();
   await page.screenshot({
     path: "test-results/dashboard-dark.png",
     fullPage: true,

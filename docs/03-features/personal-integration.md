@@ -4,7 +4,7 @@
   "title": "Módulo Personal integrado",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-03",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -107,6 +107,7 @@
     "tests/personal/auth-policy.test.ts",
     "tests/personal/browser/app.spec.ts",
     "src/components/personal/dashboard.tsx",
+    "tests/personal/browser/dashboard-redesign.spec.ts",
     "src/components/personal/formatted-field.tsx",
     "src/features/personal/input-format.ts",
     "src/components/personal/forms.tsx",
@@ -118,7 +119,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.27.0",
+  "version": "4.28.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -171,9 +172,11 @@ Validação em 01/11/2026: seis testes de formatação verificam colagem, valore
 
 ## Painel do personal
 
-Em Seus alunos, os atalhos Adicionar aluno e Link de cadastro têm altura mínima de 64 px, com ícone ao lado do texto. Os atalhos de Treinos preservam seu tamanho. O cartão Meus alunos mantém as contagens de ativos, pausados e inativos e a navegação para a lista; seu fundo usa degradê do cinza escuro para vermelho e rosa, com texto branco. O quadro de orientação “Adicione seu primeiro aluno ou compartilhe seu link de cadastro” não aparece mais no painel. O estado vazio da página de alunos permanece independente.
+PersonalDashboard apresenta Seus alunos e Acompanhamento lado a lado quando a largura real do conteúdo permite, com Treinos abaixo ocupando toda a largura. A seção Treinos distribui seis atalhos em três, duas ou uma coluna, conforme o espaço medido; em telas pequenas, os painéis e ações superiores também se empilham. A saudação e a inicial usam a conta autenticada, com o período do dia em America/Sao_Paulo.
 
-Conferência local com dados sintéticos em 320, 390 e 1280 px, incluindo temas claro e escuro: altura dos atalhos, degradê renderizado, contagens, ausência do aviso, diálogo de cadastro e destinos dos cartões foram verificados. A verificação visual não acessou contas ou dados reais de alunos; aparelhos físicos não foram testados.
+Os controles usam ícones Lucide, contornos arredondados, setas vetoriais dentro de superfícies compactas e os tokens semânticos Warm Athletic. Adicionar aluno é primário; Link de cadastro usa contorno laranja. O cartão Meus alunos mantém as contagens reais de ativos, pausados e inativos, em degradê primaryAction/primaryHover com onPrimary. Acompanhamento mostra até cinco registros existentes, com ícone de pessoa, nome, objetivo quando disponível e navegação para a ficha. Os cards usam superfícies grafite no tema escuro e creme no claro. Page, Card, Dialog, StudentForm, controles de foco e RoutineGlow são reutilizados; não há nova dependência, mudança de endpoints ou dados fixos da referência.
+
+O cadastro permanece no diálogo existente, com os mesmos campos e destino após salvar. Todos os atalhos conservam suas rotas. Carregamento e falhas mostram contagens indisponíveis em vez de zeros fictícios; a lista vazia tem orientação própria, e falhas oferecem nova tentativa. Os testes dashboard-redesign cobrem professor e administrador nos dois temas, alternância dinâmica, dados reais sintéticos, larguras de 320 a 1440 px, três colunas no desktop, cadastro, destinos e estados de carregamento/erro/vazio. O teste anterior do painel complementa a regressão. Capturas usam somente contas sintéticas locais; web responsiva é verificada, sem presumir ensaio em aparelhos físicos ou PWA instalada.
 
 ## Autorização de contas de personal
 
