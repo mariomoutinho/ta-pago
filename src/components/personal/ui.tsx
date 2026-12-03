@@ -15,6 +15,7 @@ import {
 import { useTheme } from "@/hooks/use-theme";
 import { Fonts, Spacing } from "@/constants/theme";
 import X from 'lucide-react-native/icons/x';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export function Label({
   children,
   muted = false,
@@ -280,6 +281,8 @@ export function Dialog({
   subtitle,
   headerControls,
   footer,
+  headerIcon,
+  decoration,
 }: {
   title: string;
   children: ReactNode;
@@ -287,20 +290,24 @@ export function Dialog({
   animationType?: 'none' | 'fade';
   closeOnBackdrop?: boolean;
   compact?: boolean;
-  presentation?: 'preset';
+  presentation?: 'preset' | 'activities';
   subtitle?: string;
   headerControls?: ReactNode;
   footer?: ReactNode;
+  headerIcon?: ReactNode;
+  decoration?: ReactNode;
 }) {
   const t = useTheme();
   const { height, width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const preset = presentation === 'preset';
+  const activities = presentation === 'activities';
   const padding = width < 600 ? 16 : 24;
   const [closeFocused, setCloseFocused] = useState(false);
   return (
     <Modal transparent visible accessibilityLabel={preset ? title : undefined} animationType={preset ? 'none' : animationType} onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={[s.overlay, preset && { padding: width < 600 ? 12 : 24, backgroundColor: t.overlay }]}
+        style={[s.overlay, preset && { padding: width < 600 ? 12 : 24, backgroundColor: t.overlay }, activities && { paddingHorizontal: 12, paddingTop: Math.max(16, insets.top), paddingBottom: Math.max(16, insets.bottom), backgroundColor: t.overlay }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {closeOnBackdrop && <Pressable testID="dialog-backdrop" accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} style={StyleSheet.absoluteFill} />}
@@ -311,8 +318,10 @@ export function Dialog({
             s.dialog,
             { backgroundColor: compact?t.backgroundElement:t.background, maxHeight: height * 0.92,...(compact?{maxWidth:380,borderRadius:18,borderWidth:1,borderColor:t.border}:{}) },
             preset && { maxWidth: 720, maxHeight: height * 0.88, borderRadius: 18, borderWidth: 1, borderColor: t.border, boxShadow: `0 16px 48px ${t.shadow}` },
+            activities && { maxWidth: 420, maxHeight: height - Math.max(16, insets.top) - Math.max(16, insets.bottom), borderRadius: 18, borderWidth: 1, borderColor: `${t.brand}55`, boxShadow: `0 8px 28px ${t.shadow}` },
           ]}
         >
+          {decoration && <View pointerEvents="none" style={StyleSheet.absoluteFill}>{decoration}</View>}
           <View
             style={[
               s.row,
@@ -322,25 +331,27 @@ export function Dialog({
                 paddingLeft: preset ? padding : compact?18:20,
                 borderBottomWidth: compact || preset ? 0 : 1,
                 borderColor: t.border,
+                ...(activities ? { padding: 12, paddingLeft: 14, gap: 8, flexWrap: 'nowrap', borderBottomWidth: 1, borderColor: t.borderSubtle } : {}),
               },
             ]}
           >
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={preset ? width < 600 ? 23 : 28 : compact?17:20} bold>
+            {headerIcon}
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Label size={activities ? 17 : preset ? width < 600 ? 23 : 28 : compact?17:20} bold>
               {title}
             </Label>{subtitle && <Label size={14} muted>{subtitle}</Label>}</View>
             {preset ? <Pressable accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} onFocus={() => setCloseFocused(true)} onBlur={() => setCloseFocused(false)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 9, borderWidth: 1, borderColor: closeFocused ? t.focusRing : t.controlBorder, backgroundColor: pressed ? t.backgroundSelected : t.backgroundElement, alignItems: 'center', justifyContent: 'center' })}><X size={19} color={t.textSecondary} /></Pressable> : compact?<Pressable accessibilityRole="button" accessibilityLabel={`Fechar ${title}`} onPress={onClose} style={({pressed})=>({width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:10,backgroundColor:t.background,opacity:pressed?.7:1})}><X size={19} color={t.textSecondary}/></Pressable>:<Button variant="secondary" onPress={onClose}>
               Fechar
             </Button>}
           </View>
-          {headerControls && <View style={{ paddingHorizontal: padding, paddingBottom: 16 }}>{headerControls}</View>}
+          {headerControls && <View style={{ paddingHorizontal: activities ? 14 : padding, paddingTop: activities ? 14 : 0, paddingBottom: activities ? 12 : 16 }}>{headerControls}</View>}
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            style={preset ? { flexShrink: 1, minHeight: 0 } : undefined}
-            contentContainerStyle={{ padding: preset ? padding : compact?18:24,paddingTop:preset ? 0 : compact?4:24 }}
+            style={preset || activities ? { flexShrink: 1, minHeight: 0 } : undefined}
+            contentContainerStyle={{ padding: activities ? 12 : preset ? padding : compact?18:24,paddingTop:preset || activities ? 0 : compact?4:24 }}
           >
             {children}
           </ScrollView>
-          {footer && <View style={{ paddingHorizontal: padding, paddingVertical: 16, borderTopWidth: 1, borderTopColor: t.borderSubtle, alignItems: 'center' }}>{footer}</View>}
+          {footer && <View style={{ paddingHorizontal: activities ? 12 : padding, paddingVertical: activities ? 12 : 16, borderTopWidth: 1, borderTopColor: t.borderSubtle, alignItems: activities ? 'stretch' : 'center' }}>{footer}</View>}
         </View>
       </KeyboardAvoidingView>
     </Modal>

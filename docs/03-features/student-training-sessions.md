@@ -23,6 +23,9 @@
     "src/components/student/session-finalization.tsx",
     "src/components/student/home.tsx",
     "src/components/student/daily-sessions.tsx",
+    "src/components/student/private-photo.tsx",
+    "src/components/student/routine-action.tsx",
+    "tests/personal/browser/daily-activities.spec.ts",
     "src/components/workouts/completion-dialog.tsx",
     "src/components/student/register-activity.tsx",
     "src/components/social/create-post.tsx",
@@ -48,7 +51,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -107,6 +110,8 @@ Registrar atividade apresenta a data em DD/MM/AAAA e abre um calendário ao toca
 Na tela inicial, tocar em um dia sem atividades abre Registrar atividade com aquela data preenchida, inclusive ao navegar entre meses. Dias com atividades continuam abrindo o histórico. O botão Registrar atividade inicia um registro com a data atual. Abrir ou cancelar o formulário não cria uma atividade; o salvamento mantém a validação do servidor, inclusive a rejeição de término futuro.
 
 A lista do dia selecionado aparece na janela central Atividades do dia, sobre o calendário, e oferece Registrar mais atividades com a mesma data preenchida. Tocar fora fecha a janela; tocar no conteúdo mantém a janela aberta. Depois de salvar, a contagem do calendário e a lista daquele dia são atualizadas, preservando as ocorrências anteriores.
+
+DailySessions reutiliza Dialog com apresentação activities: contorno e halo alaranjados discretos, cabeçalho com halteres, data e quantidade dinâmicas, área interna rolável e ação primária fixa no rodapé. Os cards completos são acionáveis e usam fotografia circular autenticada ou ícone da modalidade, divisória laranja, nome secundário quando disponível, horário e duração, check vetorial apenas para sessões concluídas ou conclusões legadas e ChevronRight dentro de um controle visual arredondado. Fotografias com falha de carregamento usam o mesmo ícone substituto. Os tokens semânticos adaptam superfícies, texto e controles aos temas claro e escuro, inclusive com o modal aberto. Safe areas e largura máxima de 420 pontos mantêm margens em telas pequenas; cabeçalho e ação ficam fora da rolagem. A apresentação preserva onRequestClose do Modal para voltar no Android e o fechamento pelo fundo. Não altera endpoints, persistência, registro, compartilhamento ou exclusão.
 
 Consultar uma atividade abre seus detalhes na mesma camada modal, com Editar atividade e Adicionar fotografia. Atividades complementares permitem corrigir nome, modalidade, data, horário, duração e observações; o servidor recalcula conclusão e data local, valida duração e rejeita término futuro. Treinos vinculados à prescrição permitem corrigir nome e observações, preservando data, duração, séries, cargas, feedbacks anteriores e sequência. PUT training-sessions/{id} exige atividade concluída da própria conta, valida uma lista estrita de campos e não cria outra ocorrência. Edições com falha permanecem no formulário para nova tentativa.
 
