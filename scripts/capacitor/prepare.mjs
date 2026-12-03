@@ -18,8 +18,14 @@ for (const name of sources) {
     .replace('connection.setRequestProperty("Cookie", cookie);', 'if (cookie != null) connection.setRequestProperty("Cookie", cookie); new NativeApi(this).authenticate(connection);')
     .replace('Color.rgb(255, 54, 88)', 'Color.rgb(255, 89, 26)');
   if (name === 'RestAlarmReceiver.java') adapted = adapted.replace('String key = p.getString("active", "");', 'String key = p.getString("active", "");\n        if (WorkoutTimerService.deliverActive(key)) return;');
+  if (name === 'RestAlarmService.java') adapted = adapted
+    .replace('private MediaPlayer player;', 'private MediaPlayer player;\n    private RestAlarmInteraction interaction;')
+    .replace('player.prepare(); player.start();', 'player.setLooping(true); player.prepare(); player.start();\n            interaction = new RestAlarmInteraction(this, this::stopSelf);')
+    .replace('            handler.postDelayed(this::stopSelf, 4000);', '')
+    .replace('handler.removeCallbacksAndMessages(null);', 'handler.removeCallbacksAndMessages(null);\n        if (interaction != null) { interaction.close(); interaction = null; }');
+  if (name === 'RestAlarm.java') adapted = adapted.replace('return new Notification.Builder(c, sound ? CHANNEL : CHANNEL + "-playback")', 'if (!sound) return RestAlarmInteraction.notification(c);\n        return new Notification.Builder(c, sound ? CHANNEL : CHANNEL + "-playback")');
   fs.writeFileSync(path.join(java, name), adapted);
-  manifest.push({ source: `native-android/app/src/main/java/br/com/coletivopindorama/tapago/${name}`, sha256: createHash('sha256').update(source).digest('hex'), adapter: source === adapted ? 'unchanged' : name === 'PushService.java' ? 'native-vault-and-warm-accent' : name === 'RestAlarmReceiver.java' ? 'active-service-audio-dispatch' : 'reply-interface-only' });
+  manifest.push({ source: `native-android/app/src/main/java/br/com/coletivopindorama/tapago/${name}`, sha256: createHash('sha256').update(source).digest('hex'), adapter: source === adapted ? 'unchanged' : name === 'RestAlarmService.java' ? 'persistent-alarm-with-user-acknowledgement' : name === 'RestAlarm.java' ? 'reply-interface-and-dismiss-notification' : name === 'PushService.java' ? 'native-vault-and-warm-accent' : name === 'RestAlarmReceiver.java' ? 'active-service-audio-dispatch' : 'reply-interface-only' });
 }
 // Extração mecânica do player já funcional; não mantém um segundo player independente.
 const signalSource = fs.readFileSync(path.join(legacy, 'java/br/com/coletivopindorama/tapago/RestAlarmService.java'), 'utf8');
@@ -30,8 +36,12 @@ const playEnd = signalSource.lastIndexOf('        return START_NOT_STICKY;');
 const closeStart = signalSource.indexOf('        handler.removeCallbacksAndMessages(null);');
 const closeEnd = signalSource.indexOf('        stopForeground(');
 if ([fieldsStart,fieldsEnd,playStart,playEnd,closeStart,closeEnd].some(index => index < 0)) throw new Error('Revisar extração do player: o módulo de origem mudou.');
-const adaptSignal = value => value.replaceAll('this::stopSelf', 'finished').replaceAll('stopSelf()', 'finished.run()').replaceAll('return START_NOT_STICKY;', 'return;').replaceAll('getSystemService(', 'context.getSystemService(').replaceAll('getResources()', 'context.getResources()').replaceAll('RestAlarm.prefs(this)', 'RestAlarm.prefs(context)').replaceAll('setWakeMode(this,', 'setWakeMode(context,');
-fs.writeFileSync(path.join(java, 'RestAudioSignal.java'), `package br.com.coletivopindorama.tapago;\nimport android.content.Context;\nimport android.media.*;\nimport android.os.*;\n/** Gerado a partir de RestAlarmService.java; editar a origem ou o adaptador. */\nfinal class RestAudioSignal {\n    private final Context context;\n    private final Runnable finished;\n${signalSource.slice(fieldsStart, fieldsEnd)}    RestAudioSignal(Context context, Runnable finished) { this.context = context; this.finished = finished; }\n    void play() {\n${adaptSignal(signalSource.slice(playStart, playEnd))}    }\n    void close() {\n${adaptSignal(signalSource.slice(closeStart, closeEnd))}    }\n}\n`);
+const adaptSignal = value => value
+  .replace('player.prepare(); player.start();', 'player.setLooping(true); player.prepare(); player.start();\n            interaction = new RestAlarmInteraction(context, finished);')
+  .replace('            handler.postDelayed(this::stopSelf, 4000);', '')
+  .replace('handler.removeCallbacksAndMessages(null);', 'handler.removeCallbacksAndMessages(null);\n        if (interaction != null) { interaction.close(); interaction = null; }')
+  .replaceAll('this::stopSelf', 'finished').replaceAll('stopSelf()', 'finished.run()').replaceAll('return START_NOT_STICKY;', 'return;').replaceAll('getSystemService(', 'context.getSystemService(').replaceAll('getResources()', 'context.getResources()').replaceAll('RestAlarm.prefs(this)', 'RestAlarm.prefs(context)').replaceAll('setWakeMode(this,', 'setWakeMode(context,');
+fs.writeFileSync(path.join(java, 'RestAudioSignal.java'), `package br.com.coletivopindorama.tapago;\nimport android.content.Context;\nimport android.media.*;\nimport android.os.*;\n/** Gerado a partir de RestAlarmService.java; editar a origem ou o adaptador. */\nfinal class RestAudioSignal {\n    private final Context context;\n    private final Runnable finished;\n    private RestAlarmInteraction interaction;\n${signalSource.slice(fieldsStart, fieldsEnd)}    RestAudioSignal(Context context, Runnable finished) { this.context = context; this.finished = finished; }\n    void play() {\n${adaptSignal(signalSource.slice(playStart, playEnd))}    }\n    void close() {\n${adaptSignal(signalSource.slice(closeStart, closeEnd))}    }\n}\n`);
 const resources = path.join(root, 'native-capacitor/android/app/src/main/res');
 for (const name of ['raw', 'mipmap-xxxhdpi', 'mipmap-anydpi-v26']) fs.cpSync(path.join(legacy, 'res', name), path.join(resources, name), { recursive: true });
 for (const name of ['drawable/ic_notification.xml', 'values/brand_colors.xml']) {

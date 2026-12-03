@@ -22,6 +22,7 @@ public class CapacitorDeliveryTest extends Instrumentation {
                 case "intervals": intervals(); break;
                 case "smoke": smoke(); break;
                 case "api": api(); break;
+                case "alarmPersistence": alarmPersistence(); break;
                 default: throw new IllegalArgumentException("Teste desconhecido");
             }
             result.putString("passed", "true"); finish(Activity.RESULT_OK, result);
@@ -123,6 +124,7 @@ public class CapacitorDeliveryTest extends Instrumentation {
             new RestAlarmReceiver().onReceive(context, new Intent());
             Thread.sleep(2800);
             check(RestAlarm.prefs(context).getLong("lastAudioStarted", 0) == audio, "Áudio duplicado");
+            runOnMainSync(RestAlarmInteraction::acknowledge);
             long releaseLimit = SystemClock.elapsedRealtime() + 3500;
             while (RestAlarm.prefs(context).getLong("lastAudioReleased", 0) < audio && SystemClock.elapsedRealtime() < releaseLimit) Thread.sleep(100);
             check(RestAlarm.prefs(context).getLong("lastAudioReleased", 0) >= audio, "Foco não liberado");
@@ -130,5 +132,44 @@ public class CapacitorDeliveryTest extends Instrumentation {
         }
         runOnMainSync(() -> { RestAlarm.cancel(context); WorkoutTimerService.cancel(context); });
         shell("dumpsys deviceidle unforce"); shell("input keyevent 224");
+    }
+
+    private void alarmPersistence() throws Exception {
+        MainActivity activity = (MainActivity) launch();
+        Context context = getTargetContext();
+        RestAlarm.channel(context);
+        try {
+            for (String mode : new String[]{"touch", "notification", "screen", "fallback"}) {
+                String key = "persistent-alarm-" + mode + "-" + System.currentTimeMillis();
+                runOnMainSync(() -> {
+                    RestAlarm.schedule(context, key, System.currentTimeMillis() + 1500);
+                    if (!mode.equals("fallback")) WorkoutTimerService.track(activity);
+                });
+                long limit = SystemClock.elapsedRealtime() + 12000;
+                while (RestAlarm.prefs(context).getLong("lastAudioStarted", 0) < System.currentTimeMillis() - 1000 && SystemClock.elapsedRealtime() < limit) Thread.sleep(100);
+                long started = RestAlarm.prefs(context).getLong("lastAudioStarted", 0);
+                check(started > System.currentTimeMillis() - 2000, "Áudio não iniciou: " + mode);
+                // Antes a gravação terminava em 2,7s e o timeout encerrava em 4s.
+                Thread.sleep(6500);
+                check(RestAlarm.prefs(context).getLong("lastAudioReleased", 0) < started, "Alarme encerrou sozinho: " + mode);
+                // A conclusão automática do descanso não representa interação do aluno.
+                runOnMainSync(() -> {
+                    RestAlarm.cancel(context, true); WorkoutTimerService.clear(context);
+                    if (!mode.equals("fallback")) WorkoutTimerService.track(activity);
+                });
+                Thread.sleep(500);
+                check(RestAlarm.prefs(context).getLong("lastAudioReleased", 0) < started, "Atualização automática cortou o alarme");
+                if (mode.equals("screen")) {
+                    shell("input keyevent 223"); Thread.sleep(500); shell("input keyevent 224");
+                } else if (mode.equals("touch")) runOnMainSync(activity::onUserInteraction);
+                else runOnMainSync(() -> new RestAlarmInteraction.DismissReceiver().onReceive(context, new Intent()));
+                long releaseLimit = SystemClock.elapsedRealtime() + 3000;
+                while (RestAlarm.prefs(context).getLong("lastAudioReleased", 0) < started && SystemClock.elapsedRealtime() < releaseLimit) Thread.sleep(100);
+                check(RestAlarm.prefs(context).getLong("lastAudioReleased", 0) >= started, "Interação não liberou áudio: " + mode);
+                android.util.Log.i("TaPagoCapTest", "persistentAlarm=" + mode + ";passed=true");
+            }
+        } finally {
+            runOnMainSync(() -> { RestAlarmInteraction.acknowledge(); RestAlarm.cancel(context); WorkoutTimerService.cancel(context); });
+        }
     }
 }

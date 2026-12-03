@@ -43,12 +43,14 @@ public class MainActivity extends BridgeActivity {
         navigate(getIntent());
     }
     private void navigate(Intent intent) {
+        if (intent.getBooleanExtra("acknowledgeRestAlarm", false)) RestAlarmInteraction.acknowledge();
         String deepLink = intent.getData() != null && BuildConfig.DEEP_LINK_SCHEME.equals(intent.getData().getScheme()) ? "tapago:" + intent.getDataString().substring(BuildConfig.DEEP_LINK_SCHEME.length() + 1) : null;
         String url = intent.hasExtra("notificationId") ? PushPolicy.target(intent.getStringExtra("notificationId")) : deepLink == null ? null : NavigationPolicy.appLink(deepLink);
         if (url != null && NavigationPolicy.internal(url)) getBridge().getWebView().post(() -> getBridge().getWebView().loadUrl("https://localhost" + url.substring(NavigationPolicy.ORIGIN.length())));
     }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); navigate(intent); }
     @Override public void onResume() { super.onResume(); resumed = true; pushChanged(); }
+    @Override public void onUserInteraction() { super.onUserInteraction(); RestAlarmInteraction.acknowledge(); }
     @Override public void onPause() { resumed = false; super.onPause(); }
     @Override public void onDestroy() { if (current == this) current = null; super.onDestroy(); }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {

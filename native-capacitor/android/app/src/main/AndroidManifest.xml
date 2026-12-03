@@ -14,9 +14,10 @@
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
         <receiver android:name=".RestAlarmReceiver" android:exported="false" />
+        <receiver android:name=".RestAlarmInteraction$DismissReceiver" android:exported="false" />
         <service android:name=".RestAlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".WorkoutTimerService" android:exported="false" android:foregroundServiceType="specialUse|mediaPlayback">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started strength workout rest countdown, up to ten minutes, with a visible notification and a short audible alert at completion. No sensors, silent audio, or continuous background synchronization." />
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started strength workout rest countdown, up to ten minutes, with a visible notification and an audible alarm until user acknowledgement. No sensors, silent audio, or continuous background synchronization." />
         </service>
 
         <activity

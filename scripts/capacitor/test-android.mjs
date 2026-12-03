@@ -23,7 +23,7 @@ try {
     if (!old.includes('versionCode=10104 ')) throw new Error('Instale primeiro o APK legado 1.1.4 em um emulador de testes sem conta conectada.');
     run(['install','-r',path.join(root,'native-capacitor/android/app/build/outputs/apk/androidTest/upgrade/debug/app-upgrade-debug-androidTest.apk')],120000);
     wake(); instrument(pkg,'seed');
-    run(['install','-r',path.join(root,'data/capacitor-release/ta-pago-capacitor-upgrade-1.2.0.apk')],120000);
+    run(['install','-r',path.join(root,'data/capacitor-release/ta-pago-capacitor-upgrade-1.2.1.apk')],120000);
     wake(); instrument(pkg,'migration');
   } else {
     const pkg = 'br.com.coletivopindorama.tapago.capacitor';
@@ -31,7 +31,7 @@ try {
     run(['install','-r',path.join(root,'native-capacitor/android/app/build/outputs/apk/androidTest/preview/debug/app-preview-debug-androidTest.apk')],120000);
     wake(); shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS');
     shell('appops','set',pkg,'SCHEDULE_EXACT_ALARM',process.argv.includes('--deny-exact')?'deny':'allow');
-    instrument(pkg, process.argv.includes('--api') ? 'api' : process.argv.includes('--smoke') ? 'smoke' : 'intervals', ['-e','count','10','-e','seconds','30','-e','doze',String(process.argv.includes('--doze'))]);
+    instrument(pkg, process.argv.includes('--alarm-persistence') ? 'alarmPersistence' : process.argv.includes('--api') ? 'api' : process.argv.includes('--smoke') ? 'smoke' : 'intervals', ['-e','count','10','-e','seconds','30','-e','doze',String(process.argv.includes('--doze'))]);
   }
 } finally {
   try { wake(); } catch { console.error('Não foi possível restaurar o estado do emulador; execute deviceidle unforce manualmente.'); }

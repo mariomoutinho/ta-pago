@@ -4,7 +4,7 @@
   "title": "Prova de conceito mobile multiplataforma com Capacitor",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-03",
   "language": "pt-BR",
   "tags": ["06-operations", "mobile", "capacitor"],
   "indexable": true,
@@ -21,13 +21,14 @@
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/NativeApi.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/LegacyStorage.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/WorkoutTimerService.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/RestAlarmInteraction.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/SessionVault.java",
     "native-capacitor/android/app/src/androidTest/java/br/com/coletivopindorama/tapago/CapacitorDeliveryTest.java"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -86,7 +87,7 @@ No login, o token é retirado da resposta antes de retornar ao JavaScript e guar
 Existem dois flavors:
 
 - `preview`: `br.com.coletivopindorama.tapago.capacitor`, instalação paralela identificada como Tá Pago · testes, esquema `tapago-preview`, Firebase desativado porque a configuração existente pertence ao pacote original. Não possui acesso aos dados do outro pacote nem assume o esquema de links do APK anterior.
-- `upgrade`: `br.com.coletivopindorama.tapago`, código 10200, assinado com a chave existente em `data/android-signing`. Destinado exclusivamente a testar atualização sobre 1.1.4. Não distribuir como substituto validado.
+- `upgrade`: `br.com.coletivopindorama.tapago`, código 10201, assinado com a chave existente em `data/android-signing`. Destinado exclusivamente a testar atualização sobre 1.1.4. Não distribuir como substituto validado.
 
 Na atualização, o cofre importa o cookie válido da origem HTTPS antiga sem enviá-lo ao JavaScript. Uma WebView local temporária lê snapshots `tapago.execution.*` na origem anterior sem buscar o site. Os snapshots incluem rascunhos e a operação idempotente pendente. A preferência de tema é transferida ao Preferences. As preferências Java de alarmes e Firebase continuam no mesmo sandbox do mesmo Application ID.
 
@@ -100,11 +101,11 @@ O módulo legado agenda um único prazo absoluto e o converte em tempo monotôni
 
 AlarmManager permanece como alternativa, com `SCHEDULE_EXACT_ALARM` quando autorizado e aviso inexato quando negado. Não se utiliza `USE_EXACT_ALARM` nem full-screen intent. Os alarmes `allowWhileIdle` possuem quotas durante Doze; um teste isolado não comprova intervalos sucessivos de 30 a 120 segundos.
 
-O experimento adiciona WorkoutTimerService do tipo `specialUse`, iniciado a partir do aplicativo visível ou atualizado enquanto já ativo. Exibe notificação perceptível, usa prazo monotônico e wake lock com timeout; encerra após sinalizar, cancelar, pausar ou ultrapassar o limite de dez minutos por descanso. Não confirma séries, não avança o treino por conta própria e não mantém áudio silencioso. Destruição/force-stop interrompe o serviço; a sessão é reconciliada ao retornar.
+O experimento adiciona WorkoutTimerService do tipo `specialUse`, iniciado a partir do aplicativo visível ou atualizado enquanto já ativo. Exibe notificação perceptível, usa prazo monotônico e wake lock com timeout; encerra após confirmar o alarme, cancelar ou pausar. A contagem aceita até dez minutos por descanso. Não confirma séries, não avança o treino por conta própria e não mantém áudio silencioso. Destruição/force-stop interrompe o serviço; a sessão é reconciliada ao retornar.
 
 `specialUse` exige declaração, justificativa e revisão na Google Play: a escolha é experimental, não autorização da loja. `health` não foi selecionado por exigir pré-requisitos de sensores/atividade que o aplicativo não usa; `dataSync` não corresponde a cronômetro; `mediaPlayback` é reservado ao sinal sonoro real; `shortService` não comporta uma sessão inteira. Serviço e wake lock não anulam Doze nem políticas de fabricantes. Não há promessa de precisão absoluta com bateria restrita.
 
-O sinal reutiliza o player de RestAlarmService: AUDIOFOCUS_GAIN_TRANSIENT, áudio real, liberação de foco ao completar/errar/perder foco e limite de quatro segundos. No motor experimental, a reprodução ocorre no serviço já ativo, promovido também a mediaPlayback durante o sinal. O clear da confirmação automática preserva um sinal já iniciado; cancelamento explícito o interrompe. Não mantém foco durante a contagem. Android 15/16 exigem elegibilidade de foreground service para solicitar foco em segundo plano; a alternativa AlarmManager mantém o serviço sonoro curto original e fallback por notificação. Retomada/redução de música depende do aplicativo concorrente e do sistema, sem garantia de Spotify ou Bluetooth.
+O Capacitor 1.2.1 adapta o player de RestAlarmService sem modificar o APK legado: AUDIOFOCUS_GAIN_TRANSIENT, áudio real em loop e sem encerramento automático após quatro segundos. O alarme permanece até tocar/interagir no app, acender/desbloquear a tela ou tocar em Parar alarme na notificação. Não é possível observar toques em outros aplicativos sem permissões invasivas; não se adicionou essa coleta. O volume segue o canal de alarmes do Android. Erros de reprodução e perda de foco (por exemplo, chamada telefônica) continuam encerrando o sinal e liberando os recursos. O serviço ativo é promovido também a mediaPlayback durante o sinal; AlarmManager usa a mesma adaptação de loop no serviço de reserva. Clear automático e reenvio do mesmo prazo preservam o sinal; cancelamento explícito o interrompe. Não mantém foco durante a contagem. Android 15/16 exigem elegibilidade de foreground service para solicitar foco em segundo plano. Retomada/redução de música depende do aplicativo concorrente e do sistema, sem garantia de Spotify ou Bluetooth.
 
 ## Persistência, offline e retomada
 
@@ -156,7 +157,7 @@ Google Play: AAB assinado, continuidade da chave/identificador, target SDK vigen
 
 ## Matriz de validação
 
-| Aspecto | APK legado 1.1.4 | Capacitor 1.2.0 experimental |
+| Aspecto | APK legado 1.1.4 | Capacitor 1.2.1 experimental |
 | --- | --- | --- |
 | Interface | Site HTTPS remoto | Mesma exportação Expo Web empacotada |
 | Atualização da interface | Acompanha o site | Exige novo pacote mobile; manter API compatível |
@@ -188,6 +189,14 @@ O emulador apresentou também ANR da própria System UI, observado em captura de
 | Spotify, Bluetooth, economia/OEM e sessão completa real | Aparelhos físicos; pendente neste ambiente |
 | Câmera/galeria, navegação, orientação e ícone | Inspeção do APK e ensaio em dispositivo |
 | iOS | Compilação/teste em macOS e iPhone; pendente |
+
+## Correção do alarme persistente — 03/12/2026
+
+Versão de testes 1.2.1, código 10201, com o mesmo pacote paralelo e assinatura. Instalar sobre Tá Pago · testes sem desinstalar preserva os dados desse pacote. O APK legado e o site permanecem preservados. A preparação adapta exclusivamente as cópias dos módulos legados.
+
+O roteiro `node scripts/capacitor/test-android.mjs --alarm-persistence` verifica reprodução por mais de 6,5 segundos, preservação após clear automático e reenvio do prazo, e parada por interação no app, notificação e tela acesa. Inclui o serviço de reserva AlarmManager. O teste de dez intervalos agora confirma cada alarme explicitamente antes de verificar a liberação de foco. Os ensaios históricos de Doze acima permanecem inconclusivos.
+
+Ensaio desta correção no emulador Android 17/API 37: quatro cenários aprovados (`touch`, `notification`, `screen`, `fallback`), com `passed=true` na instrumentação. Build/lint e 13 testes Java aprovados; TypeScript, validação de 70 documentos, inventário e manifestos aprovados. `docs:test` permanece em 31/33 e `code:test` em 17/20 pelas falhas preexistentes de symlink EPERM do Windows. APK preview 1.2.1 assinado com o mesmo certificado e cópia local conferida por SHA-256. Não se executou teste físico nesta correção nem se revalidaram os dez intervalos sob Doze.
 
 ## Referências oficiais
 

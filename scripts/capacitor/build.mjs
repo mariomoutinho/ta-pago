@@ -17,7 +17,7 @@ const result = spawnSync(java, ['-classpath', path.join(project, 'gradle/wrapper
 if (result.status !== 0) process.exit(result.status || 1);
 const apk = path.join(project, `app/build/outputs/apk/${flavor.toLowerCase()}/release/app-${flavor.toLowerCase()}-release.apk`);
 if (!fs.existsSync(apk)) throw new Error('APK não encontrado; confira a assinatura.');
-const output = path.join(root, `data/capacitor-release/ta-pago-capacitor-${flavor.toLowerCase()}-1.2.0.apk`);
+const output = path.join(root, `data/capacitor-release/ta-pago-capacitor-${flavor.toLowerCase()}-1.2.1.apk`);
 fs.mkdirSync(path.dirname(output), { recursive: true }); fs.copyFileSync(apk, output);
 fs.writeFileSync(output + '.sha256', createHash('sha256').update(fs.readFileSync(apk)).digest('hex') + '\n');
 console.log('APK de testes: ' + output);

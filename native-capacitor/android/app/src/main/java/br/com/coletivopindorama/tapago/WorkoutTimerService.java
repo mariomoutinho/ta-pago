@@ -34,6 +34,8 @@ public final class WorkoutTimerService extends Service {
     }
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        var activePreferences = RestAlarm.prefs(this);
+        if (signal != null && activePreferences.getString("active", "").equals(activePreferences.getString("delivered", ""))) return START_NOT_STICKY;
         RestAlarm.channel(this);
         Notification notice = new Notification.Builder(this, RestAlarm.CHANNEL + "-playback")
             .setSmallIcon(R.drawable.ic_notification).setContentTitle("Descanso em andamento")
@@ -59,8 +61,10 @@ public final class WorkoutTimerService extends Service {
         if (!RestAlarmPolicy.deliver(key, preferences.getString("delivered", ""), preferences.getLong("elapsedDeadline", 0), SystemClock.elapsedRealtime())) return;
         if (!preferences.edit().putString("delivered", key).commit()) { stopSelf(); return; }
         // O player atua no serviço já ativo: não tenta criar outro FGS a partir do Doze.
+        notification = RestAlarmInteraction.notification(this);
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTICE, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        signal = new RestAudioSignal(this, () -> { if (signal != null) signal.close(); handler.postDelayed(this::stopSelf, 1600); });
+        else startForeground(NOTICE, notification);
+        signal = new RestAudioSignal(this, () -> { if (signal != null) signal.close(); stopSelf(); });
         signal.play();
     }
     private void release() { if (wake != null && wake.isHeld()) wake.release(); wake = null; }
