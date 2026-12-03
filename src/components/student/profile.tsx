@@ -31,7 +31,7 @@ export default function StudentProfile() {
     </View>
     <Notice error>{error || failure}</Notice>
     <StudentProfilePhoto />
-    <View testID="student-profile-workouts"><StudentTrainingOverview key={data?.map(link=>link.id).join(':')??'loading'} /></View>
+    <View testID="student-profile-workouts"><StudentTrainingOverview refreshKey={data?.map(link=>link.id).join(':')??'loading'} /></View>
     <Button variant="secondary" onPress={() => router.push('/grupos')}>Grupos e desafios</Button>
     <Button variant="secondary" onPress={() => router.push(`/social/perfil?id=${user?.id}` as Href)}>Meu perfil social</Button>
     {loading && <Notice>Carregando seu perfil…</Notice>}

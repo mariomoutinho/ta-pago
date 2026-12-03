@@ -4,7 +4,7 @@
   "title": "Sessões, sequência de treinos e calendário particular do aluno",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-03",
   "language": "pt-BR",
   "tags": ["03-features", "student", "workout"],
   "indexable": true,
@@ -25,6 +25,7 @@
     "src/components/student/daily-sessions.tsx",
     "src/components/workouts/completion-dialog.tsx",
     "src/components/student/register-activity.tsx",
+    "src/components/social/create-post.tsx",
     "src/components/student/activity-date-field.tsx",
     "src/components/student/edit-activity.tsx",
     "src/components/personal/ui.tsx",
@@ -47,7 +48,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.7.3",
+  "version": "1.8.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -96,6 +97,8 @@ Passagem de dias, ausências, mudança de mês e abandono não alteram o ponteir
 A conclusão e reconciliação usam a mesma transação. SQLite serializa as escritas locais, com unicidade na sessão/conclusão; PHP bloqueia a conta e o plano com FOR UPDATE. A lista persistente de IDs processados evita reaplicar eventos após novas leituras ou falhas de rede. O custo dessa lista cresce com as conclusões da rotina; uma futura compactação deverá preservar a deduplicação e não poderá inferir eventos ausentes.
 
 ## Datas, calendário e histórico
+
+O registro manual pelo calendário utiliza o mesmo CreatePostForm da publicação no feed, dentro da janela Registrar atividade. Destinos, descrição, data, horário, duração e foto opcional são definidos antes de salvar. O aluno pode publicar no feed, guardar no calendário ou fazer ambos sem passar por uma etapa posterior de fotografias. A descrição das novas atividades salvas no calendário também fica no histórico como observação. O dia selecionado é preservado; sucesso fecha o registro e atualiza as contagens. POST social/posts centraliza a gravação e o reenvio idempotente; não gera WorkoutCompletion nem avança a sequência prescrita.
 
 A referência diária é a data local de início em America/Sao_Paulo. Instantes são UTC. Uma sessão iniciada às 23h30 continua no mesmo dia do calendário após terminar de madrugada. Conclusões antigas preservam completedOn e horários desconhecidos continuam explicitamente ausentes. Atividades complementares informam início e duração; o servidor rejeita término futuro.
 
