@@ -21,6 +21,28 @@ beforeAll(async () => {
 });
 afterAll(async()=>{await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
 
+it('exclusão pelo calendário permite manter ou remover a atividade com isolamento e confirmação', async () => {
+  const activity = await agents[0].post('/api/me/training-sessions').set(headers).send({ requestId: 'delete-calendar-activity', name: 'Corrida removível', modality: 'Corrida', startedAt: '2026-02-01T08:00:00-03:00', durationSeconds: 1800 });
+  expect(activity.status).toBe(200);
+  const id = activity.body.id;
+  const makePost = async (requestId: string) => (await send(0, 'post', '/posts', { requestId, caption: requestId, modality: 'Corrida', sessionId: id, visibility: 'PUBLIC' })).body;
+  const keep = await makePost('delete-feed-only'), remove = await makePost('delete-feed-calendar');
+  expect((await agents[0].get(`/api/me/training-sessions/${id}`)).body.publications.map((p:any) => p.id)).toEqual(expect.arrayContaining([keep.id, remove.id]));
+  expect((await agents[1].get(`/api/me/training-sessions/${id}`)).status).toBe(404);
+  expect((await send(1, 'delete', `/posts/${remove.id}`, { confirm: true, deleteFromCalendar: true })).status).toBe(404);
+  expect((await send(0, 'delete', `/posts/${remove.id}`, { deleteFromCalendar: true })).status).toBe(400);
+  expect((await send(0, 'delete', `/posts/${keep.id}`, { confirm: true })).body).toMatchObject({ ok: true, calendarRemoved: false });
+  expect((await db.trainingSession.findUniqueOrThrow({ where: { id } })).status).toBe('COMPLETED');
+  expect((await agents[0].get(`/api/me/training-sessions/${id}`)).body.publications).toEqual([{ id: remove.id, caption: 'delete-feed-calendar' }]);
+  const otherPost = await makePost('other-publication-preserved');
+  expect((await send(0, 'delete', `/posts/${remove.id}`, { confirm: true, deleteFromCalendar: true })).body).toMatchObject({ ok: true, calendarRemoved: true });
+  expect((await agents[0].get('/api/me/workout-calendar/day?date=2026-02-01')).body).toEqual([]);
+  expect((await get(0, `/posts/${remove.id}`)).status).toBe(404);
+  expect((await get(0, `/posts/${otherPost.id}`)).status).toBe(200);
+  expect((await db.trainingSession.findUniqueOrThrow({ where: { id } })).status).toBe('ABANDONED');
+  await send(0, 'delete', `/posts/${otherPost.id}`, { confirm: true });
+});
+
 it('rankings social e legado usam a mesma métrica e os mesmos eventos elegíveis',async()=>{
   const legacy=await agents[0].get(`/api/fitness-groups/${groupId}`);
   const social=(await get(0,'/challenges')).body.find((c:any)=>c.id===challengeId);

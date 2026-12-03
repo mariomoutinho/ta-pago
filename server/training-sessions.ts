@@ -205,7 +205,8 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
     const session = await ownedSession(db, String(req.params.id), account(res));
     const completion = await db.workoutCompletion.findUnique({ where: { sessionId: session.id },select: { sessionSnapshot: true,feedbacks: { select: { comment: true } } } });
     const comment = [...new Set([session.comment,...(completion?.feedbacks.map(f => f.comment) ?? [])].filter(Boolean))].join('\n');
-    res.json({ ...serialize(session),comment,editableComment: session.comment,sessionSnapshot: completion?.sessionSnapshot ?? completionSnapshot(snapshotItems(session), session.localDate) });
+    const publications = await db.socialPost.findMany({ where: { sessionId: session.id, authorId: account(res), published: true, deletedAt: null }, select: { id: true, caption: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+    res.json({ ...serialize(session),comment,editableComment: session.comment,publications,sessionSnapshot: completion?.sessionSnapshot ?? completionSnapshot(snapshotItems(session), session.localDate) });
   });
   router.get('/me/workout-calendar', async (req, res) => {
     const month = calendarMonthSchema.parse(req.query.month), range = monthRange(month), accountId = account(res);

@@ -3,6 +3,25 @@ declare(strict_types=1);
 namespace TaPago;
 
 trait SocialPosts {
+    private function socialDelete(string $postId,array $body): array {
+        ensure(($body['confirm']??false)===true,'Confirme a exclusão.');
+        ensure(!isset($body['deleteFromCalendar'])||is_bool($body['deleteFromCalendar']),'Opção de calendário inválida.');
+        $p=$this->db->required('SocialPost','id=? AND authorId=? AND deletedAt IS NULL',[$postId,$this->user['id']],true);
+        $calendarRemoved=false;
+        if(($body['deleteFromCalendar']??false)&&$p['sessionId']) {
+            $s=$this->db->one('TrainingSession','id=? AND accountId=?',[$p['sessionId'],$this->user['id']],true);
+            ensure($s&&$s['status']==='COMPLETED','Atividade concluída indisponível para exclusão.',409);
+            $this->db->update('TrainingSession',$s['id'],['status'=>'ABANDONED','activeKey'=>null]);
+            $this->db->query('DELETE FROM WorkoutCompletion WHERE sessionId=?',[$s['id']]);
+            if($s['planId']&&$this->db->one('WorkoutPlan','id=?',[$s['planId']])) {
+                $this->db->update('WorkoutPlan',$s['planId'],['sequenceState'=>['nextWorkoutId'=>'','processed'=>[],'cycles'=>0]]);
+                $this->trainingSequence($s['planId']);
+            }
+            $calendarRemoved=true;
+        }
+        $this->db->update('SocialPost',$p['id'],['deletedAt'=>now()]);
+        return ['ok'=>true,'calendarRemoved'=>$calendarRemoved];
+    }
     private function socialTarget(array $d,?string $challenge=null): void {
         $group=$d['groupId']??null;$vis=$d['visibility'];
         ensure($vis!=='GROUP'||($group&&in_array($group,$this->socialContext['groups'],true)),'Entre no grupo antes de publicar.',403);

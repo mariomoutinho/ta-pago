@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import { Button, Dialog, Label, Notice } from '@/components/personal/ui';
+import { DeletePublication } from '@/components/social/delete-publication';
 import { api, formatDate, message } from '@/features/personal/api';
 import { useResource } from '@/features/personal/use-resource';
 import { useTheme } from '@/hooks/use-theme';
@@ -13,7 +14,7 @@ import { selectSessionPhoto } from '@/features/personal/session-photo';
 import { CompletionDialog } from '../workouts/completion-dialog';
 import { EditActivity } from './edit-activity';
 import { router, type Href } from 'expo-router';
-type Historical = TrainingSession & { legacy?: boolean; sessionSnapshot?: SessionSnapshot | null; editableComment?: string };
+type Historical = TrainingSession & { legacy?: boolean; sessionSnapshot?: SessionSnapshot | null; editableComment?: string; publications?: { id: string; caption: string }[] };
 export const sessionTime = (value: string | null) => value ? new Intl.DateTimeFormat('pt-BR',{ hour: '2-digit',minute: '2-digit',timeZone: 'America/Sao_Paulo' }).format(new Date(value)) : 'Horário de início não registrado';
 export function DailySessions({ date, changed, register, close }: { date: string; changed: () => void; register: () => void; close: () => void }) {
   const t = useTheme(), resource = useResource<Historical[]>(`/me/workout-calendar/day?date=${date}`), [selected,setSelected] = useState<Historical | null>(null);
@@ -32,8 +33,13 @@ function SessionHistory({ value, close, dismiss, changed }: { value: Historical;
   const [error,setError] = useState(''), [busy,setBusy] = useState(false);
   const [pending,setPending] = useState<Awaited<ReturnType<typeof selectSessionPhoto>>>(null);
   const [shareCompletion,setShareCompletion] = useState<string | null>(null);
+  const [deletingPublication,setDeletingPublication] = useState<string | null>(null);
   useEffect(() => { let current = true; if (!value.legacy) void api<Historical>(`/me/training-sessions/${value.id}`).then(result => { if (current) setSession(result); }).catch(e => { if (current) setError(message(e)); }); return () => { current = false; }; }, [value.id, value.legacy]);
   async function refresh(id = session.id) { setSession(await api<Historical>(`/me/training-sessions/${id}`)); changed(); }
+  if (deletingPublication) return <DeletePublication postId={deletingPublication} hasActivity close={() => setDeletingPublication(null)} deleted={calendarRemoved => {
+    setSession(current => ({ ...current, publications: current.publications?.filter(post => post.id !== deletingPublication) }));
+    setDeletingPublication(null); changed(); if (calendarRemoved) dismiss();
+  }} />;
   async function materialize() {
     if (!session.legacy) return session;
     const result = await api<Historical>(`/me/training-sessions/from-completion/${session.id}`, 'POST', {});
@@ -49,6 +55,7 @@ function SessionHistory({ value, close, dismiss, changed }: { value: Historical;
     <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>
     {session.sessionSnapshot?.exercises.map(item => <View key={item.prescriptionId} style={{ gap: 3 }}><Label bold>{item.name}</Label>{item.sets.map((set,i) => <Label key={i} size={12}>Série {i+1}: {set.repetitions !== null ? `${set.repetitions} repetições` : `repetições realizadas não registradas (prescrição: ${set.prescribedRepetitions})`}{set.load !== null ? ` · ${formatLoad(set.load)}` : ''}</Label>)}</View>)}
     <Label size={12}>{session.comment || 'O aluno não deixou um comentário.'}</Label>
+    {!!session.publications?.length && <View style={{ gap: 8 }}><Label bold>Publicações desta atividade</Label>{session.publications.map((post, index) => <View key={post.id} style={{ gap: 6 }}><Label size={12}>{post.caption || 'Publicação sem legenda'}</Label><Button disabled={busy} variant="danger" onPress={() => setDeletingPublication(post.id)}>{session.publications!.length > 1 ? `Excluir publicação ${index + 1}` : 'Excluir publicação'}</Button></View>)}</View>}
     {!session.sessionSnapshot?.exercises.length && <Label size={12} muted>Detalhes das séries não registrados nesta sessão.</Label>}
     <Button disabled={busy} variant="secondary" onPress={async () => { setBusy(true);setError('');try { await materialize(); setEditing(true); } catch(e) { setError(message(e)); } finally { setBusy(false); } }}>Editar atividade</Button>
     <Button disabled={busy} variant="secondary" onPress={() => void addPhoto()}>{pending ? 'Tentar enviar fotografia' : 'Adicionar fotografia'}</Button>

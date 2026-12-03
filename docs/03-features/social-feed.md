@@ -4,7 +4,7 @@
   "title": "Rede social fitness",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-03",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -22,6 +22,10 @@
     "backend-php/src/SocialPosts.php",
     "backend-php/src/SocialCommunity.php",
     "src/components/social/feed.tsx",
+    "src/components/social/delete-publication.tsx",
+    "src/components/student/daily-sessions.tsx",
+    "server/training-sessions.ts",
+    "backend-php/src/TrainingSessions.php",
     "src/components/social/create-post.tsx",
     "src/components/social/comments.tsx",
     "src/components/social/reaction-control.tsx",
@@ -40,7 +44,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -66,6 +70,8 @@
 RF-01 possui implementação persistida em SQLite/Node e MySQL/PHP. Início apresenta Amigos, Grupos e Desafios. A adesão é explícita: contas antigas não se tornam pesquisáveis ao abrir o aplicativo. Publicar ou ativar o perfil permite participar; o usuário pode desativar a busca do seu nome.
 
 Calendário, pendências e registro de atividades foram movidos para Perfil reutilizando StudentTrainingOverview, DailySessions e RegisterActivity, com os mesmos endpoints. Professor, acompanhamento, convite e saída da conta permanecem nessa página. Finalizar treino retorna a `/` e oferece compartilhamento opcional. Feedback privado não vira legenda automaticamente.
+
+O histórico aberto pelo calendário lista as publicações próprias vinculadas à atividade e permite excluí-las. A confirmação é compartilhada com o menu do feed: pode-se excluir somente a publicação ou também a atividade do calendário. Cancelar não altera os registros. A opção de calendário é enviada explicitamente como `deleteFromCalendar`; por padrão a atividade é preservada. A transação verifica autoria e propriedade da sessão, marca o post como excluído e, se solicitado, retira a sessão concluída das estatísticas usando status `ABANDONED`, remove seu evento WorkoutCompletion e recalcula a sequência do plano com os eventos restantes. Fotografias/snapshots e outras publicações da mesma atividade são preservados. O calendário é atualizado após sucesso; falhas mantêm o diálogo disponível para nova tentativa. Não requer migração de banco.
 
 ## Rotas e componentes
 

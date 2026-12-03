@@ -19,10 +19,10 @@ trait Social {
         if($path==='/feed'&&$method==='GET')return $this->socialFeed();
         if($path==='/posts'&&$method==='POST'){$p=$this->socialCreate($body);return $p['published']?$this->socialSerialize([$p])[0]:['id'=>$p['id'],'sessionId'=>$p['sessionId'],'published'=>false];}
         if(preg_match('~^/posts/([^/]+)(?:/(reaction|reactions|comments|hide|report))?$~D',$path,$m)){
+            if(($m[2]??'')===''&&$method==='DELETE')return $this->socialDelete($m[1],$body);
             $p=$this->socialPost($m[1]);$action=$m[2]??'';
             if($action===''&&$method==='GET')return $this->socialSerialize([$p])[0];
             if($action===''&&$method==='PUT')return $this->socialSerialize([$this->socialEdit($p['id'],$body)])[0];
-            if($action===''&&$method==='DELETE'){ensure(($body['confirm']??false)===true,'Confirme a exclusão.');ensure($p['authorId']===$id,'Publicação indisponível',404);$this->db->update('SocialPost',$p['id'],['deletedAt'=>now()]);return ['ok'=>true];}
             if($action==='reaction'&&$method==='PUT'){$out=$this->socialReact('SocialPostReaction','postId',$p['id'],$body);if($body['type'])$this->socialNotify($p['authorId'],'POST_REACTION',$p['id'],$this->user['name'].' reagiu à sua publicação.',$p['id']);return $out;}
             if($action==='reactions'&&$method==='GET'){$args=[$p['id']];$where=$this->socialIn('userId',$this->socialContext['blocked'],$args,true);$cursor=$this->socialCursor($args);$rows=$this->db->rows('SocialPostReaction',"postId=? AND $where AND $cursor",$args,'createdAt DESC,id DESC LIMIT 31');$page=$this->socialPage($rows,30);$users=$this->socialUsers(array_column($page['items'],'userId'));$page['items']=array_map(fn($r)=>[...$users[$r['userId']],'type'=>$r['type']],$page['items']);return $page;}
             if($action==='hide'&&$method==='POST'){if(!$this->db->one('SocialHiddenPost','postId=? AND userId=?',[$p['id'],$id]))$this->db->create('SocialHiddenPost',['postId'=>$p['id'],'userId'=>$id]);return ['ok'=>true];}

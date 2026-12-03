@@ -57,4 +57,11 @@ expectSocial($detached['sessionId']===null&&$detached['modality']==='Caminhada'&
 expectSocial($db->one('SocialAsset','id=?',[$detached['media'][0]['assetId']])['image']===$source['image'],'Desvincular preserva fotografia');
 expectSocial($db->one('TrainingSessionPhoto','id=?',[$source['id']])!==null&&$db->one('TrainingSession','id=?',[$s['sessionId']])!==null,'Histórico original preservado');
 expectSocial((int)$db->query('SELECT COUNT(*) FROM WorkoutCompletion')->fetchColumn()===0,'Troca de vínculo não conclui treino');
+$deleteSession=$db->create('TrainingSession',['accountId'=>'a','requestId'=>'calendar-delete-fixture','name'=>'Corrida removível','modality'=>'Corrida','status'=>'COMPLETED','localDate'=>'2026-02-01','startedAt'=>'2026-02-01T11:00:00.000Z','prescription'=>['exercises'=>[]]]);
+$deletePosts=[];foreach(['keep','remove'] as $kind)$deletePosts[]=callSocial('a','POST','/posts',['requestId'=>'calendar-delete-'.$kind,'caption'=>'Registro '.$kind,'modality'=>'Corrida','sessionId'=>$deleteSession['id']]);
+callSocial('b','DELETE','/posts/'.$deletePosts[1]['id'],['confirm'=>true,'deleteFromCalendar'=>true],404);
+callSocial('a','DELETE','/posts/'.$deletePosts[1]['id'],['deleteFromCalendar'=>true],400);
+$kept=callSocial('a','DELETE','/posts/'.$deletePosts[0]['id'],['confirm'=>true]);expectSocial(!$kept['calendarRemoved']&&$db->required('TrainingSession','id=?',[$deleteSession['id']])['status']==='COMPLETED','Excluir só feed mantém calendário');
+$detail=(new \TaPago\App($db,$config))->handle('GET','/me/training-sessions/'.$deleteSession['id']);expectSocial(array_column($detail['publications'],'id')===[$deletePosts[1]['id']],'Histórico lista somente publicações próprias não excluídas');
+$removed=callSocial('a','DELETE','/posts/'.$deletePosts[1]['id'],['confirm'=>true,'deleteFromCalendar'=>true]);expectSocial($removed['calendarRemoved']&&$db->required('TrainingSession','id=?',[$deleteSession['id']])['status']==='ABANDONED','Excluir também calendário retira evento concluído');
 echo "$checks verificações sociais PHP/MySQL passaram.\n";

@@ -68,3 +68,35 @@ for(const theme of ['dark','light'])test(`fluxos sociais persistidos, gestos, co
   await page.goto(base+`/social/nova?editar=${own.id}`);await page.getByLabel('Legenda',{exact:true}).fill('Legenda revisada');await page.getByRole('button',{name:'Salvar publicação',exact:true}).scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Salvar publicação',exact:true}).click();await expect(page).toHaveURL(base+'/');expect((await db.socialPost.findUniqueOrThrow({where:{id:own.id}})).caption).toBe('Legenda revisada');
   await page.goto(base);await page.getByRole('button',{name:'Notificações',exact:true}).click();await expect(page.getByText('Comunidade Tá Pago',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Marcar como lidas',exact:true}).click();await expect(page.getByTestId('social-unread-indicator')).toHaveCount(0);
 });
+
+for (const theme of ['dark', 'light']) test(`excluir publicação no feed e pelo calendário: ${theme}`, async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-29T18:00:00Z'));
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.request.post(base + '/api/auth/register', { headers, data: { name: 'Aluno exclusão', email: `delete-calendar-${theme}@example.test`, password: 'teste123', role: 'student' } });
+  await page.request.put(base + '/api/social/profile', { headers, data: {} });
+  const session = await (await page.request.post(base + '/api/me/training-sessions', { headers, data: { requestId: 'delete-ui-session-' + theme, name: 'Corrida exclusão', modality: 'Corrida', startedAt: '2026-11-28T08:00:00-03:00', durationSeconds: 1800 } })).json();
+  const posts = [];
+  for (const kind of ['feed', 'calendar']) posts.push(await (await page.request.post(base + '/api/social/posts', { headers, data: { requestId: `delete-ui-${kind}-${theme}`, caption: `Publicação ${kind}`, modality: 'Corrida', sessionId: session.id } })).json());
+  await page.goto(base + '/');
+  await page.getByTestId(`social-post-${posts[0].id}`).getByRole('button', { name: 'Opções da publicação de Aluno exclusão' }).click();
+  await page.getByRole('button', { name: 'Excluir publicação', exact: true }).click();
+  await expect(page.getByText('Deseja excluir também a atividade do calendário?', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  expect((await db.socialPost.findUniqueOrThrow({ where: { id: posts[0].id } })).deletedAt).toBeNull();
+  await page.getByRole('button', { name: 'Excluir publicação', exact: true }).click();
+  await page.getByRole('button', { name: 'Excluir só do feed', exact: true }).click();
+  await expect(page.getByTestId(`social-post-${posts[0].id}`)).toHaveCount(0);
+  expect((await db.trainingSession.findUniqueOrThrow({ where: { id: session.id } })).status).toBe('COMPLETED');
+  await page.goto(base + '/perfil');
+  const calendar = page.getByTestId('student-calendar');
+  await calendar.getByRole('button', { name: /^28\/11\/2026, 1 treino concluído/ }).click();
+  await page.getByRole('button', { name: 'Consultar sessão Corrida exclusão', exact: true }).click();
+  await page.getByRole('button', { name: 'Excluir publicação', exact: true }).click();
+  await page.screenshot({ path: `data/delete-publication-${theme}.png`, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Excluir do feed e do calendário', exact: true }).click();
+  await expect(page.getByText('Histórico da sessão', { exact: true })).toHaveCount(0);
+  await expect(calendar.getByRole('button', { name: '28/11/2026, Sem registro', exact: true })).toBeVisible();
+  await expect(page.getByTestId('student-month-total')).toHaveText('0');
+  expect((await db.socialPost.findUniqueOrThrow({ where: { id: posts[1].id } })).deletedAt).not.toBeNull();
+});

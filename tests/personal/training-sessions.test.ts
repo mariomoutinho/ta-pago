@@ -167,3 +167,21 @@ it('habilita edição e fotografias de conclusão antiga sem duplicar calendári
   const detail = (await pupil.get(`/api/me/training-sessions/${id}`)).body;
   expect(detail).toMatchObject({ startedAt: null, durationSeconds: null, name: 'Treino corrigido', editableComment: 'Nota do aluno', sessionSnapshot: c.sessionSnapshot });
 });
+it('excluir atividade compartilhada remove conclusão e recalcula sequência sem apagar outra sessão', async () => {
+  await pupil.put('/api/social/profile').set(headers).send({});
+  const student = await db.student.findUniqueOrThrow({ where: { id: plans[0].studentId } });
+  const plan = await db.workoutPlan.create({ data: { studentId: student.id, title: 'Plano exclusão', objective: '', difficulty: '', startsAt: '2026-01-01', status: 'ativo', publishedAt: new Date(), workouts: { create: [{ name: 'Exclusão A', orderIndex: 0 }, { name: 'Exclusão B', orderIndex: 1 }] } }, include: { workouts: { orderBy: { orderIndex: 'asc' } } } });
+  const session = await db.trainingSession.create({ data: { accountId: student.accountId!, requestId: 'delete-completed-workout', workoutId: plan.workouts[0].id, planId: plan.id, name: 'Exclusão A', status: 'COMPLETED', localDate: '2026-02-02', startedAt: new Date('2026-02-02T11:00:00Z'), prescription: { exercises: [] }, progress: {} } });
+  await db.workoutCompletion.create({ data: { sessionId: session.id, workoutId: plan.workouts[0].id, completedOn: '2026-02-02', loads: [] } });
+  const next = async () => (await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((p:any) => p.planId === plan.id).workout.id;
+  expect(await next()).toBe(plan.workouts[1].id);
+  const post = await pupil.post('/api/social/posts').set(headers).send({ requestId: 'delete-completed-post', caption: 'Registro removível', modality: 'Musculação', sessionId: session.id });
+  expect(post.status).toBe(200);
+  const before = await db.trainingSession.count({ where: { accountId: student.accountId!, status: 'COMPLETED' } });
+  const removed = await pupil.delete(`/api/social/posts/${post.body.id}`).set(headers).send({ confirm: true, deleteFromCalendar: true });
+  expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+  expect(removed.body.calendarRemoved).toBe(true);
+  expect(await db.workoutCompletion.count({ where: { sessionId: session.id } })).toBe(0);
+  expect(await db.trainingSession.count({ where: { accountId: student.accountId!, status: 'COMPLETED' } })).toBe(before - 1);
+  expect(await next()).toBe(plan.workouts[0].id);
+});

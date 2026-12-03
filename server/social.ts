@@ -6,7 +6,7 @@ import { HttpError } from './evaluations';
 import { SOCIAL, reactions, socialCommentSchema, socialCommentEditSchema, socialReactionSchema, socialReportSchema } from '../shared/social';
 import { validWorkoutJpeg, workoutJpegDimensions } from '../shared/workout-photo';
 import { socialContext, socialAuthorSelect, socialUser, visiblePosts, requirePost, cursorWhere, cursorPage, type SocialContext } from './social-access';
-import { createSocialPost, editSocialPost, serializePosts, socialReactionInfo } from './social-posts';
+import { createSocialPost, deleteSocialPost, editSocialPost, serializePosts, socialReactionInfo } from './social-posts';
 import { socialCommunityRoutes, socialNotify } from './social-community';
 
 export function socialRoutes(db: Db, now = Date.now) {
@@ -42,7 +42,7 @@ export function socialRoutes(db: Db, now = Date.now) {
   r.post('/posts', async (req, res) => { const c = ctx(res), p = await createSocialPost(db, c, req.body, now()); res.json(p.published ? (await serializePosts(db, c, [p]))[0] : { id: p.id, sessionId: p.sessionId, published: false }); });
   r.get('/posts/:id', async (req, res) => { const c = ctx(res), p = await requirePost(db, c, String(req.params.id)); res.json((await serializePosts(db, c, [p]))[0]); });
   r.put('/posts/:id', async (req, res) => { const c = ctx(res), id = String(req.params.id); await editSocialPost(db, c, id, req.body); res.json((await serializePosts(db, c, [await requirePost(db, c, id)]))[0]); });
-  r.delete('/posts/:id', async (req, res) => { z.object({ confirm: z.literal(true) }).strict().parse(req.body); const result = await db.socialPost.updateMany({ where: { id: String(req.params.id), authorId: ctx(res).viewer, deletedAt: null }, data: { deletedAt: new Date(now()) } }); if (!result.count) throw new HttpError(404, 'Publicação indisponível'); res.json({ ok: true }); });
+  r.delete('/posts/:id', async (req, res) => { const data = z.object({ confirm: z.literal(true), deleteFromCalendar: z.boolean().default(false) }).strict().parse(req.body); res.json(await deleteSocialPost(db, ctx(res), String(req.params.id), data.deleteFromCalendar, now())); });
   r.put('/posts/:id/reaction', async (req, res) => {
     const { type } = socialReactionSchema.parse(req.body), c = ctx(res), p = await requirePost(db, c, String(req.params.id));
     if (type) await db.socialPostReaction.upsert({ where: { postId_userId: { postId: p.id, userId: c.viewer } }, create: { postId: p.id, userId: c.viewer, type }, update: { type } }); else await db.socialPostReaction.deleteMany({ where: { postId: p.id, userId: c.viewer } });

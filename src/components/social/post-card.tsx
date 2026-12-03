@@ -12,6 +12,7 @@ import { api, message } from '@/features/personal/api';
 import type { SocialMedia, SocialPost } from '../../../shared/social';
 import { SocialAvatar, SocialCard, SocialIconButton, elapsed } from './ui';
 import { ReactionControl, ReactionSummary } from './reaction-control';
+import { DeletePublication } from './delete-publication';
 
 export function PostMediaGallery({ media }: { media: SocialMedia[] }) {
   const [width,setWidth]=useState(280),[index,setIndex]=useState(0),[expanded,setExpanded]=useState(false);
@@ -25,7 +26,8 @@ export function PostHeader({ post, now, menu }: { post: SocialPost; now: number;
 export function PostMenu({ post, close, removed }: { post: SocialPost; close: () => void; removed: () => void }) {
   const [confirm,setConfirm]=useState<'delete'|'block'|null>(null),[report,setReport]=useState(false),[reason,setReason]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   async function action(path:string,method:string,body?:unknown){setBusy(true);setError('');try{await api(path,method,body);removed();close();}catch(e){setError(message(e));}finally{setBusy(false);}}
-  if(confirm)return <Confirm title={confirm==='delete'?'Excluir publicação?':'Bloquear usuário?'} description={confirm==='delete'?'A publicação deixará de aparecer na rede social. Sua atividade continuará no calendário.':'Vocês deixarão de ver e interagir com os conteúdos um do outro.'} onClose={()=>setConfirm(null)} onConfirm={async()=>{if(confirm==='delete')await api(`/social/posts/${post.id}`,'DELETE',{confirm:true});else await api(`/social/blocks/${post.author.id}`,'PUT',{blocked:true});removed();close();}}/>;
+  if(confirm==='delete')return <DeletePublication postId={post.id} hasActivity={!!post.sessionId} close={()=>setConfirm(null)} deleted={()=>{removed();close();}}/>;
+  if(confirm)return <Confirm title="Bloquear usuário?" description="Vocês deixarão de ver e interagir com os conteúdos um do outro." onClose={()=>setConfirm(null)} onConfirm={async()=>{await api(`/social/blocks/${post.author.id}`,'PUT',{blocked:true});removed();close();}}/>;
   return <Dialog title={report?'Denunciar publicação':'Publicação'} onClose={close} closeOnBackdrop><View style={{gap:8}}><Notice error>{error}</Notice>{report?<><Field label="Motivo da denúncia" value={reason} onChangeText={setReason} maxLength={500} multiline/><Button disabled={busy} onPress={()=>void action(`/social/posts/${post.id}/report`,'POST',{reason})}>Enviar denúncia</Button></>:post.mine?<><Button variant="secondary" onPress={()=>{close();router.push(`/social/nova?editar=${post.id}` as Href);}}>Editar publicação</Button><Button variant="danger" onPress={()=>setConfirm('delete')}>Excluir publicação</Button></>:<><Button variant="secondary" onPress={()=>{close();router.push(`/social/perfil?id=${post.author.id}` as Href);}}>Ver perfil do autor</Button><Button variant="secondary" disabled={busy} onPress={()=>void action(`/social/posts/${post.id}/hide`,'POST',{})}>Ocultar publicação</Button><Button variant="secondary" onPress={()=>setReport(true)}>Denunciar publicação</Button><Button variant="danger" onPress={()=>setConfirm('block')}>Bloquear usuário</Button></>}</View></Dialog>;
 }
 export function SocialPostCard({ post: initial, removed }: { post: SocialPost; removed: () => void }) {
