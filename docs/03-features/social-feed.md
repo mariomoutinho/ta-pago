@@ -27,6 +27,9 @@
     "server/training-sessions.ts",
     "backend-php/src/TrainingSessions.php",
     "src/components/social/create-post.tsx",
+    "src/components/personal/formatted-field.tsx",
+    "src/features/personal/input-format.ts",
+    "src/components/student/edit-activity.tsx",
     "src/components/student/register-activity.tsx",
     "src/components/social/comments.tsx",
     "src/components/social/reaction-control.tsx",
@@ -45,7 +48,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -67,6 +70,8 @@
 # Rede social fitness
 
 ## Estado observado
+
+O horário no registro e na edição de atividades usa FormattedField com máscara HH:MM: digitar ou colar 0830 produz 08:30, com teclado numérico e limite de quatro dígitos. Apagar permite retornar a um valor parcial ou vazio; a máscara não corrige horários inválidos, que continuam sujeitos à validação existente. As datas permanecem no calendário em DD/MM/AAAA; os campos de data digitáveis reutilizam a máscara brasileira com barras automáticas.
 
 RF-01 possui implementação persistida em SQLite/Node e MySQL/PHP. Início apresenta Amigos, Grupos e Desafios. A adesão é explícita: contas antigas não se tornam pesquisáveis ao abrir o aplicativo. Publicar ou ativar o perfil permite participar; o usuário pode desativar a busca do seu nome.
 

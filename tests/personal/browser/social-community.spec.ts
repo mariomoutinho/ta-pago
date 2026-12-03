@@ -188,7 +188,7 @@ for(const theme of ['dark','light'])test(`registro unificado com e sem foto no f
     if(calendar)await expect(calendarToggle).toBeChecked();else await expect(calendarToggle).not.toBeChecked();
     await page.getByLabel('Nome da atividade',{exact:true}).fill(name);
     if(index!==1){await page.getByRole('button',{name:/^Escolher data:/}).click();await page.getByTestId('activity-date-calendar').getByRole('button',{name:'01/12/2026',exact:true}).click();}
-    await page.getByLabel('Horário (HH:MM)',{exact:true}).fill('08:10');await page.getByLabel('Duração em minutos',{exact:true}).fill('25');await page.getByLabel('Descrição da atividade',{exact:true}).fill(description);
+    await page.getByLabel('Horário (HH:MM)',{exact:true}).fill('0810');await expect(page.getByLabel('Horário (HH:MM)',{exact:true})).toHaveValue('08:10');await page.getByLabel('Duração em minutos',{exact:true}).fill('25');await page.getByLabel('Descrição da atividade',{exact:true}).fill(description);
     if(item.photo){const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Adicionar fotografias',exact:true}).click();await(await chooser).setFiles('assets/demo-social/lucas.jpg');await expect(page.getByRole('img',{name:'Fotografia selecionada 1',exact:true})).toBeVisible();}
     if(index===1){await page.getByRole('switch',{name:'Compartilhar no feed',exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:`data/unified-activity-top-${theme}.png`,animations:'disabled'});}
     const before=await db.trainingSession.count({where:{accountId:account.user.id}}),save=page.getByRole('button',{name:share?'Publicar':'Salvar atividade',exact:true});

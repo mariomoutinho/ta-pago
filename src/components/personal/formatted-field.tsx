@@ -5,17 +5,27 @@ import {
   datePlaceholder,
   formatDateInput,
   formatPhoneInput,
+  formatTimeInput,
   phonePlaceholder,
 } from "@/features/personal/input-format";
 
 type Props = TextInputProps & {
   label: string;
-  format?: "date" | "phone";
+  format?: "date" | "phone" | "time";
   value: string;
   onChangeText: (value: string) => void;
 };
 
 export function FormattedField({ format, value, onChangeText, ...props }: Props) {
+  if (format === "time") return (
+    <Field {...props}
+      value={formatTimeInput(value)}
+      onChangeText={(text) => onChangeText(formatTimeInput(text))}
+      placeholder="HH:MM"
+      keyboardType="number-pad"
+      maxLength={5}
+    />
+  );
   if (format === "date") return (
     <Field {...props}
       value={formatDateInput(value)}

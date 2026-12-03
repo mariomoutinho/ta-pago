@@ -1,6 +1,11 @@
 export const datePlaceholder = "__/__/____";
 export const phonePlaceholder = "(__) _ ____ ____";
 
+export function formatTimeInput(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 4);
+  return digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+}
+
 export function formatDateInput(value: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [year, month, day] = value.split("-");

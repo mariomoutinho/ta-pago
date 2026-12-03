@@ -7,6 +7,7 @@ import Users from 'lucide-react-native/icons/users';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import { Page } from '@/components/personal/shell';
 import { Button, Field, Label, Notice } from '@/components/personal/ui';
+import { FormattedField } from '@/components/personal/formatted-field';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/features/personal/auth';
 import { useResource } from '@/features/personal/use-resource';
@@ -66,7 +67,7 @@ export function CreatePostForm({initial,initialSession,initialGroup,initialChall
     <SocialSelect label="Treino ou atividade" value={selection} options={sessionList} disabled={busy} onChange={selectSession} icon={<Clipboard size={20} color={t.textSecondary}/>}/>
     {selected&&<View style={{gap:4}}><Label size={12} bold>{selected.name} · {formatDate(selected.localDate)}</Label><Label size={11} muted>{linkedSession.data?.startedAt?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(new Date(linkedSession.data.startedAt)):'Horário registrado no histórico'}{linkedSession.data?.durationSeconds!=null?` · ${Math.floor(linkedSession.data.durationSeconds/60)} min`:''}</Label><Label size={11} muted>A atividade existente será reutilizada sem criar outro registro.</Label></View>}
     {pending&&<View style={{gap:8}}><Label size={12} muted>Continue a sessão para registrar as séries e concluir o treino.</Label><Button variant="secondary" onPress={()=>router.push(`/treinos?rotina=${selected?.planId}&treino=${selected?.workoutId}` as Href)}>Abrir treino para finalizar</Button></View>}
-    {selection==='new'&&<View><Field label="Nome da atividade" value={name} editable={!busy} onChangeText={setName} maxLength={160}/><ActivityDateField value={date} onChange={setDate} disabled={busy}/><Field label="Horário (HH:MM)" value={time} editable={!busy} onChangeText={setTime}/><Field label="Duração em minutos" value={duration} editable={!busy} onChangeText={setDuration} keyboardType="numeric"/></View>}
+    {selection==='new'&&<View><Field label="Nome da atividade" value={name} editable={!busy} onChangeText={setName} maxLength={160}/><ActivityDateField value={date} onChange={setDate} disabled={busy}/><FormattedField format="time" label="Horário (HH:MM)" value={time} editable={!busy} onChangeText={setTime}/><Field label="Duração em minutos" value={duration} editable={!busy} onChangeText={setDuration} keyboardType="numeric"/></View>}
     <Label size={12} muted>Fotografias (opcional)</Label>
     <PostMediaEditor photos={photos} changed={setPhotos} pick={(camera,index)=>void pick(camera,index)} busy={busy}/>
     <View><Field label="Descrição da atividade" placeholder="Conte como foi sua atividade (opcional)" multiline maxLength={SOCIAL.captionLimit} value={caption} onChangeText={setCaption} style={{minHeight:84}} editable={!busy}/><View style={{alignItems:'flex-end',marginTop:-10,marginBottom:4}}><Label size={10} muted>{caption.length}/{SOCIAL.captionLimit}</Label></View></View>
