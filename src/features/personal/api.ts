@@ -1,7 +1,9 @@
 import { Platform } from "react-native";
 import { readSession } from "./session-storage";
 import { boundedJson } from '../../../shared/bounded-request';
+import { isCapacitorAndroid, nativeFetch, nativeRequest } from '../native/capacitor';
 export function apiBase() {
+  if (isCapacitorAndroid()) return window.location.origin;
   const configured = process.env.EXPO_PUBLIC_PERSONAL_API_URL;
   if (configured) return configured.replace(/\/$/, "");
   if (Platform.OS === "web") {
@@ -43,7 +45,7 @@ export async function api<T>(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: data === undefined ? undefined : JSON.stringify(data),
-    }, method === 'GET' ? 20000 : 45000));
+    }, method === 'GET' ? 20000 : 45000, isCapacitorAndroid() ? nativeFetch : undefined));
   } catch (error) {
     throw new Error(
       `Não foi possível acessar o servidor. Confira sua conexão e tente novamente. ${error instanceof Error ? error.message : ""}`,
@@ -76,6 +78,7 @@ export async function exportStudent(id: string, isStudent = false) {
     `/` + (isStudent ? "me/students" : "students") + `/${id}/export`,
   );
   const text = JSON.stringify(data, null, 2);
+  if (isCapacitorAndroid()) { await nativeRequest('exportData', { content: text, fileName: `tapago-${id}.json` }); return; }
   if (Platform.OS === "web") {
     const url = URL.createObjectURL(
       new Blob([text], { type: "application/json" }),

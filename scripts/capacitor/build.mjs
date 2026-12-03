@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+
+const root = process.cwd();
+const project = path.join(root, 'native-capacitor/android');
+const upgrade = process.argv.includes('--upgrade');
+const flavor = upgrade ? 'Upgrade' : 'Preview';
+const javaHome = process.env.JAVA_HOME || 'C:/Program Files/Android/Android Studio/jbr';
+const sdk = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA || '', 'Android/Sdk');
+if (!fs.existsSync(path.join(root, 'data/capacitor-web/index.html'))) throw new Error('Execute npm run capacitor:web antes de compilar.');
+if (upgrade && !fs.existsSync(path.join(root, 'data/android-signing/release.json'))) throw new Error('Atualização exige a mesma assinatura privada do APK anterior.');
+fs.writeFileSync(path.join(project, 'local.properties'), 'sdk.dir=' + sdk.replaceAll('\\', '/').replaceAll(':', '\\:') + '\n');
+const java = path.join(javaHome, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+const result = spawnSync(java, ['-classpath', path.join(project, 'gradle/wrapper/gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain', '--no-daemon', `test${flavor}DebugUnitTest`, `lint${flavor}Debug`, `assemble${flavor}Debug`, `assemble${flavor}Release`, `assemble${flavor}DebugAndroidTest`], { cwd: project, stdio: 'inherit', env: { ...process.env, JAVA_HOME: javaHome, ANDROID_HOME: sdk } });
+if (result.status !== 0) process.exit(result.status || 1);
+const apk = path.join(project, `app/build/outputs/apk/${flavor.toLowerCase()}/release/app-${flavor.toLowerCase()}-release.apk`);
+if (!fs.existsSync(apk)) throw new Error('APK não encontrado; confira a assinatura.');
+const output = path.join(root, `data/capacitor-release/ta-pago-capacitor-${flavor.toLowerCase()}-1.2.0.apk`);
+fs.mkdirSync(path.dirname(output), { recursive: true }); fs.copyFileSync(apk, output);
+fs.writeFileSync(output + '.sha256', createHash('sha256').update(fs.readFileSync(apk)).digest('hex') + '\n');
+console.log('APK de testes: ' + output);

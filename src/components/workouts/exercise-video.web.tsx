@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Notice } from "@/components/personal/ui";
 import type { ExerciseVideoSource } from "@/features/personal/exercise-video";
+import { nativeMediaUrl } from '@/features/native/capacitor';
 export function ExerciseVideo({
   source,
   title,
@@ -15,7 +16,7 @@ export function ExerciseVideo({
       {source.kind === "youtube" ? (
         <iframe
           title={`Vídeo: ${title}`}
-          src={source.url}
+          src={nativeMediaUrl(source.url)}
           loading="lazy"
           allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowFullScreen
@@ -33,7 +34,7 @@ export function ExerciseVideo({
       ) : (
         <video
           aria-label={`Vídeo: ${title}`}
-          src={source.url}
+          src={nativeMediaUrl(source.url)}
           controls
           playsInline
           preload="metadata"

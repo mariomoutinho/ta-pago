@@ -1,0 +1,203 @@
+---
+{
+  "id": "ta-pago.docs.06-operations.capacitor-mobile-platform",
+  "title": "Prova de conceito mobile multiplataforma com Capacitor",
+  "status": "current",
+  "owner": "mariomoutinho",
+  "updated_at": "2026-12-02",
+  "language": "pt-BR",
+  "tags": ["06-operations", "mobile", "capacitor"],
+  "indexable": true,
+  "sources": [
+    "capacitor.config.ts",
+    "scripts/capacitor/prepare.mjs",
+    "scripts/capacitor/build.mjs",
+    "scripts/capacitor/test-android.mjs",
+    "src/features/native/contracts.ts",
+    "src/features/native/capacitor.web.ts",
+    "shared/bounded-request.ts",
+    "native-capacitor/android/app/src/main/AndroidManifest.xml",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/TaPagoPlatformPlugin.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/NativeApi.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/LegacyStorage.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/WorkoutTimerService.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/SessionVault.java",
+    "native-capacitor/android/app/src/androidTest/java/br/com/coletivopindorama/tapago/CapacitorDeliveryTest.java"
+  ],
+  "repository": "mariomoutinho/ta-pago",
+  "branch": "main",
+  "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+  "version": "1.0.0",
+  "authority": "code",
+  "audience": ["developer", "operations", "reviewer"],
+  "sensitivity": "internal",
+  "supersedes": [],
+  "related_documents": ["ta-pago.docs.06-operations.android-apk", "ta-pago.docs.06-operations.mobile-reliability"],
+  "framework_version": "Expo 57; Capacitor 8.6.3; Android SDK 36",
+  "domain": "workouts"
+}
+---
+
+# Prova de conceito mobile multiplataforma com Capacitor
+
+## Escopo e estado de adoção
+
+Implementação incremental isolada em `feat/capacitor-mobile-platform`, derivada de `0a813f3`. Não substitui o APK WebView, não modifica `native-android`, não faz merge, push ou deploy. Web, PWA, backend PHP/MySQL e backend local Express permanecem disponíveis. O frontend Expo Web é exportado separadamente; não há reescrita da interface ou mudança de identidade visual.
+
+O Capacitor empacota arquivos em `data/capacitor-web`; não usa `server.url`. Core/CLI/Android/iOS estão fixados em 8.6.3, compatível com Node 24, Java 21 e SDK 36 do ambiente. Plugins oficiais: App 8.1.2, Camera 8.2.7, Preferences 8.0.1, Screen Orientation 8.0.2, Splash Screen 8.0.2 e Local Notifications 8.3.1. Local Notifications fica disponível para a evolução iOS; o descanso Android continua no módulo próprio.
+
+## Organização
+
+| Camada | Responsabilidade |
+| --- | --- |
+| `src/features/native/contracts.ts` | Contrato tipado do plugin próprio e dos alarmes |
+| `src/features/native/capacitor.web.ts` | Detecção centralizada, transporte, ciclo de vida, câmera, orientação e persistência |
+| `src/features/native/capacitor.ts` | Ausência de capacidades no build Expo nativo independente |
+| `native-capacitor/android` | Aplicativo Capacitor experimental |
+| `native-capacitor/ios` | Projeto Xcode/SPM preparado, sem compilação ou validação neste Windows |
+| `scripts/capacitor/prepare.mjs` | Reúso determinístico dos módulos Java legados e recursos aprovados |
+
+Os adaptadores existentes de descanso, fotos, notificações, recuperação e execução encaminham ao Capacitor quando presente; navegador/PWA e APK legado conservam seus caminhos. Áudio é de propriedade do módulo de alarme, não de componentes da interface. Não existe API JavaScript para manter foco de áudio permanentemente.
+
+Arquivos alterados/adicionados agrupados: configuração e dependências na raiz; projetos `native-capacitor/android` e `native-capacitor/ios`; três módulos em `src/features/native`; adaptadores `api`, `android-push`, `app-recovery`, `rest-alarm`, `workout-session-storage`, `session-photo`, `workout-photo`, `video-upload` e `mobile-orientation`; renderizador web de vídeo e hook de tema; `shared/bounded-request`; testes de recuperação, políticas Java e instrumentação; scripts em `scripts/capacitor`; README, este relatório e manifestos de conhecimento. Não há alteração funcional no backend nem no projeto Android legado.
+
+## Reaproveitamento Java
+
+O script copia para `data/capacitor-reuse` os módulos RestAlarm, RestAlarmReceiver, RestAlarmService, RestAlarmPolicy, NativePush, PushService, PushPolicy, NavigationPolicy e FileChooserPolicy. Registra hashes das fontes em `sources.json`. Não altera os originais.
+
+RestAlarm e NativePush recebem uma adaptação de resposta: `JavaScriptReplyProxy` vira `NativeReply`, que resolve um `PluginCall`. PushService recebe adaptação de autenticação pelo cofre nativo para renovação FCM e a cor laranja. RestAlarmReceiver encaminha ao serviço ativo quando presente. O player de RestAlarmService é extraído mecanicamente em RestAudioSignal para tocar no serviço já ativo; o serviço original permanece como alternativa. A antiga MainActivity serve como referência; uma nova BridgeActivity hospeda os recursos locais, navegação e migração. Não há troca de Java por Kotlin.
+
+O plugin próprio `TaPagoPlatform` expõe operações restritas: HTTP da API, snapshots, alarmes, notificações e exportação pelo seletor de documentos. Câmera e galeria usam o plugin oficial Camera e continuam passando pela compressão/validação de imagens existente.
+
+## Backend, origens e credenciais
+
+O frontend local faz JSON por transporte nativo HTTPS para a origem fixa já utilizada pelo APK legado. O backend já aceita `X-Client-Platform: native` e Bearer; nenhuma alteração de banco, autenticação do servidor ou CORS é necessária para esse transporte. A política estrita de origem e o cookie HttpOnly/SameSite do site não são afrouxados.
+
+O transporte nativo envia a credencial do cofre em Authorization e no cabeçalho Cookie específico do PHP, para compatibilidade com instalações CGI que não encaminham Authorization. Isso não grava a credencial em document.cookie nem muda o SameSite dos cookies do navegador. A mesma autenticação é aplicada ao streaming e à renovação FCM, evitando usar cookie antigo de outra conta quando há credencial atual no cofre.
+
+O plugin aceita somente caminhos `/api/`, bloqueia URLs externas, travessia, fragmentos, métodos não permitidos, redirecionamentos e corpos excessivos. Há limites de conexão, leitura e duração total. URLs relativas de imagens/arquivos `/api/` são atendidas por interceptação GET autenticada da WebView local; tokens não são anexados às URLs. Conteúdo remoto não recebe acesso à ponte.
+
+Vídeos privados absolutos da origem do backend são convertidos em caminhos locais, atendidos por streaming autenticado com suporte a Range. O envio MP4 usa o seletor nativo de documentos e streaming do URI concedido pelo usuário, restrito a arquivos selecionados nesta instância, até 25 MB e 180 segundos. O progresso nativo informa início e conclusão; não há percentual intermediário. Esses caminhos evitam o limite de respostas JSON e não colocam o token em URLs, blobs JavaScript ou formulários.
+
+No login, o token é retirado da resposta antes de retornar ao JavaScript e guardado cifrado com AES-GCM, com chave não exportável no Android Keystore. Preferences/localStorage não recebem credenciais. Logout confirmado revoga no servidor, remove o ciphertext e expira o cookie legado. Falha de rede não apaga o cofre. Logs de chamadas Capacitor são desativados para evitar registrar senhas ou corpos.
+
+## Atualização e mudança de origem
+
+Existem dois flavors:
+
+- `preview`: `br.com.coletivopindorama.tapago.capacitor`, instalação paralela identificada como Tá Pago · testes, esquema `tapago-preview`, Firebase desativado porque a configuração existente pertence ao pacote original. Não possui acesso aos dados do outro pacote nem assume o esquema de links do APK anterior.
+- `upgrade`: `br.com.coletivopindorama.tapago`, código 10200, assinado com a chave existente em `data/android-signing`. Destinado exclusivamente a testar atualização sobre 1.1.4. Não distribuir como substituto validado.
+
+Na atualização, o cofre importa o cookie válido da origem HTTPS antiga sem enviá-lo ao JavaScript. Uma WebView local temporária lê snapshots `tapago.execution.*` na origem anterior sem buscar o site. Os snapshots incluem rascunhos e a operação idempotente pendente. A preferência de tema é transferida ao Preferences. As preferências Java de alarmes e Firebase continuam no mesmo sandbox do mesmo Application ID.
+
+A WebView temporária ocupa um pixel transparente, é removida após a leitura e tem timeout de dez segundos. As chamadas iniciais da API e a leitura do tema aguardam essa preparação para não consultar a sessão antes da importação. Alarmes e Firebase mantêm o timeout de 30 segundos da ponte anterior; seletores de arquivos aguardam a decisão do usuário.
+
+Os dados antigos não são excluídos. Importação bem-sucedida não sobrescreve snapshots nativos existentes. Se a leitura falhar ou demorar, a origem anterior é preservada para nova tentativa; esse cenário ainda exige ensaio de atualização com falhas. Outras preferências web secundárias não são transferidas automaticamente. Assinatura diferente, instalação paralela, desinstalação ou limpeza de dados não permitem continuidade automática. A migração depende de manter o diretório de dados WebView padrão.
+
+## Estratégia de descanso e áudio
+
+O módulo legado agenda um único prazo absoluto e o converte em tempo monotônico. O claim durável impede sinalização repetida; novo descanso cancela o anterior. Pausa, retomada, pular, desfazer e encerramento continuam reconciliados pela execução idempotente no servidor.
+
+AlarmManager permanece como alternativa, com `SCHEDULE_EXACT_ALARM` quando autorizado e aviso inexato quando negado. Não se utiliza `USE_EXACT_ALARM` nem full-screen intent. Os alarmes `allowWhileIdle` possuem quotas durante Doze; um teste isolado não comprova intervalos sucessivos de 30 a 120 segundos.
+
+O experimento adiciona WorkoutTimerService do tipo `specialUse`, iniciado a partir do aplicativo visível ou atualizado enquanto já ativo. Exibe notificação perceptível, usa prazo monotônico e wake lock com timeout; encerra após sinalizar, cancelar, pausar ou ultrapassar o limite de dez minutos por descanso. Não confirma séries, não avança o treino por conta própria e não mantém áudio silencioso. Destruição/force-stop interrompe o serviço; a sessão é reconciliada ao retornar.
+
+`specialUse` exige declaração, justificativa e revisão na Google Play: a escolha é experimental, não autorização da loja. `health` não foi selecionado por exigir pré-requisitos de sensores/atividade que o aplicativo não usa; `dataSync` não corresponde a cronômetro; `mediaPlayback` é reservado ao sinal sonoro real; `shortService` não comporta uma sessão inteira. Serviço e wake lock não anulam Doze nem políticas de fabricantes. Não há promessa de precisão absoluta com bateria restrita.
+
+O sinal reutiliza o player de RestAlarmService: AUDIOFOCUS_GAIN_TRANSIENT, áudio real, liberação de foco ao completar/errar/perder foco e limite de quatro segundos. No motor experimental, a reprodução ocorre no serviço já ativo, promovido também a mediaPlayback durante o sinal. O clear da confirmação automática preserva um sinal já iniciado; cancelamento explícito o interrompe. Não mantém foco durante a contagem. Android 15/16 exigem elegibilidade de foreground service para solicitar foco em segundo plano; a alternativa AlarmManager mantém o serviço sonoro curto original e fallback por notificação. Retomada/redução de música depende do aplicativo concorrente e do sistema, sem garantia de Spotify ou Bluetooth.
+
+## Persistência, offline e retomada
+
+Snapshots nativos utilizam SharedPreferences privadas e confirmação de gravação, limitados a dados de execução. Preferences oficial guarda configurações simples. O servidor continua sendo a autoridade; IDs de operações existentes são reenviados para reconciliação, sem inventar séries nem duplicar conclusão/publicação.
+
+A exportação local permite abrir a interface sem baixar o JavaScript novamente. Isso não significa aplicativo totalmente offline: plano inicial, dados sociais, fotos não armazenadas e confirmação de operações dependem da API. Não se implementou banco SQLite nem uma fila ilimitada de operações offline; essa evolução depende de contratos de conflito para cargas, fotos, feedbacks e posts. Fotografias/publicações já confirmadas continuam no backend.
+
+Na retomada, App/AppState, visibilidade e rede convergem para a recuperação existente. Leituras presas são canceladas antes da nova consulta; o cancelamento rejeita a promise mesmo se o transporte ignorar AbortSignal. Mutações não são canceladas por esse evento e mantêm chave idempotente. Limites de tempo incluem leitura do corpo e transporte nativo. Isso corrige caminhos identificados de loading preso, sem afirmar eliminação de qualquer causa possível sem ensaio físico.
+
+## Compilação
+
+Requer Node da `.nvmrc`, JDK 21, Android SDK 36 e assinatura privada existente para upgrade/release assinado. O novo wrapper usa Gradle 8.14.3, independente da alteração preexistente no wrapper legado.
+
+```powershell
+npm ci
+npm run capacitor:web
+npm run capacitor:sync
+npm run capacitor:apk
+# Somente em instalação de testes com backup e a mesma assinatura:
+npm run capacitor:apk -- --upgrade
+```
+
+As saídas ficam em `data/capacitor-release`. O script executa unitários Android, lint, builds debug/release e APK de instrumentação. Para desenvolvimento visual: `npm run capacitor:open`. Não usa configurações privadas no controle de versão. O comando antigo `npm run android:apk` continua apontando para native-android, sem modificação.
+
+O wrapper legado tem alteração local preexistente de distribuição incompatível com seu checksum; ela foi preservada. Sua compilação foi confirmada com a distribuição original Gradle 8.14.3 já instalada, executando `gradle -p native-android --offline --no-daemon testReleaseUnitTest lintRelease assembleRelease`. Não remover a verificação de integridade para contornar esse problema.
+
+Roteiro automatizado restrito a emuladores, com timeout e limpeza de Doze ao terminar:
+
+```powershell
+node scripts/capacitor/test-android.mjs --smoke
+node scripts/capacitor/test-android.mjs --api
+node scripts/capacitor/test-android.mjs
+node scripts/capacitor/test-android.mjs --doze --deny-exact
+# Exige APK legado 1.1.4 instalado e recusa sobrescrever cookie de uma conta existente:
+node scripts/capacitor/test-android.mjs --migration
+```
+
+## Preparação iOS e lojas
+
+Projeto Xcode gerado com Swift Package Manager; App, Camera, Preferences, orientação e splash disponíveis. Ícones/splash derivam exclusivamente da logo laranja aprovada. Permissões de câmera/galeria, esquema `tapago` e orientação vertical estão configurados. Não foram adicionadas capacidades de áudio em segundo plano sem implementação real.
+
+Orientação fixa não é garantia universal: Android 16/API 36 pode ignorá-la em telas com largura mínima de 600 dp; suporte a iPad e multitarefa precisa de revisão específica antes de distribuir o projeto iOS.
+
+Pendências iOS: plugin Swift TaPagoPlatform com URLSession para API, Keychain, interceptação/reescrita segura de mídia autenticada, migração própria WKWebView e snapshots; AlarmKit sob disponibilidade iOS 26+ e autorização específica; UNUserNotificationCenter para versões anteriores, com limitações distintas; AVAudioSession transitória e notifyOthersOnDeactivation; APNs/FCM e restauração de resultado de câmera após encerramento do processo. O transporte Android não é declarado funcional no iOS. Não se deve distribuir esse esqueleto como aplicativo iOS pronto.
+
+Em macOS: Xcode 26+, ferramentas de linha de comando e conta Apple; `npm run capacitor:web`, `npx cap sync ios`, executar branding e `npx cap open ios`. Resolver dependências SPM, selecionar equipe/identificador, integrar o plugin próprio e testar simulador/aparelho antes de gerar archive/TestFlight.
+
+Google Play: AAB assinado, continuidade da chave/identificador, target SDK vigente, política de permissões, declaração FGS/specialUse e vídeo justificativo, privacidade/Data Safety e revisão. App Store: assinatura/provisionamento, Privacy Manifest dos plugins, descrições de permissões, privacidade, funcionamento mínimo e revisão. Nenhuma aprovação de loja é presumida.
+
+## Matriz de validação
+
+| Aspecto | APK legado 1.1.4 | Capacitor 1.2.0 experimental |
+| --- | --- | --- |
+| Interface | Site HTTPS remoto | Mesma exportação Expo Web empacotada |
+| Atualização da interface | Acompanha o site | Exige novo pacote mobile; manter API compatível |
+| Integração | Ponte TaPagoAndroid própria | Plugin TaPagoPlatform e plugins oficiais |
+| Dados de sessão | Cookie HttpOnly e cache web | Cofre Keystore, migração e snapshots nativos |
+| Descansos | AlarmManager e sinal curto | Reúso do legado mais motor FGS experimental |
+| iOS | Sem contêiner distribuído | Projeto preparado, ainda não validado |
+| APK universal | Aproximadamente 3,1 MB | Aproximadamente 13,4 MB |
+| Adoção | Referência preservada | Não aprovado para substituir o legado |
+
+Resultados observados abaixo distinguem unitários, navegador, emulador e aparelho físico. Não promover o Capacitor antes de validar equivalência funcional e os itens pendentes.
+
+Validações confirmadas: 32 testes unitários/API de regressão; seis testes de navegador em Chrome instalado, cobrindo treino, fotos, calendário e feed nos dois temas; 13 testes Java; build/lint dos dois flavors; compilação e dez testes Java do APK legado; TypeScript e ESLint. Validação documental: 70 documentos válidos. Inventário e manifestos locais conferidos. `docs:test` mantém 31/33 e `code:test` 17/20: falhas de symlink EPERM preexistentes no Windows, inclusive fora do sandbox.
+
+No único emulador disponível, Android 17/API 37, o smoke confirmou origem local, ponte e orientação. O ensaio com dez intervalos de 30 segundos, tela bloqueada, Doze forçado e permissão exata negada não completou: houve atraso no intervalo 8. Assim, o requisito de alarmes sucessivos sob Doze permanece NÃO VALIDADO. Não atribuir esse resultado isoladamente ao Android 15/16 nem considerá-lo teste físico; há interferência possível do ambiente de emulação. Nenhuma sessão real com Spotify ou fones Bluetooth foi validada. A implementação atual não está aprovada para substituir o APK legado.
+
+Atualização no emulador: o roteiro sobre APK 1.1.4 confirmou preservação de credencial sintética no cofre cifrado, snapshot pendente, tema e recursos locais após instalar o novo pacote com a mesma assinatura. A fixture aguarda o checkpoint do DOMStorage antes de encerrar o processo; os primeiros ensaios sem essa espera não confirmaram o snapshot. A fixture reinicia somente seu marcador técnico de importação e recusa sobrescrever cookie de uma conta existente. Isso não substitui ensaio com uma conta real em aparelho físico.
+
+O probe `--api` confirmou HTTP 200 e o contrato de `/api/auth/status` no backend existente, além do plugin próprio registrado, conteúdo renderizado e origem local no emulador. Não cria conta nem modifica registros no servidor. Credenciais reais, permissões Android 15/16 em aparelhos físicos, concorrência com Spotify/Bluetooth e a sessão completa sob Doze permanecem gates para adoção.
+
+O emulador apresentou também ANR da própria System UI, observado em captura de tela. Após reiniciar preservando os dados, o novo ensaio com permissão exata concedida terminou com `Process crashed`, sem completar os dez intervalos. Os ensaios de temporização são inconclusivos nesse ambiente; não atribuir a falha exclusivamente ao motor nem declarar o requisito cumprido. É necessário repetir em um emulador estável Android 15/16 e em aparelhos físicos antes de promover a arquitetura.
+
+| Cenário | Tipo de evidência exigida |
+| --- | --- |
+| Dez intervalos reais de pelo menos 30 s | Instrumentação nativa com áudio iniciado/liberado e detecção de duplicação |
+| Tela bloqueada, Doze e alarmes negados/concedidos | Executar e registrar cada combinação; resultado normal não comprova Doze |
+| Instalação sobre APK anterior | Cookie sintético + snapshot pendente + cofre cifrado + interface local |
+| Calendário/feed e descanso | Regressão automatizada web com banco temporário |
+| Spotify, Bluetooth, economia/OEM e sessão completa real | Aparelhos físicos; pendente neste ambiente |
+| Câmera/galeria, navegação, orientação e ícone | Inspeção do APK e ensaio em dispositivo |
+| iOS | Compilação/teste em macOS e iPhone; pendente |
+
+## Referências oficiais
+
+- [Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/).
+- [Capacitor 8 e ambiente](https://capacitorjs.com/docs/v8/getting-started/environment-setup).
+- [Configuração e recursos locais](https://capacitorjs.com/docs/v8/config).
+- [AlarmManager e permissões](https://developer.android.com/develop/background-work/services/alarms).
+- [Doze e quotas](https://developer.android.com/training/monitoring-device-state/doze-standby).
+- [Tipos de foreground service](https://developer.android.com/develop/background-work/services/fgs/service-types).
+- [Política Google Play de serviços](https://support.google.com/googleplay/android-developer/answer/13392821).
+- [Foco de áudio Android](https://developer.android.com/media/optimize/audio-focus).
+- [AlarmKit](https://developer.apple.com/documentation/alarmkit).
+- [AVAudioSession](https://developer.apple.com/documentation/avfaudio/avaudiosession).

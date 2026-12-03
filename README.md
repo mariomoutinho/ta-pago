@@ -4,7 +4,7 @@
   "title": "Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-02",
   "language": "pt-BR",
   "tags": [
     "project"
@@ -29,12 +29,13 @@
     "backend-php/src/Auth.php",
     "src/app/entrar.tsx",
     "scripts/php/build.mjs",
-    "docs/03-features/student-training-sessions.md"
+    "docs/03-features/student-training-sessions.md",
+    "docs/06-operations/capacitor-mobile-platform.md"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "authority": "product",
   "audience": [
     "developer",
@@ -262,6 +263,10 @@ Em Meus alunos → Link de Cadastro, gere o formulário em cinco etapas e gerenc
 ## Publicação no Coletivo Pindorama
 
 Para a instalação PHP atual, seguir o [guia Hostinger Single](docs/06-operations/php-hostinger-deployment.md). O procedimento Express anterior é histórico e não deve ser usado neste plano.
+
+## Prova de conceito Capacitor
+
+O contêiner experimental em `native-capacitor` empacota a mesma interface Expo Web e reaproveita os módulos Java do APK atual, preservado em `native-android`. Consulte [arquitetura, compilação, autenticação, alarmes, testes e limitações](docs/06-operations/capacitor-mobile-platform.md). A versão Capacitor ainda não substitui o aplicativo distribuído.
 
 ## Prescrição de treinos
 

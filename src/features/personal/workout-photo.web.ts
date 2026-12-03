@@ -1,6 +1,16 @@
 import * as DocumentPicker from 'expo-document-picker';
 import {invalidPhotoMessage,validatePhotoFile} from './photo-input';
+import { isCapacitor, nativePhoto } from '../native/capacitor';
+export async function prepareNativePhoto(camera: boolean): Promise<string | null> {
+  const value = await nativePhoto(camera); if (!value) return null;
+  const match = value.match(/^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\r\n]+)$/i);
+  if (!match) throw new Error(invalidPhotoMessage);
+  const bytes = Uint8Array.from(atob(match[2]), character => character.charCodeAt(0));
+  validatePhotoFile({fileSize: bytes.length, mimeType: match[1]});
+  return prepareWorkoutPhoto(new Blob([bytes], {type: match[1]}));
+}
 export async function pickWorkoutPhoto():Promise<string|null>{
+  if (isCapacitor()) return prepareNativePhoto(false);
   const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],multiple:false,base64:false});
   if(result.canceled)return null;const file=result.assets[0].file;
   if(!file)throw new Error(invalidPhotoMessage);validatePhotoFile({fileSize:file.size,mimeType:file.type});

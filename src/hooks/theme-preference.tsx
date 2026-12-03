@@ -3,6 +3,7 @@ import { Platform, useColorScheme as useSystemColorScheme } from "react-native";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { Palette } from '@/constants/palette';
+import { isCapacitor, readNativeSetting, writeNativeSetting } from '@/features/native/capacitor';
 
 type ThemeMode = "light" | "dark";
 type ThemePreference = { scheme: ThemeMode; toggleTheme: () => void };
@@ -24,7 +25,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     let active = true;
     async function restore() {
       try {
-        const stored = Platform.OS === "web" ? window.localStorage.getItem(storageKey) : await SecureStore.getItemAsync(storageKey);
+        const stored = isCapacitor() ? await readNativeSetting(storageKey) : Platform.OS === "web" ? window.localStorage.getItem(storageKey) : await SecureStore.getItemAsync(storageKey);
         if (active && !changed.current && (stored === "light" || stored === "dark")) setPreference(stored);
       } catch { /* Sem armazenamento, a alternância continua funcionando nesta sessão. */ }
     }
@@ -45,7 +46,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     changed.current = true;
     setPreference(next);
     writes.current = writes.current.then(async () => {
-      if (Platform.OS === "web") window.localStorage.setItem(storageKey, next);
+      if (isCapacitor()) { await writeNativeSetting(storageKey, next); window.localStorage.setItem(storageKey, next); }
+      else if (Platform.OS === "web") window.localStorage.setItem(storageKey, next);
       else await SecureStore.setItemAsync(storageKey, next);
     }).catch(() => {});
   }

@@ -3,6 +3,15 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/camera": "8.2.7",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/preferences": "8.0.1",
+    "@capacitor/screen-orientation": "8.0.2",
+    "@capacitor/splash-screen": "8.0.2",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -50,6 +59,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@electric-sql/pglite": "^0.5.8",
     "@electric-sql/pglite-pgvector": "^0.0.9",
     "@expo/image-utils": "0.11.4",
@@ -128,7 +138,12 @@
     "php:package-test": "node --test scripts/php/release.test.mjs",
     "php:browser": "node scripts/php/browser-test.mjs",
     "php:export": "node scripts/php/export-sqlite.mjs",
-    "php:sql": "node scripts/php/export-sql.mjs"
+    "php:sql": "node scripts/php/export-sql.mjs",
+    "capacitor:prepare": "node scripts/capacitor/prepare.mjs",
+    "capacitor:web": "expo export --platform web --output-dir data/capacitor-web",
+    "capacitor:sync": "npm run capacitor:prepare && cap sync android",
+    "capacitor:apk": "node scripts/capacitor/build.mjs",
+    "capacitor:open": "cap open android"
   },
   "private": true,
   "engines": {

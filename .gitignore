@@ -60,3 +60,15 @@ backend-php/config.php
 backend-php/storage/
 firebase-debug.log*
 native-android/app/google-services.json
+native-capacitor/android/.gradle/
+native-capacitor/android/build/
+native-capacitor/android/app/build/
+native-capacitor/android/local.properties
+native-capacitor/android/app/src/main/assets/public/
+native-capacitor/android/app/src/main/assets/capacitor.config.json
+native-capacitor/android/app/src/main/assets/capacitor.plugins.json
+native-capacitor/android/capacitor-cordova-android-plugins/
+native-capacitor/ios/App/App/public/
+native-capacitor/ios/App/App/capacitor.config.json
+native-capacitor/ios/App/Pods/
+native-capacitor/ios/App/DerivedData/

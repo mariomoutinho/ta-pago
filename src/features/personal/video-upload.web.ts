@@ -1,7 +1,13 @@
 import * as DocumentPicker from "expo-document-picker";
 import { apiBase } from "./api";
-export const pickVideo = () => DocumentPicker.getDocumentAsync({ type: "video/mp4", multiple: false, base64: false });
+import { isCapacitorAndroid, nativeRequest } from '../native/capacitor';
+export const pickVideo = async (): Promise<DocumentPicker.DocumentPickerResult> => isCapacitorAndroid() ? await nativeRequest('pickVideo') as DocumentPicker.DocumentPickerResult : DocumentPicker.getDocumentAsync({ type: "video/mp4", multiple: false, base64: false });
 export async function uploadVideo(asset: DocumentPicker.DocumentPickerAsset, progress: (value: number) => void): Promise<string> {
+  if (isCapacitorAndroid()) {
+    progress(1); const result = await nativeRequest('uploadVideo', { uri: asset.uri });
+    if (typeof result.url !== 'string') throw new Error('Não foi possível enviar o vídeo.');
+    progress(100); return result.url;
+  }
   if (!asset.file) throw new Error("Selecione o vídeo novamente.");
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
