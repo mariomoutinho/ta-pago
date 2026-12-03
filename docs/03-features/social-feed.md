@@ -44,7 +44,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -73,7 +73,7 @@ Calendário, pendências e registro de atividades foram movidos para Perfil reut
 
 O histórico aberto pelo calendário lista as publicações próprias vinculadas à atividade e permite excluí-las. A confirmação é compartilhada com o menu do feed: pode-se excluir somente a publicação ou também a atividade do calendário. Cancelar não altera os registros. A opção de calendário é enviada explicitamente como `deleteFromCalendar`; por padrão a atividade é preservada. A transação verifica autoria e propriedade da sessão, marca o post como excluído e, se solicitado, retira a sessão concluída das estatísticas usando status `ABANDONED`, remove seu evento WorkoutCompletion e recalcula a sequência do plano com os eventos restantes. Fotografias/snapshots e outras publicações da mesma atividade são preservados. O calendário é atualizado após sucesso; falhas mantêm o diálogo disponível para nova tentativa. Não requer migração de banco.
 
-O mesmo histórico oferece **Excluir atividade do calendário**, mesmo sem publicação no feed ou após sua exclusão. `DELETE /api/me/training-sessions/:id` exige confirmação e propriedade da conta, aceita somente registros concluídos e reutiliza a mesma remoção das estatísticas e reconciliação da sequência. Repetir a remoção já concluída não duplica efeitos. Essa ação mantém as publicações do feed; removê-las continua sendo uma escolha separada. Para registros antigos de conclusão, a conversão existente para TrainingSession ocorre somente depois da confirmação. Após sucesso o diálogo fecha, a contagem diminui e o dia permanece marcado enquanto houver outra atividade.
+O mesmo histórico oferece **Excluir atividade do calendário**, mesmo sem publicação no feed ou após sua exclusão. A confirmação pergunta se o aluno deseja excluir também as publicações vinculadas no feed, com as opções Excluir só do calendário, Excluir do calendário e do feed e Cancelar. `DELETE /api/me/training-sessions/:id` exige confirmação e propriedade da conta, aceita somente registros concluídos e reutiliza a mesma remoção das estatísticas e reconciliação da sequência. O parâmetro booleano `deleteFromFeed` é falso por padrão; quando verdadeiro, remove logicamente todas as publicações próprias vinculadas àquela sessão na mesma transação. Outras atividades e publicações são preservadas. Repetir a remoção já concluída não duplica efeitos e permite remover depois as publicações de uma atividade já retirada do calendário. Para registros antigos de conclusão, a conversão existente para TrainingSession ocorre somente depois da confirmação. Após sucesso o diálogo fecha, a contagem diminui e o dia permanece marcado enquanto houver outra atividade.
 
 ## Rotas e componentes
 

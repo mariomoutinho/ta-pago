@@ -190,3 +190,27 @@ it('sair do grupo revoga acesso inclusive ao autor e aos bytes das fotos de grup
   expect((await agents[0].get(groupPost.media[0].url)).status).toBe(404);
   expect((await get(1,'/posts/'+groupPost.id)).status).toBe(200);
 });
+
+it('exclusão pelo calendário pergunta se remove o feed e restringe a remoção às publicações vinculadas', async () => {
+  const local = request.agent(app), foreign = request.agent(app);
+  await local.post('/api/auth/register').set(headers).send({name:'Escolha calendário',email:'calendar-choice@example.test',password:'teste123',role:'student'});
+  await foreign.post('/api/auth/register').set(headers).send({name:'Outro calendário',email:'calendar-choice-other@example.test',password:'teste123',role:'student'});
+  await local.put('/api/social/profile').set(headers).send({});
+  const unrelated = await local.post('/api/social/posts').set(headers).send({requestId:'calendar-choice-unrelated',caption:'Outra publicação',modality:'Corrida'});
+  for (const removeFeed of [false,true]) {
+    const s = await local.post('/api/me/training-sessions').set(headers).send({requestId:'calendar-choice-session-'+removeFeed,name:'Escolha calendário',modality:'Corrida',startedAt:'2026-02-04T08:00:00-03:00',durationSeconds:1800});
+    const posts=[];
+    for(let i=0;i<2;i++) posts.push((await local.post('/api/social/posts').set(headers).send({requestId:`calendar-choice-post-${removeFeed}-${i}`,caption:'Vinculada',modality:'Corrida',sessionId:s.body.id})).body.id);
+    const endpoint='/api/me/training-sessions/'+s.body.id;
+    expect((await foreign.delete(endpoint).set(headers).send({confirm:true,deleteFromFeed:true})).status).toBe(404);
+    expect((await local.delete(endpoint).set(headers).send({confirm:true,deleteFromFeed:'sim'})).status).toBe(400);
+    expect((await local.delete(endpoint).set(headers).send({confirm:true,deleteFromFeed:removeFeed})).status).toBe(200);
+    expect(await db.socialPost.count({where:{id:{in:posts},deletedAt:null}})).toBe(removeFeed?0:2);
+    expect((await local.get('/api/me/workout-calendar/day?date=2026-02-04')).body).toEqual([]);
+    if(!removeFeed) {
+      expect((await local.delete(endpoint).set(headers).send({confirm:true,deleteFromFeed:true})).status).toBe(200);
+      expect(await db.socialPost.count({where:{id:{in:posts},deletedAt:null}})).toBe(0);
+    }
+  }
+  expect((await db.socialPost.findUniqueOrThrow({where:{id:unrelated.body.id}})).deletedAt).toBeNull();
+});

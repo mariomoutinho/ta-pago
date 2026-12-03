@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
-import { Button, Confirm, Dialog, Label, Notice } from '@/components/personal/ui';
+import { Button, Dialog, Label, Notice } from '@/components/personal/ui';
 import { DeletePublication } from '@/components/social/delete-publication';
 import { api, formatDate, message } from '@/features/personal/api';
 import { useResource } from '@/features/personal/use-resource';
@@ -51,11 +51,22 @@ function SessionHistory({ value, close, dismiss, changed }: { value: Historical;
     try { const photo = pending ?? await selectSessionPhoto(); if (!photo) return; setPending(photo); const record = await materialize(); await api(`/me/training-sessions/${record.id}/photos`,'POST',photo); setPending(null); await refresh(record.id); }
     catch(e) { setError(message(e)); } finally { setBusy(false); }
   }
-  if (removingActivity) return <Confirm title="Excluir atividade do calendário?" description="Esta atividade será removida do calendário e das estatísticas de treinos. As publicações do feed, se houver, serão mantidas." onClose={() => setRemovingActivity(false)} onConfirm={async () => {
-    const record = await materialize();
-    await api(`/me/training-sessions/${record.id}`, 'DELETE', { confirm: true });
-    changed(); dismiss();
-  }} />;
+  async function removeActivity(deleteFromFeed: boolean) {
+    setBusy(true); setError('');
+    try {
+      const record = await materialize();
+      await api(`/me/training-sessions/${record.id}`, 'DELETE', { confirm: true, deleteFromFeed });
+      changed(); dismiss();
+    } catch (failure) { setError(message(failure)); } finally { setBusy(false); }
+  }
+  if (removingActivity) return <Dialog title="Excluir atividade do calendário?" onClose={() => { if (!busy) setRemovingActivity(false); }}><View style={{ gap: 12 }}>
+    <Notice error>{error}</Notice>
+    <Label>Deseja excluir também as publicações desta atividade no feed?</Label>
+    <Label size={12} muted>A atividade será removida do calendário e das estatísticas. A exclusão do feed afeta somente as publicações vinculadas a esta atividade.</Label>
+    <Button disabled={busy} variant="secondary" onPress={() => void removeActivity(false)}>Excluir só do calendário</Button>
+    <Button disabled={busy} variant="danger" onPress={() => void removeActivity(true)}>Excluir do calendário e do feed</Button>
+    <Button disabled={busy} variant="secondary" onPress={() => setRemovingActivity(false)}>Cancelar</Button>
+  </View></Dialog>;
   if (shareCompletion && session?.workoutId) return <CompletionDialog workout={{ id: session.workoutId,name: session.name,subtitle: '',instructions: '',exercises: session.prescription.exercises }} completionId={shareCompletion} close={() => setShareCompletion(null)} reload={async () => { await refresh(); }} recording={false} error="" retry={() => {}} totalSets={session.sessionSnapshot?.exercises.reduce((sum,item)=>sum+item.sets.length,0) ?? 0} returnLabel="Voltar ao histórico" />;
   return <Dialog title={editing ? 'Editar atividade' : 'Histórico da sessão'} onClose={() => { if (!busy) dismiss(); }} closeOnBackdrop><View style={{ gap: 12 }}><Notice error>{error}</Notice>{editing ? <EditActivity key={session.id} session={session} cancel={() => setEditing(false)} saved={async () => { await refresh(); setEditing(false); }} /> : <>
     <Label size={18} bold>{session.name}</Label><Label>{session.modality} · {formatDate(session.localDate)}</Label><Label size={12} muted>Início: {sessionTime(session.startedAt)}</Label><Label size={12} muted>Conclusão: {sessionTime(session.endedAt)}</Label><Label size={12} muted>{session.durationSeconds !== null ? `Duração: ${Math.floor(session.durationSeconds/60)} min` : 'Duração não registrada nesta sessão antiga.'}</Label>

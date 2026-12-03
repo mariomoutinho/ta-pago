@@ -65,7 +65,11 @@ $kept=callSocial('a','DELETE','/posts/'.$deletePosts[0]['id'],['confirm'=>true])
 $detail=(new \TaPago\App($db,$config))->handle('GET','/me/training-sessions/'.$deleteSession['id']);expectSocial(array_column($detail['publications'],'id')===[$deletePosts[1]['id']],'Histórico lista somente publicações próprias não excluídas');
 $removed=callSocial('a','DELETE','/posts/'.$deletePosts[1]['id'],['confirm'=>true,'deleteFromCalendar'=>true]);expectSocial($removed['calendarRemoved']&&$db->required('TrainingSession','id=?',[$deleteSession['id']])['status']==='ABANDONED','Excluir também calendário retira evento concluído');
 $calendarOnly=$db->create('TrainingSession',['accountId'=>'a','requestId'=>'calendar-only-fixture','name'=>'Sem publicação','modality'=>'Corrida','status'=>'COMPLETED','localDate'=>'2026-02-03','startedAt'=>'2026-02-03T11:00:00.000Z','prescription'=>['exercises'=>[]]]);
+$calendarFeed=[];foreach(['first','second'] as $kind)$calendarFeed[]=callSocial('a','POST','/posts',['requestId'=>'calendar-feed-choice-'.$kind,'caption'=>'Vinculada '.$kind,'modality'=>'Corrida','sessionId'=>$calendarOnly['id']]);
 $_COOKIE['tapago_session_php']=$tokens['a'];
 $removed=(new \TaPago\App($db,$config))->handle('DELETE','/me/training-sessions/'.$calendarOnly['id'],['confirm'=>true]);
 expectSocial($removed['ok']&&$db->required('TrainingSession','id=?',[$calendarOnly['id']])['status']==='ABANDONED','Calendário exclui atividade sem publicação');
+foreach($calendarFeed as $p)expectSocial($db->required('SocialPost','id=?',[$p['id']])['deletedAt']===null,'Calendário mantém publicações por padrão');
+(new \TaPago\App($db,$config))->handle('DELETE','/me/training-sessions/'.$calendarOnly['id'],['confirm'=>true,'deleteFromFeed'=>true]);
+foreach($calendarFeed as $p)expectSocial($db->required('SocialPost','id=?',[$p['id']])['deletedAt']!==null,'Escolha explícita remove publicações vinculadas');
 echo "$checks verificações sociais PHP/MySQL passaram.\n";

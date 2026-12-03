@@ -122,12 +122,43 @@ for (const theme of ['dark', 'light']) test(`excluir atividade sem publicação 
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await page.getByRole('button', { name: 'Excluir atividade do calendário', exact: true }).click();
   await page.screenshot({ path: `data/calendar-only-delete-${theme}.png`, animations: 'disabled' });
-  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await page.getByRole('button', { name: 'Excluir só do calendário', exact: true }).click();
   await expect(page.getByTestId('student-month-total')).toHaveText('1');
   await calendar.getByRole('button', { name: /^01\/12\/2026, 1 treino concluído/ }).click();
   await page.getByRole('button', { name: 'Consultar sessão postagem apagada', exact: true }).click();
   await page.getByRole('button', { name: 'Excluir atividade do calendário', exact: true }).click();
-  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await page.getByRole('button', { name: 'Excluir só do calendário', exact: true }).click();
   await expect(calendar.getByRole('button', { name: '01/12/2026, Sem registro', exact: true })).toBeVisible();
+  await expect(page.getByTestId('student-month-total')).toHaveText('0');
+});
+
+for(const theme of ['dark','light']) test(`calendário oferece excluir também do feed: ${theme}`,async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-03T18:00:00Z'));
+  await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);
+  await page.setViewportSize({width:393,height:852});
+  await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno escolha feed',email:`calendar-feed-choice-${theme}@example.test`,password:'teste123',role:'student'}});
+  await page.request.put(base+'/api/social/profile',{headers,data:{}});
+  const records=[];
+  for(const day of ['01','02']) {
+    const s=await(await page.request.post(base+'/api/me/training-sessions',{headers,data:{requestId:`choice-session-${theme}-${day}`,name:'Corrida '+day,modality:'Corrida',startedAt:`2026-12-${day}T08:00:00-03:00`,durationSeconds:1800}})).json();
+    const posts=[];
+    for(let i=0;i<2;i++)posts.push(await(await page.request.post(base+'/api/social/posts',{headers,data:{requestId:`choice-post-${theme}-${day}-${i}`,caption:'Postagem vinculada '+i,modality:'Corrida',sessionId:s.id}})).json());
+    records.push({day,session:s,posts});
+  }
+  await page.goto(base+'/perfil');
+  const calendar=page.getByTestId('student-calendar');
+  for(const {day,session,posts} of records){
+    await calendar.getByRole('button',{name:new RegExp(`^${day}/12/2026, 1 treino concluído`)}).click();
+    await page.getByRole('button',{name:'Consultar sessão Corrida '+day,exact:true}).click();
+    await page.getByRole('button',{name:'Excluir atividade do calendário',exact:true}).click();
+    await expect(page.getByText('Deseja excluir também as publicações desta atividade no feed?',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+    expect((await db.trainingSession.findUniqueOrThrow({where:{id:session.id}})).status).toBe('COMPLETED');
+    await page.getByRole('button',{name:'Excluir atividade do calendário',exact:true}).click();
+    await page.screenshot({path:`data/calendar-feed-choice-${theme}.png`,animations:'disabled'});
+    await page.getByRole('button',{name:day==='01'?'Excluir só do calendário':'Excluir do calendário e do feed',exact:true}).click();
+    await expect(calendar.getByRole('button',{name:`${day}/12/2026, Sem registro`,exact:true})).toBeVisible();
+    expect(await db.socialPost.count({where:{id:{in:posts.map(p=>p.id)},deletedAt:null}})).toBe(day==='01'?2:0);
+  }
   await expect(page.getByTestId('student-month-total')).toHaveText('0');
 });

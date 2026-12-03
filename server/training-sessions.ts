@@ -40,11 +40,12 @@ export async function reconcileSequence(tx: Tx, planId: string) {
   return { planId, planTitle: plan.title, ...state, workout: plan.workouts.find(w => w.id === state.nextWorkoutId) ?? null };
 }
 
-export async function removeCalendarSession(tx: Tx, id: string, accountId: string) {
+export async function removeCalendarSession(tx: Tx, id: string, accountId: string, deleteFromFeed = false, deletedAt = new Date()) {
   const session = await tx.trainingSession.findFirst({ where: { id, accountId } });
   if (!session) throw new HttpError(404, 'Atividade indisponível');
+  if (!['COMPLETED', 'ABANDONED'].includes(session.status)) throw new HttpError(409, 'Exclua apenas atividades concluídas.');
+  if (deleteFromFeed) await tx.socialPost.updateMany({ where: { sessionId: id, authorId: accountId, deletedAt: null }, data: { deletedAt } });
   if (session.status === 'ABANDONED') return;
-  if (session.status !== 'COMPLETED') throw new HttpError(409, 'Exclua apenas atividades concluídas.');
   await tx.trainingSession.update({ where: { id }, data: { status: 'ABANDONED', activeKey: null } });
   await tx.workoutCompletion.deleteMany({ where: { sessionId: id } });
   if (session.planId && await tx.workoutPlan.findUnique({ where: { id: session.planId } })) {
@@ -215,8 +216,8 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
     res.json(serialize(result));
   });
   router.delete('/me/training-sessions/:id', async (req, res) => {
-    z.object({ confirm: z.literal(true) }).strict().parse(req.body);
-    await db.$transaction(tx => removeCalendarSession(tx, String(req.params.id), account(res)));
+    const data = z.object({ confirm: z.literal(true), deleteFromFeed: z.boolean().default(false) }).strict().parse(req.body);
+    await db.$transaction(tx => removeCalendarSession(tx, String(req.params.id), account(res), data.deleteFromFeed, new Date(now())));
     res.json({ ok: true });
   });
   router.get('/me/training-sessions/:id', async (req, res) => {
