@@ -2481,7 +2481,8 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await expect(page.getByText("Escolha um preset", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click();
   await expect(page.getByLabel("Carga 1", { exact: true })).toHaveCount(0);
-  await page.getByLabel("Tempo 1", { exact: true }).fill("20");
+  await page.getByLabel("Série/repetições 1", { exact: true }).fill("3x1");
+  await page.getByLabel("Tempo 1", { exact: true }).fill("30-45");
   await page.getByRole("button", { name: "Adicionar série", exact: true }).click();
   await page.getByRole("radio", { name: "Tipo da série: Corrida", exact: true }).click();
   await page.getByRole("button", { name: "Confirmar tipo", exact: true }).click();
@@ -2498,7 +2499,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await expect(page.getByText("Rascunho salvo. O aluno ainda não vê os treinos. Toque em Liberar para o aluno quando estiver pronto.", { exact: true })).toBeVisible();
   const saved = (await (await page.request.get(endpoint)).json())[0];
   expect(saved.workouts[0].exercises[0].series).toEqual([
-    { type: "repetitions-time", sets: 1, repetitions: "1", load: null, restSeconds: null, durationSeconds: 20 },
+    { type: "repetitions-time", sets: 3, repetitions: "1", load: null, restSeconds: null, durationSeconds: 30, durationSecondsMax: 45 },
     { type: "running", sets: 1, repetitions: "", load: null, restSeconds: null, durationSeconds: 600, distance: 2.5, speed: 15 },
   ]);
   await page.getByRole("button", { name: "Adicionar exercício", exact: true }).click();
@@ -2514,7 +2515,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ações de Alongamento teste', exact: true }).last().click();
   await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
-  await expect(page.getByLabel("Tempo 1", { exact: true }).filter({ visible: true })).toHaveValue("20");
+  await expect(page.getByLabel("Tempo 1", { exact: true }).filter({ visible: true })).toHaveValue("30-45");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/series-types-mobile.png", fullPage: true });

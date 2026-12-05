@@ -438,7 +438,7 @@ it("valida datas, números, nomes, ativação vazia e edição concorrente", asy
   ).toBe(400);
 });
 it("persiste linhas de séries e isola presets por personal", async () => {
-  const series = [{ sets: 3, repetitions: "8-12", load: 15, restSeconds: 60 }, { sets: 1, repetitions: "15", load: 10, restSeconds: 90 }];
+  const series = [{ sets: 3, repetitions: "8-12", load: 15, restSeconds: 60 }, { type: 'repetitions-time', sets: 3, repetitions: "1", load: null, restSeconds: 60, durationSeconds: 30, durationSecondsMax: 45 }];
   const response = await personal.put(`/api/workout-plans/${plan.id}`).set(header).send({ ...plan,
     workouts: plan.workouts.map((w: any, i: number) => i ? w : { ...w, exercises: w.exercises.map((e: any) => ({ ...e, series })) }),
   });

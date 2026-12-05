@@ -12,7 +12,7 @@ export const seriesTypes: { value: SeriesType; label: string }[] = [
 export type SeriesField = { key: "combined" | "load" | "durationSeconds" | "restSeconds" | "incline" | "distance" | "speed" | "notes" | "cadence"; label: string; numeric?: boolean };
 export function seriesFields(type: SeriesType): SeriesField[] {
   const combined: SeriesField = { key: "combined", label: "Série/rep" };
-  const time: SeriesField = { key: "durationSeconds", label: "Tempo (s)", numeric: true };
+  const time: SeriesField = { key: "durationSeconds", label: "Tempo (s)" };
   const rest: SeriesField = { key: "restSeconds", label: "Intervalo (s)", numeric: true };
   const load: SeriesField = { key: "load", label: "Carga (kg)", numeric: true };
   if (type === "notes") return [{ key: "notes", label: "Observações" }];
@@ -29,5 +29,15 @@ export function initialSeries(item: Prescription): SeriesRow[] {
 }
 export function seriesValue(row: SeriesRow, key: SeriesField["key"]): string {
   if (key === "combined") return `${row.sets}/${row.repetitions}`;
+  if (key === "durationSeconds" && row.durationSeconds != null && row.durationSecondsMax != null) return `${row.durationSeconds}-${row.durationSecondsMax}`;
   return row[key] == null ? "" : String(row[key]);
+}
+
+/** Mantém segundos fixos compatíveis e representa a faixa sem perder os limites. */
+export function parseSeriesDuration(value: string) {
+  const input = value.trim();
+  if (!input) return { durationSeconds: null };
+  const range = input.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+  if (range) return { durationSeconds: Number(range[1]), durationSecondsMax: Number(range[2]) };
+  return { durationSeconds: /^\d+$/.test(input) ? Number(input) : NaN };
 }

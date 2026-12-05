@@ -115,12 +115,21 @@
     "tests/personal/input-format.test.ts",
     "docs/03-features/student-training-sessions.md",
     "server/training-sessions.ts",
-    "backend-php/src/TrainingSessions.php"
+    "backend-php/src/TrainingSessions.php",
+    "shared/workouts.ts",
+    "shared/series.ts",
+    "shared/preset-summary.ts",
+    "src/components/workouts/series-editor.tsx",
+    "tests/personal/series-duration.test.ts",
+    "tests/personal/workouts.test.ts",
+    "backend-php/src/Workouts.php",
+    "backend-php/tests/series-duration.php",
+    "scripts/php/test.mjs"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.28.0",
+  "version": "4.29.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -136,6 +145,10 @@
 ---
 
 # Módulo Personal integrado
+
+## Faixa de tempo nos presets e prescrições
+
+O campo Tempo (s) das linhas de séries aceita um inteiro, como 30, ou uma faixa crescente, como 30-45 (também com travessão curto: 30–45). Ambos os limites são inteiros não negativos, até 1.000.000 segundos. A faixa é persistida em durationSeconds e durationSecondsMax no JSON da linha, preservada ao salvar, copiar, aplicar e editar presets e treinos. O resumo e a prescrição do aluno exibem 30-45 s; valores fixos anteriores continuam compatíveis. O campo Série/rep aceita 3/1, 3x1 ou 3×1. Intervalo permanece inteiro. A faixa descreve o tempo de execução prescrito; não altera o cronômetro de descanso. Express e PHP validam que o limite final não antecede o inicial.
 
 ## Meu perfil do aluno
 

@@ -4,7 +4,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { api, message } from "@/features/personal/api";
 import { Button, Choices, Dialog, Field, Label, Notice } from "@/components/personal/ui";
 import { seriesSchema, type Prescription, type SeriesRow } from "../../../shared/workouts";
-import { initialSeries, seriesFields, seriesTypes, seriesValue, type SeriesType } from "../../../shared/series";
+import { initialSeries, parseSeriesDuration, seriesFields, seriesTypes, seriesValue, type SeriesType } from "../../../shared/series";
 import { PresetPicker } from "./preset-picker";
 import Plus from 'lucide-react-native/icons/plus';
 import Copy from 'lucide-react-native/icons/copy';
@@ -19,9 +19,9 @@ function SeriesAction({ modern, title, icon, onPress, primary = false, disabled 
 const display = (rows: SeriesRow[]): Row[] => rows.map(r => ({ type: r.type ?? "repetitions-load", values: Object.fromEntries(seriesFields(r.type ?? "repetitions-load").map(f => [f.key, seriesValue(r, f.key)])) }));
 function parse(rows: Row[]) {
   return seriesSchema.parse(rows.map(row => {
-    const parts = (row.values.combined ?? "1/").split("/");
+    const parts = (row.values.combined ?? "1/").split(/\s*[/x×]\s*/i);
     const values = Object.fromEntries(seriesFields(row.type).filter(f => f.key !== "combined").map(f => [f.key, f.numeric ? row.values[f.key]?.trim() ? Number(row.values[f.key].replace(",", ".")) : null : row.values[f.key] ?? ""]));
-    return { type: row.type, sets: Number(parts[0]), repetitions: parts[1] ?? "", load: null, restSeconds: null, ...values };
+    return { type: row.type, sets: parts.length === 2 ? Number(parts[0]) : NaN, repetitions: parts[1] ?? "", load: null, restSeconds: null, ...values, ...(seriesFields(row.type).some(f => f.key === 'durationSeconds') ? parseSeriesDuration(row.values.durationSeconds ?? '') : {}) };
   }));
 }
 export function SeriesEditor({ item, save, onDirty, draft = false, disabled = false, saveLabel, initialSavingPreset = false, presetTools = true, presetOnly = false, onPresetSaved, onPresetCancel, presentation }: { item: Prescription; save: (series: SeriesRow[]) => Promise<void>; onDirty?: (dirty: boolean) => void; draft?: boolean; disabled?: boolean; saveLabel?: string; initialSavingPreset?: boolean; presetTools?: boolean; presetOnly?: boolean; onPresetSaved?: () => void; onPresetCancel?: () => void; presentation?: 'prescription' }) {
@@ -44,7 +44,7 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
     operationLock.current = true;
     setBusy(true); setError(""); setSuccess("");
     try { await action(); }
-    catch (e) { setError(e instanceof Error && e.name === "ZodError" ? "Confira os campos: série/rep (ex.: 3/15), valores não negativos e tempo/intervalo em segundos inteiros." : message(e)); }
+    catch (e) { setError(e instanceof Error && e.name === "ZodError" ? "Confira os campos: série/rep (ex.: 3/15 ou 3x15), tempo em segundos (ex.: 30 ou 30-45), intervalo inteiro e valores não negativos. Nas faixas, o tempo final deve ser maior ou igual ao inicial." : message(e)); }
     finally { operationLock.current = false; setBusy(false); }
   }
   const chooseType = (type: SeriesType) => {
@@ -63,7 +63,7 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: modern ? 16 : 6, alignItems: "flex-end" }}>
           {seriesFields(row.type).map(field => <View key={field.key} style={{ flex: 1, minWidth: field.key === "notes" ? 170 : modern ? 140 : 74, gap: modern ? 8 : 4 }}>
             <Label size={modern ? 13 : 11} bold>{field.label}</Label>
-            <TextInput accessibilityLabel={`${field.key === "combined" ? "Série/repetições" : field.label.replace(/ \(.*\)/, "")} ${index + 1}`} value={row.values[field.key] ?? ""} editable={!busy} keyboardType={field.numeric ? "decimal-pad" : "default"} multiline={field.key === "notes"}
+            <TextInput accessibilityLabel={`${field.key === "combined" ? "Série/repetições" : field.label.replace(/ \(.*\)/, "")} ${index + 1}`} value={row.values[field.key] ?? ""} placeholder={field.key === 'durationSeconds' ? 'Ex.: 30 ou 30-45' : undefined} placeholderTextColor={t.textSecondary} editable={!busy} keyboardType={field.numeric ? "decimal-pad" : "default"} multiline={field.key === "notes"}
               onChangeText={value => change(rows.map((r, i) => i === index ? { ...r, values: { ...r.values, [field.key]: value } } : r))}
               style={{ minHeight: modern ? 46 : 40, padding: modern ? 12 : 6, fontSize: modern ? 15 : undefined, borderWidth: 1, borderRadius: modern ? 10 : 4, borderColor: t.border, color: t.text, backgroundColor: t.backgroundElement }} />
           </View>)}

@@ -13,6 +13,7 @@ const run = (args, env=process.env) => {
 run(['backend-php/tests/session-persistence.php']);
 run(['backend-php/tests/activity-edit.php']);
 run(['backend-php/tests/catalog-contract.php']);
+run(['backend-php/tests/series-duration.php']);
 const name='tapago_test_'+randomBytes(6).toString('hex');
 const config=run(['backend-php/tests/setup.php',name]);
 const env={...process.env,TAPAGO_CONFIG:config,TAPAGO_PRIVATE_DIR:path.resolve('backend-php')};
@@ -212,7 +213,9 @@ try {
 
   const prepared=await req(teacher,'POST','/workout-templates',{name:'Modelo',exercises:[{exerciseId:ex.id}]},201);
   await req(other,'PUT',`/workout-templates/${prepared.id}`,prepared,404);
-  await req(teacher,'POST','/prescription-presets',{name:'Alongar 20s',series:[{type:'repetitions-time',sets:1,repetitions:'1',durationSeconds:20}]},201);
+  const timedPreset = await req(teacher,'POST','/prescription-presets',{name:'Isometria 30-45s',series:[{type:'repetitions-time',sets:3,repetitions:'1',durationSeconds:30,durationSecondsMax:45}]},201);
+  assert.equal(timedPreset.series[0].durationSecondsMax,45);
+  await req(teacher,'POST','/prescription-presets',{name:'Faixa invertida',series:[{type:'repetitions-time',sets:3,repetitions:'1',durationSeconds:45,durationSecondsMax:30}]},400);
   assert.equal((await req(teacher,'GET','/prescription-presets')).length,1);
   const program=await req(teacher,'POST','/programs',{name:'Programa',weeklyFrequency:3,cycleDays:30,workouts:[{name:'Treino',exercises:[{exerciseId:ex.id}]}]},201);
   assert.equal(program.workouts.length,1);

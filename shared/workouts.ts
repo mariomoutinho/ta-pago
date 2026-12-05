@@ -35,12 +35,15 @@ export const seriesRowSchema = z.object({
   load: number,
   restSeconds: number.refine(v => v === null || Number.isInteger(v)),
   durationSeconds: z.number().int().min(0).max(1000000).nullable().optional(),
+  durationSecondsMax: z.number().int().min(0).max(1000000).nullable().optional(),
   incline: z.number().finite().min(0).max(1000000).nullable().optional(),
   distance: z.number().finite().min(0).max(1000000).nullable().optional(),
   speed: z.number().finite().min(0).max(1000000).nullable().optional(),
   notes: z.string().trim().max(10000).optional(),
   cadence: z.string().trim().max(10000).optional(),
 }).superRefine((row, ctx) => {
+  if (row.durationSecondsMax != null && (row.durationSeconds == null || row.durationSecondsMax < row.durationSeconds))
+    ctx.addIssue({ code: "custom", path: ["durationSecondsMax"], message: "Informe o tempo como 30 ou uma faixa crescente, como 30-45" });
   if ((!row.type || row.type.startsWith("repetitions")) && !row.repetitions)
     ctx.addIssue({ code: "custom", path: ["repetitions"], message: "Informe as repetições" });
 });

@@ -1,5 +1,5 @@
 import type { PrescriptionPreset, SeriesRow } from './workouts';
-import { seriesFields } from './series';
+import { seriesFields, seriesValue } from './series';
 
 export type PresetParameter = { label: string; value: string };
 const present = (value: unknown) => value !== null && value !== undefined && value !== '';
@@ -13,7 +13,7 @@ export function presetDetails(preset: PrescriptionPreset): { title: string; para
     title: preset.series.length > 1 ? `Configuração ${index + 1}` : '',
     parameters: seriesFields(row.type ?? 'repetitions-load').flatMap(field => {
       if (field.key === 'combined') return [{ label: 'Séries', value: String(row.sets) }, ...(row.repetitions ? [{ label: 'Repetições', value: row.repetitions }] : [])];
-      const value = row[field.key];
+      const value = field.key === 'durationSeconds' ? seriesValue(row, field.key) : row[field.key];
       if (!present(value)) return [];
       const labels: Record<string, string> = { restSeconds: 'Intervalo entre séries', durationSeconds: 'Tempo de execução', load: 'Carga', incline: 'Inclinação', distance: 'Distância', speed: 'Velocidade' };
       const units: Record<string, string> = { durationSeconds: ' s', load: ' kg', incline: '%', distance: ' km', speed: ' km/h' };
@@ -44,7 +44,7 @@ export function presetSummary(preset: PrescriptionPreset): string {
   const values = (key: 'repetitions' | 'durationSeconds' | 'restSeconds') => [...new Set(rows.filter(row => seriesFields(row.type ?? 'repetitions-load').some(field => field.key === (key === 'repetitions' ? 'combined' : key))).map(row => row[key]).filter(present))];
   const repValues = values('repetitions');
   if (repValues.length) parts.push(`${repValues.join(' / ')} ${repValues.length === 1 && repValues[0] === '1' ? 'repetição' : 'repetições'}`);
-  const times = values('durationSeconds');
+  const times = [...new Set(rows.filter(row => seriesFields(row.type ?? 'repetitions-load').some(field => field.key === 'durationSeconds')).map(row => seriesValue(row, 'durationSeconds')).filter(present))];
   if (times.length) parts.push(`${times.join(' / ')} s de execução`);
   const rest = values('restSeconds');
   if (rest.length) parts.push(rest.length === 1 && rest[0] === 0 ? 'sem intervalo' : `${rest.join(' / ')} s descanso`);

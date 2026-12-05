@@ -1232,6 +1232,18 @@
                             }
                           ]
                         },
+                        "durationSecondsMax": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "incline": {
                           "anyOf": [
                             {
@@ -1467,6 +1479,18 @@
               ]
             },
             "durationSeconds": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "durationSecondsMax": {
               "anyOf": [
                 {
                   "type": "integer",
@@ -1729,6 +1753,18 @@
               ]
             },
             "durationSeconds": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "durationSecondsMax": {
               "anyOf": [
                 {
                   "type": "integer",
@@ -2059,6 +2095,18 @@
           }
         ]
       },
+      "durationSecondsMax": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "incline": {
         "anyOf": [
           {
@@ -2165,6 +2213,18 @@
           ]
         },
         "durationSeconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationSecondsMax": {
           "anyOf": [
             {
               "type": "integer",
@@ -2515,6 +2575,18 @@
                       }
                     ]
                   },
+                  "durationSecondsMax": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "incline": {
                     "anyOf": [
                       {
@@ -2788,6 +2860,18 @@
                     ]
                   },
                   "durationSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "durationSecondsMax": {
                     "anyOf": [
                       {
                         "type": "integer",
@@ -3940,6 +4024,18 @@
                           ]
                         },
                         "durationSeconds": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "durationSecondsMax": {
                           "anyOf": [
                             {
                               "type": "integer",
