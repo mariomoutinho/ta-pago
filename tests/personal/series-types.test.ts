@@ -19,7 +19,7 @@ describe("tipos de séries", () => {
   });
   it("valida os sete tipos e preserva seus atributos", () => {
     for (const { value: type } of seriesTypes) {
-      const row = { type, sets: 1, repetitions: type.startsWith("repetitions") ? "1" : "", load: null, restSeconds: null, ...Object.fromEntries(seriesFields(type).filter(f => f.key !== "combined").map(f => [f.key, f.numeric ? 20 : "Instrução"])) };
+      const row = { type, sets: 1, repetitions: type.startsWith("repetitions") ? "1" : "", load: null, restSeconds: null, ...Object.fromEntries(seriesFields(type).filter(f => f.key !== "combined").map(f => [f.key, f.numeric || f.key === 'durationSeconds' ? 20 : "Instrução"])) };
       expect(seriesRowSchema.parse(row)).toEqual(row);
     }
     expect(seriesRowSchema.safeParse({ type: "running", sets: 1, repetitions: "", distance: -1 }).success).toBe(false);

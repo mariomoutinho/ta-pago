@@ -1,7 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import { prescriptionPresetSchema, type PrescriptionPreset } from '../../shared/workouts';
-import { presetDetails, presetSummary } from '../../shared/preset-summary';
+import { presetDetails, presetSummary, presetIndicators } from '../../shared/preset-summary';
 const preset = (data: unknown): PrescriptionPreset => ({ ...prescriptionPresetSchema.parse(data), id: 'synthetic-preset' });
+
+describe('indicadores compactos da biblioteca', () => {
+  const row = (values = {}) => ({ sets: 3, repetitions: '8-12', restSeconds: 60, ...values });
+  it('soma séries reais de todas as linhas sem mutação', () => {
+    const source = preset({ name: 'Uma linha não é uma série', series: [row(), row({ sets: 2 })] });
+    const before = JSON.stringify(source);
+    expect(presetIndicators(source)).toEqual({ sets: '5', effortLabel: 'Repetições', effort: '8–12', type: 'Repetições e carga', rest: '60 s' });
+    expect(JSON.stringify(source)).toBe(before);
+  });
+  it('mostra duração e tipo registrado sem inferir isometria do nome', () => {
+    const source = preset({ name: 'Isometria', series: [row({ type: 'repetitions-time', repetitions: '1', durationSeconds: 30, durationSecondsMax: 45 })] });
+    expect(presetIndicators(source)).toMatchObject({ sets: '3', effortLabel: 'Duração', effort: '30–45 s', type: 'Repetições e tempo' });
+    expect(presetIndicators(preset({ name: 'Isometria 30 s', series: [row()] })).effortLabel).toBe('Repetições');
+  });
+  it('preserva repetições com tempo e valores fixos', () => {
+    expect(presetIndicators(preset({ name: 'Ambos', series: [row({ type: 'repetitions-load-time', repetitions: '15', durationSeconds: 60 })] }))).toMatchObject({ effortLabel: 'Repetições / duração', effort: '15 rep · 60 s' });
+  });
+  it('diferencia ausência de descanso, zero e variação', () => {
+    expect(presetIndicators(preset({ name: 'Ausente', series: [row({ restSeconds: null })] })).rest).toBe('—');
+    expect(presetIndicators(preset({ name: 'Zero', series: [row({ restSeconds: 0 })] })).rest).toBe('Sem descanso');
+    expect(presetIndicators(preset({ name: 'Varia', series: [row({ restSeconds: null }), row({ restSeconds: 0 }), row()] })).rest).toBe('— / Sem descanso / 60 s');
+  });
+  it('inclui todas as repetições e limita resumos extensos com detalhes disponíveis', () => {
+    const source = preset({ name: 'Pirâmide', series: ['12', '10', '8', '6'].map(repetitions => row({ sets: 1, repetitions })) });
+    expect(presetIndicators(source)).toMatchObject({ sets: '4', effort: '12 / 10 / 8 / 6' });
+    source.series.push({ ...source.series[0], repetitions: '4' });
+    expect(presetIndicators(source).effort).toBe('Variável');
+    expect(presetDetails(source)).toHaveLength(5);
+  });
+  it('identifica tipos mistos e soma sets armazenados em todos os tipos, como a execução', () => {
+    const source = preset({ name: 'Misto', series: [row(), row({ type: 'running', repetitions: '', durationSeconds: 600, distance: 2 })] });
+    expect(presetIndicators(source)).toMatchObject({ sets: '6', type: 'Misto', effort: 'Misto' });
+    for (const type of ['running', 'time-incline', 'notes', 'cadence']) {
+      expect(presetIndicators(preset({ name: type, series: [row({ type, repetitions: '' })] })).sets).toBe('3');
+    }
+    expect(presetIndicators(preset({ name: 'Notas', series: [row({ type: 'notes', repetitions: '', restSeconds: 60, notes: 'Respire.' })] }))).toMatchObject({ effort: '—', type: 'Observações', rest: '—' });
+  });
+  it('exibe dados legados sem inventar classificação e trata preset vazio', () => {
+    expect(presetIndicators(preset({ name: 'Legado', series: [], configuration: { sets: 4, repetitions: '10', restSeconds: 0 } }))).toMatchObject({ sets: '4', effort: '10', type: 'Não informado', rest: 'Sem descanso' });
+    expect(presetIndicators(preset({ name: 'Vazio', series: [] }))).toMatchObject({ sets: '—', effort: '—', rest: '—' });
+  });
+});
 
 describe('resumo de presets usa valores reais sem alterar o original', () => {
   it('resume séries e repetições com descanso configurado', () => {

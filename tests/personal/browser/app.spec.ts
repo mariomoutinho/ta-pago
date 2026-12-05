@@ -3014,7 +3014,7 @@ test("catálogo cria pastas, clona, duplica, move e gerencia presets pela latera
   await page.getByRole('button',{name:'Sem pasta',exact:true}).click();
   await expect(page.getByText('Treino clonado',{exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Presets',exact:true}).click();
-  await page.getByRole('button',{name:'+ Criar preset',exact:true}).click();
+  await page.getByRole('button',{name:'Criar preset',exact:true}).click();
   await page.getByLabel('Nome do preset',{exact:true}).fill('Meu preset');
   await page.getByLabel('Série/repetições 1',{exact:true}).fill('3/12');
   await page.getByRole('button',{name:'Salvar preset',exact:true}).click();

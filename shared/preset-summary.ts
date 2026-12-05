@@ -1,5 +1,5 @@
 import type { PrescriptionPreset, SeriesRow } from './workouts';
-import { seriesFields, seriesValue } from './series';
+import { seriesFields, seriesTypes, seriesValue } from './series';
 
 export type PresetParameter = { label: string; value: string };
 const present = (value: unknown) => value !== null && value !== undefined && value !== '';
@@ -56,4 +56,51 @@ export function presetSummary(preset: PrescriptionPreset): string {
     if (c.restSeconds !== null) parts.push(c.restSeconds === 0 ? 'sem intervalo' : `${c.restSeconds} s descanso`);
   }
   return parts.join(' · ') || 'Configuração personalizada';
+}
+
+export type PresetIndicators = { sets: string; effortLabel: string; effort: string; type: string; rest: string };
+const readableRange = (value: string) => value.replace(/\s*[-–]\s*/g, '–');
+function distinct(values: string[]): string {
+  const unique = [...new Set(values)];
+  const joined = unique.join(' / ');
+  return unique.length > 4 || joined.length > 48 ? 'Variável' : joined || '—';
+}
+
+/** Resumo da listagem: mantém ausências, tipos reais e todas as linhas como fonte. */
+export function presetIndicators(preset: PrescriptionPreset): PresetIndicators {
+  const rows = preset.series;
+  if (!rows.length) {
+    const c = preset.configuration;
+    const timed = c?.durationSeconds != null;
+    const both = timed && !!c?.repetitions && c.repetitions !== '1';
+    return {
+      sets: c?.sets == null ? '—' : String(c.sets),
+      effortLabel: both ? 'Repetições / duração' : timed ? 'Duração' : 'Repetições',
+      effort: both ? `${readableRange(c!.repetitions)} rep · ${c!.durationSeconds} s` : timed ? `${c!.durationSeconds} s` : readableRange(c?.repetitions || '—'),
+      type: 'Não informado',
+      rest: c?.restSeconds == null ? '—' : c.restSeconds === 0 ? 'Sem descanso' : `${c.restSeconds} s`,
+    };
+  }
+  const measures = rows.map(row => {
+    const fields = seriesFields(row.type ?? 'repetitions-load');
+    const hasReps = fields.some(field => field.key === 'combined');
+    const hasTime = fields.some(field => field.key === 'durationSeconds');
+    const timed = hasTime && (row.durationSeconds != null || !hasReps);
+    const both = timed && hasReps && !!row.repetitions && row.repetitions !== '1';
+    const time = row.durationSeconds == null ? '—' : `${readableRange(seriesValue(row, 'durationSeconds'))} s`;
+    return {
+      label: both ? 'Repetições / duração' : timed ? 'Duração' : hasReps ? 'Repetições' : 'Configuração',
+      value: both ? `${readableRange(row.repetitions)} rep · ${time}` : timed ? time : hasReps ? readableRange(row.repetitions || '—') : '—',
+      rest: !fields.some(field => field.key === 'restSeconds') || row.restSeconds == null ? '—' : row.restSeconds === 0 ? 'Sem descanso' : `${row.restSeconds} s`,
+    };
+  });
+  const labels = [...new Set(measures.map(item => item.label))];
+  const types = [...new Set(rows.map(row => row.type ?? 'repetitions-load'))];
+  return {
+    sets: String(rows.reduce((total, row) => total + row.sets, 0)),
+    effortLabel: labels.length === 1 ? labels[0] : 'Repetições / duração',
+    effort: labels.length === 1 ? distinct(measures.map(item => item.value)) : 'Misto',
+    type: types.length === 1 ? seriesTypes.find(type => type.value === types[0])?.label ?? 'Não informado' : 'Misto',
+    rest: distinct(measures.map(item => item.rest)),
+  };
 }
