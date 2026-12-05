@@ -4,7 +4,7 @@
   "title": "Módulo Personal integrado",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-03",
+  "updated_at": "2026-12-05",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -93,6 +93,7 @@
     "src/components/personal/enrollment-notifications.tsx",
     "src/features/personal/push-device.web.ts",
     "tests/personal/push.test.ts",
+    "tests/personal/push-device-web.test.ts",
     "backend-php/tests/push.php",
     "src/app/cadastro/[token].tsx",
     "server/app.ts",
@@ -217,6 +218,8 @@ O sino no cabe?alho abre uma janela com as 100 novidades mais recentes, limitada
 Abrir a janela n?o apaga os avisos. Tocar em um item registra sua leitura e abre o destino; Marcar todas como lidas registra os itens apresentados. POST /notifications/read valida os IDs contra os eventos do pr?prio personal. A leitura persiste por conta no servidor, compartilhada entre aparelhos, com grava??o at?mica e trava. Cadastros pendentes abrem diretamente /alunos/cadastros, com Ver ficha, Aprovar e Recusar, sem exigir rolagem pela p?gina do link. Link de cadastro permanece dispon?vel separadamente.
 
 No primeiro acesso compatível, o aplicativo apresenta “Receber notificações?”, com “Permitir notificações” e “Agora não”. O pedido do sistema acontece ao tocar em Permitir. A escolha é lembrada neste aparelho; PWA instalado e APK têm convites próprios. O sino mantém as opções de ativar/desativar. No iPhone/iPad, Web Push exige iOS/iPadOS 16.4 ou superior e abertura pelo ícone da tela inicial. O APK Android 1.1.0 usa Firebase Cloud Messaging e canal nativo, com vínculo por conta e abertura do destino autenticado ao tocar. A versão 1.0.0 requer atualização; a implementação Expo executada fora desse contêiner continua sem provedor push. Consulte o [guia Android](../06-operations/android-apk.md).
+
+Se a inscrição Web Push falhar após a permissão, o aplicativo mantém as notificações desativadas e permite tentar novamente. No Brave, orienta conferir “Usar serviços do Google para mensagens push” em Configurações > Privacidade e segurança; em outros navegadores, orienta conferir conexão e configurações. Permissão bloqueada recebe mensagem própria. O erro técnico do provedor não é apresentado diretamente e as novidades continuam disponíveis pelo sino. Erros da API preservam sua mensagem e desfazem a inscrição.
 
 O PWA usa Push API, VAPID ES256 e worker dedicado sem cache offline. A notifica??o do sistema diz Novidade no T? Pago, com texto gen?rico, sem nomes ou informa??es de sa?de; tocar abre /notificacao e o setor do aviso ap?s autentica??o. Sair remove a inscri??o deste aparelho. Chaves e inscri??es cifradas permanecem no armazenamento privado existente; leituras ficam no subdiret?rio read. Preservar ambos nos deploys e backups.
 

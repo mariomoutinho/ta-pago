@@ -39,7 +39,19 @@ export async function enablePush(): Promise<PushState> {
   const registration = await navigator.serviceWorker.register("/notifications-sw.js", { scope: "/", updateViaCache: "none" });
   await navigator.serviceWorker.ready;
   const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));
-  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+  let subscription: PushSubscription;
+  try {
+    subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : '';
+    if (name === 'NotAllowedError' || Notification.permission === 'denied') {
+      throw new Error('Permita as notificações nas configurações do navegador e tente novamente.');
+    }
+    if ('brave' in navigator) {
+      throw new Error('O Brave não conseguiu ativar o serviço de notificações. Em Configurações > Privacidade e segurança, confira se “Usar serviços do Google para mensagens push” está ativado. Depois, tente novamente. Você pode continuar consultando as novidades pelo sino.');
+    }
+    throw new Error('O navegador não conseguiu conectar ao serviço de notificações. Confira sua conexão e as configurações de notificações do navegador e tente novamente. Você pode continuar consultando as novidades pelo sino.');
+  }
   try { await api("/notifications/subscribe", "POST", { endpoint: subscription.endpoint }); }
   catch (error) { await subscription.unsubscribe(); throw error; }
   return { supported: true, enabled: true, blocked: false };

@@ -665,7 +665,7 @@
     },
     {
       "source_path": "src/features/personal/push-device.web.ts",
-      "sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17"
+      "sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480"
     },
     {
       "source_path": "src/features/personal/rest-alarm.ts",
@@ -978839,7 +978839,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -978856,7 +978856,7 @@
       "uses_theme": false,
       "native_components": [],
       "value": "new Set<string>()",
-      "sha256": "7cb91df5208e8e5631c5fcc41ab2d25903d473d3bf1ba65be8e4025e1403add8"
+      "sha256": "7ffe98b35c8280c9e900ac842d1e965208caeca6655c258804a4d2b93bf8f9cf"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:clearNotificationsDevice",
@@ -978913,8 +978913,8 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 47,
-              "end_line": 61,
+              "start_line": 59,
+              "end_line": 73,
               "snippet": "export async function clearNotificationsDevice() {\n  if(isAndroidApp()){\n    androidEpoch++;\n    if(/TaPagoAndroid\\/1\\.0\\.0(?:\\s|$)/.test(navigator.userAgent))return;\n    const old=await androidPush('pushDisable');\n    if(old.token)await api('/notifications/android/unsubscribe','POST',{installation:old.installation});\n    return;\n  }\n  if (!pushSupported()) return;\n  const registration = await navigator.serviceWorker.getRegistration(\"/\");\n  const subscription = await registration?.pushManager.getSubscription();\n  if (!subscription) return;\n  try { await api(\"/notifications/unsubscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  finally { await subscription.unsubscribe(); }\n}"
             }
           ],
@@ -978925,28 +978925,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 47,
-              "end_line": 61,
+              "start_line": 59,
+              "end_line": 73,
               "snippet": "export async function clearNotificationsDevice() {\n  if(isAndroidApp()){\n    androidEpoch++;\n    if(/TaPagoAndroid\\/1\\.0\\.0(?:\\s|$)/.test(navigator.userAgent))return;\n    const old=await androidPush('pushDisable');\n    if(old.token)await api('/notifications/android/unsubscribe','POST',{installation:old.installation});\n    return;\n  }\n  if (!pushSupported()) return;\n  const registration = await navigator.serviceWorker.getRegistration(\"/\");\n  const subscription = await registration?.pushManager.getSubscription();\n  if (!subscription) return;\n  try { await api(\"/notifications/unsubscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  finally { await subscription.unsubscribe(); }\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 47,
-      "end_line": 61,
+      "start_line": 59,
+      "end_line": 73,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 47,
-          "end_line": 61,
+          "start_line": 59,
+          "end_line": 73,
           "snippet": "export async function clearNotificationsDevice() {\n  if(isAndroidApp()){\n    androidEpoch++;\n    if(/TaPagoAndroid\\/1\\.0\\.0(?:\\s|$)/.test(navigator.userAgent))return;\n    const old=await androidPush('pushDisable');\n    if(old.token)await api('/notifications/android/unsubscribe','POST',{installation:old.installation});\n    return;\n  }\n  if (!pushSupported()) return;\n  const registration = await navigator.serviceWorker.getRegistration(\"/\");\n  const subscription = await registration?.pushManager.getSubscription();\n  if (!subscription) return;\n  try { await api(\"/notifications/unsubscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  finally { await subscription.unsubscribe(); }\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -978968,7 +978968,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "86d11de1c351f8d585292a3d3734cab087a04ab8301dd0d9a1b46cd554817c7e"
+      "sha256": "6b2c72408f9009a36716d5396600415cf75640e0ddd232f1a798c95d9bda6e03"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:enablePush",
@@ -979022,13 +979022,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Condiciona execução/renderização a: !pushSupported(); isAndroidApp(); permission !== \"granted\".",
+          "description": "Condiciona execução/renderização a: !pushSupported(); 'brave' in navigator; error instanceof Error; isAndroidApp(); name === 'NotAllowedError' || Notification.permission === 'denied'; permission !== \"granted\".",
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
               "start_line": 33,
-              "end_line": 46,
-              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
+              "end_line": 58,
+              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  let subscription: PushSubscription;\n  try {\n    subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  } catch (error) {\n    const name = error instanceof Error ? error.name : '';\n    if (name === 'NotAllowedError' || Notification.permission === 'denied') {\n      throw new Error('Permita as notificações nas configurações do navegador e tente novamente.');\n    }\n    if ('brave' in navigator) {\n      throw new Error('O Brave não conseguiu ativar o serviço de notificações. Em Configurações > Privacidade e segurança, confira se “Usar serviços do Google para mensagens push” está ativado. Depois, tente novamente. Você pode continuar consultando as novidades pelo sino.');\n    }\n    throw new Error('O navegador não conseguiu conectar ao serviço de notificações. Confira sua conexão e as configurações de notificações do navegador e tente novamente. Você pode continuar consultando as novidades pelo sino.');\n  }\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
             }
           ],
           "confidence": "observed"
@@ -979039,27 +979039,27 @@
             {
               "source_path": "src/features/personal/push-device.web.ts",
               "start_line": 33,
-              "end_line": 46,
-              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
+              "end_line": 58,
+              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  let subscription: PushSubscription;\n  try {\n    subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  } catch (error) {\n    const name = error instanceof Error ? error.name : '';\n    if (name === 'NotAllowedError' || Notification.permission === 'denied') {\n      throw new Error('Permita as notificações nas configurações do navegador e tente novamente.');\n    }\n    if ('brave' in navigator) {\n      throw new Error('O Brave não conseguiu ativar o serviço de notificações. Em Configurações > Privacidade e segurança, confira se “Usar serviços do Google para mensagens push” está ativado. Depois, tente novamente. Você pode continuar consultando as novidades pelo sino.');\n    }\n    throw new Error('O navegador não conseguiu conectar ao serviço de notificações. Confira sua conexão e as configurações de notificações do navegador e tente novamente. Você pode continuar consultando as novidades pelo sino.');\n  }\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
       "start_line": 33,
-      "end_line": 46,
+      "end_line": 58,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
           "start_line": 33,
-          "end_line": 46,
-          "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
+          "end_line": 58,
+          "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  let subscription: PushSubscription;\n  try {\n    subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  } catch (error) {\n    const name = error instanceof Error ? error.name : '';\n    if (name === 'NotAllowedError' || Notification.permission === 'denied') {\n      throw new Error('Permita as notificações nas configurações do navegador e tente novamente.');\n    }\n    if ('brave' in navigator) {\n      throw new Error('O Brave não conseguiu ativar o serviço de notificações. Em Configurações > Privacidade e segurança, confira se “Usar serviços do Google para mensagens push” está ativado. Depois, tente novamente. Você pode continuar consultando as novidades pelo sino.');\n    }\n    throw new Error('O navegador não conseguiu conectar ao serviço de notificações. Confira sua conexão e as configurações de notificações do navegador e tente novamente. Você pode continuar consultando as novidades pelo sino.');\n  }\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979089,7 +979089,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "cabfefe2c7761709f15eac96e29385ca6deb33cf14780493c3fed9211b43f0a9"
+      "sha256": "77e2d21c933e58265c3008931979a67497103adb06d8001b67952d911bbe7c79"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:enablePush%2Fcallback%3AUint8Array.from",
@@ -979165,7 +979165,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979180,7 +979180,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "13750e6efce7734d8c4cab97690d3ca21a7cf9af4dd45f353a6561748fe77379"
+      "sha256": "39563fe71028bb948c3da8547045b853c24e3623687b36d05ce9634fe59da583"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:offerKey",
@@ -979270,7 +979270,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979289,7 +979289,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "fd2010fc3d9919bf655aaa1cd8c1f05e271a03e0941829dc85d4c756fef2cf47"
+      "sha256": "f92c0c3feaea82dd33550c2e414f6cde03eb5bb1924ed0aad8eccc39984936ed"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushState",
@@ -979380,7 +979380,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979407,7 +979407,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "98673a4e0c0a4cb8133fb540f578e301a20381fb45171bd0ca27073f0651e434"
+      "sha256": "8be569049d098212015b7ee71d9d6e954aaf92fb10447c54d1d8286c6258ca76"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushState%2Fcallback%3Aregistration.update().catch",
@@ -979481,7 +979481,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979494,7 +979494,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "746a1b76528039aeabdf897a418986cdc9bfb2014b9b2b6a20dee5c1db6893de"
+      "sha256": "4890dd5767302e1e49e9cd30c0ea677f1f72705075a0de0ebf764c62cebafe27"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushSupported",
@@ -979580,7 +979580,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979597,7 +979597,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "5e1e1d1ab353a88f6104242fbdb712010a67ba0a7549d2960bf07b90e4efea4c"
+      "sha256": "d634fcd3a757a58468813a849e23cdc9c2a0436e1bfe8ca62db70ae438552990"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:registerAndroid",
@@ -979688,7 +979688,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979707,7 +979707,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "e8d34bd68a421d79adfd3ea218e4e2bc7b3d6d24c3db70d74a07a2394ec59396"
+      "sha256": "12d792cbfecc158ec437717dbf4b45d41a0de0f2ac5ca4210f60d31c39d5fc4b"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:rememberPushOffer",
@@ -979786,7 +979786,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979803,7 +979803,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "3da9db686d23f5eeb7e638c869357116d04a0689c7478b2e354a73b8359eca5d"
+      "sha256": "3e406d396c6f57180c38db436e1f7c8af690bec29d4e93428bf28000781cd0cf"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:shouldOfferPush",
@@ -979882,7 +979882,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -979899,7 +979899,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "fe71d79d2a47c8e02434873b56294ab60bf724c072d7a30c4152b92a44e8128a"
+      "sha256": "5d41c7ab66f41fbad69123d500ec340dbd2d3c486c648f07de5353f5b848d477"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:testBackgroundNotification",
@@ -979956,8 +979956,8 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 72,
-              "end_line": 78,
+              "start_line": 84,
+              "end_line": 90,
               "snippet": "export async function testBackgroundNotification(){\n  const state=await pushState();if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){const native=await androidPush('pushState');await api('/notifications/android/test','POST',{installation:native.installation});return;}\n  const subscription=await(await navigator.serviceWorker.ready).pushManager.getSubscription();\n  if(!subscription)throw new Error('Ative as notificações novamente antes de testar.');\n  await api('/notifications/test','POST',{endpoint:subscription.endpoint});\n}"
             }
           ],
@@ -979968,28 +979968,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 72,
-              "end_line": 78,
+              "start_line": 84,
+              "end_line": 90,
               "snippet": "export async function testBackgroundNotification(){\n  const state=await pushState();if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){const native=await androidPush('pushState');await api('/notifications/android/test','POST',{installation:native.installation});return;}\n  const subscription=await(await navigator.serviceWorker.ready).pushManager.getSubscription();\n  if(!subscription)throw new Error('Ative as notificações novamente antes de testar.');\n  await api('/notifications/test','POST',{endpoint:subscription.endpoint});\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 72,
-      "end_line": 78,
+      "start_line": 84,
+      "end_line": 90,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 72,
-          "end_line": 78,
+          "start_line": 84,
+          "end_line": 90,
           "snippet": "export async function testBackgroundNotification(){\n  const state=await pushState();if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){const native=await androidPush('pushState');await api('/notifications/android/test','POST',{installation:native.installation});return;}\n  const subscription=await(await navigator.serviceWorker.ready).pushManager.getSubscription();\n  if(!subscription)throw new Error('Ative as notificações novamente antes de testar.');\n  await api('/notifications/test','POST',{endpoint:subscription.endpoint});\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980008,7 +980008,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "62aaa2700e80f66dd3a10d0c84fb45b1ad9240d9b41fdd3f39940e2d88212208"
+      "sha256": "1b16582716478574c3a16d4ae972317738212f9c8b31cdf716ebef36d4fe1f42"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:testPushNotification",
@@ -980065,8 +980065,8 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 62,
-              "end_line": 71,
+              "start_line": 74,
+              "end_line": 83,
               "snippet": "export async function testPushNotification(){\n  const state=await pushState();\n  if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){await androidPush('pushTest');return;}\n  const registration=await navigator.serviceWorker.ready;\n  await registration.showNotification('Teste do Tá Pago',{\n    body:'As notificações do Tá Pago podem aparecer neste aparelho.',\n    icon:'/assets/pwa/icon-192.png',tag:'tapago-device-test',data:{url:'/notificacao'},\n  });\n}"
             }
           ],
@@ -980077,28 +980077,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 62,
-              "end_line": 71,
+              "start_line": 74,
+              "end_line": 83,
               "snippet": "export async function testPushNotification(){\n  const state=await pushState();\n  if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){await androidPush('pushTest');return;}\n  const registration=await navigator.serviceWorker.ready;\n  await registration.showNotification('Teste do Tá Pago',{\n    body:'As notificações do Tá Pago podem aparecer neste aparelho.',\n    icon:'/assets/pwa/icon-192.png',tag:'tapago-device-test',data:{url:'/notificacao'},\n  });\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 62,
-      "end_line": 71,
+      "start_line": 74,
+      "end_line": 83,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 62,
-          "end_line": 71,
+          "start_line": 74,
+          "end_line": 83,
           "snippet": "export async function testPushNotification(){\n  const state=await pushState();\n  if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){await androidPush('pushTest');return;}\n  const registration=await navigator.serviceWorker.ready;\n  await registration.showNotification('Teste do Tá Pago',{\n    body:'As notificações do Tá Pago podem aparecer neste aparelho.',\n    icon:'/assets/pwa/icon-192.png',tag:'tapago-device-test',data:{url:'/notificacao'},\n  });\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980116,7 +980116,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "ced603b94682351a066139f646be940077d1f52edcc149d33d6639ada279b08b"
+      "sha256": "0fce8b3551726de2d5a011dea51c84ef83b0f896765aa9a38f97d3544ccee0ce"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:watchPushInstall",
@@ -980192,7 +980192,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980208,7 +980208,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "59c6d1146c7a5ef62a0bf4f1caec2b63bf709c9278da0d5fe1d2cd51735ef828"
+      "sha256": "e638b6b1414bfe2d8af87a74b27ebeafd2847bf3e4d64f9968c2c1770a5d2fa9"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:function:watchPushInstall%2Fcallback",
@@ -980282,7 +980282,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980297,7 +980297,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "4034c80f0a905ac38def4b6b97f75c04f3ca5a3b2c412ec21ac3e04ef089f2d6"
+      "sha256": "3ff89da5c4869fb566ccd136970eba315e557007341cd2bcf130078672cdd28d"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:clearNotificationsDevice",
@@ -980355,8 +980355,8 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 47,
-              "end_line": 61,
+              "start_line": 59,
+              "end_line": 73,
               "snippet": "export async function clearNotificationsDevice() {\n  if(isAndroidApp()){\n    androidEpoch++;\n    if(/TaPagoAndroid\\/1\\.0\\.0(?:\\s|$)/.test(navigator.userAgent))return;\n    const old=await androidPush('pushDisable');\n    if(old.token)await api('/notifications/android/unsubscribe','POST',{installation:old.installation});\n    return;\n  }\n  if (!pushSupported()) return;\n  const registration = await navigator.serviceWorker.getRegistration(\"/\");\n  const subscription = await registration?.pushManager.getSubscription();\n  if (!subscription) return;\n  try { await api(\"/notifications/unsubscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  finally { await subscription.unsubscribe(); }\n}"
             }
           ],
@@ -980367,28 +980367,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 47,
-              "end_line": 61,
+              "start_line": 59,
+              "end_line": 73,
               "snippet": "export async function clearNotificationsDevice() {\n  if(isAndroidApp()){\n    androidEpoch++;\n    if(/TaPagoAndroid\\/1\\.0\\.0(?:\\s|$)/.test(navigator.userAgent))return;\n    const old=await androidPush('pushDisable');\n    if(old.token)await api('/notifications/android/unsubscribe','POST',{installation:old.installation});\n    return;\n  }\n  if (!pushSupported()) return;\n  const registration = await navigator.serviceWorker.getRegistration(\"/\");\n  const subscription = await registration?.pushManager.getSubscription();\n  if (!subscription) return;\n  try { await api(\"/notifications/unsubscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  finally { await subscription.unsubscribe(); }\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 47,
-      "end_line": 61,
+      "start_line": 59,
+      "end_line": 73,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 47,
-          "end_line": 61,
+          "start_line": 59,
+          "end_line": 73,
           "snippet": "export async function clearNotificationsDevice() {\n  if(isAndroidApp()){\n    androidEpoch++;\n    if(/TaPagoAndroid\\/1\\.0\\.0(?:\\s|$)/.test(navigator.userAgent))return;\n    const old=await androidPush('pushDisable');\n    if(old.token)await api('/notifications/android/unsubscribe','POST',{installation:old.installation});\n    return;\n  }\n  if (!pushSupported()) return;\n  const registration = await navigator.serviceWorker.getRegistration(\"/\");\n  const subscription = await registration?.pushManager.getSubscription();\n  if (!subscription) return;\n  try { await api(\"/notifications/unsubscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  finally { await subscription.unsubscribe(); }\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980410,7 +980410,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "4b91ef739cfd893673eda4ded1092c118257e1cee9ad114f8877597a9f2e8cff"
+      "sha256": "08bddee6e6f4575abf4b5d6e347fd3d61572d5e6b3b8f894b0a6a6cd57ecc6dd"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:enablePush",
@@ -980465,13 +980465,13 @@
       "route": null,
       "behavior": [
         {
-          "description": "Condiciona execução/renderização a: !pushSupported(); isAndroidApp(); permission !== \"granted\".",
+          "description": "Condiciona execução/renderização a: !pushSupported(); 'brave' in navigator; error instanceof Error; isAndroidApp(); name === 'NotAllowedError' || Notification.permission === 'denied'; permission !== \"granted\".",
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
               "start_line": 33,
-              "end_line": 46,
-              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
+              "end_line": 58,
+              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  let subscription: PushSubscription;\n  try {\n    subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  } catch (error) {\n    const name = error instanceof Error ? error.name : '';\n    if (name === 'NotAllowedError' || Notification.permission === 'denied') {\n      throw new Error('Permita as notificações nas configurações do navegador e tente novamente.');\n    }\n    if ('brave' in navigator) {\n      throw new Error('O Brave não conseguiu ativar o serviço de notificações. Em Configurações > Privacidade e segurança, confira se “Usar serviços do Google para mensagens push” está ativado. Depois, tente novamente. Você pode continuar consultando as novidades pelo sino.');\n    }\n    throw new Error('O navegador não conseguiu conectar ao serviço de notificações. Confira sua conexão e as configurações de notificações do navegador e tente novamente. Você pode continuar consultando as novidades pelo sino.');\n  }\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
             }
           ],
           "confidence": "observed"
@@ -980482,27 +980482,27 @@
             {
               "source_path": "src/features/personal/push-device.web.ts",
               "start_line": 33,
-              "end_line": 46,
-              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
+              "end_line": 58,
+              "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  let subscription: PushSubscription;\n  try {\n    subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  } catch (error) {\n    const name = error instanceof Error ? error.name : '';\n    if (name === 'NotAllowedError' || Notification.permission === 'denied') {\n      throw new Error('Permita as notificações nas configurações do navegador e tente novamente.');\n    }\n    if ('brave' in navigator) {\n      throw new Error('O Brave não conseguiu ativar o serviço de notificações. Em Configurações > Privacidade e segurança, confira se “Usar serviços do Google para mensagens push” está ativado. Depois, tente novamente. Você pode continuar consultando as novidades pelo sino.');\n    }\n    throw new Error('O navegador não conseguiu conectar ao serviço de notificações. Confira sua conexão e as configurações de notificações do navegador e tente novamente. Você pode continuar consultando as novidades pelo sino.');\n  }\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
       "start_line": 33,
-      "end_line": 46,
+      "end_line": 58,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
           "start_line": 33,
-          "end_line": 46,
-          "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
+          "end_line": 58,
+          "snippet": "export async function enablePush(): Promise<PushState> {\n  if(isAndroidApp()){const epoch=androidEpoch;return registerAndroid(await androidPush('pushEnable'),epoch);}\n  if (!pushSupported()) throw new Error(\"Abra o Tá Pago instalado na tela inicial em um navegador compatível com notificações.\");\n  const permission = await Notification.requestPermission();\n  if (permission !== \"granted\") throw new Error(\"Permita as notificações nas configurações do navegador ou do celular para receber os avisos.\");\n  const { publicKey } = await api<{ publicKey: string }>(\"/notifications/settings\");\n  const registration = await navigator.serviceWorker.register(\"/notifications-sw.js\", { scope: \"/\", updateViaCache: \"none\" });\n  await navigator.serviceWorker.ready;\n  const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, \"+\").replace(/_/g, \"/\") + \"=\".repeat((4 - publicKey.length % 4) % 4)), char => char.charCodeAt(0));\n  let subscription: PushSubscription;\n  try {\n    subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });\n  } catch (error) {\n    const name = error instanceof Error ? error.name : '';\n    if (name === 'NotAllowedError' || Notification.permission === 'denied') {\n      throw new Error('Permita as notificações nas configurações do navegador e tente novamente.');\n    }\n    if ('brave' in navigator) {\n      throw new Error('O Brave não conseguiu ativar o serviço de notificações. Em Configurações > Privacidade e segurança, confira se “Usar serviços do Google para mensagens push” está ativado. Depois, tente novamente. Você pode continuar consultando as novidades pelo sino.');\n    }\n    throw new Error('O navegador não conseguiu conectar ao serviço de notificações. Confira sua conexão e as configurações de notificações do navegador e tente novamente. Você pode continuar consultando as novidades pelo sino.');\n  }\n  try { await api(\"/notifications/subscribe\", \"POST\", { endpoint: subscription.endpoint }); }\n  catch (error) { await subscription.unsubscribe(); throw error; }\n  return { supported: true, enabled: true, blocked: false };\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980532,7 +980532,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "8aaffdcb1d9eaa93f2203da82e7bb3810c24b4ee1da75fbbcbdd4065e388225b"
+      "sha256": "0c98a18223d7549df6875e81868030afc0ac7bbf5db7de3f8a9c18d1d85e8e68"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:enablePush%2Fcallback%3AUint8Array.from",
@@ -980608,7 +980608,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980623,7 +980623,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "ef8aea5d65e129e73406e6757e49912b75b04ebc01e35479f05dcf8eab37b7ef"
+      "sha256": "e65e9c9551417d043a26994879cb7ce1b1808f25dd1a53c56213e5881fdc1e63"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:offerKey",
@@ -980712,7 +980712,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980731,7 +980731,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "31b3fd90a6156bfacd9c82a9b69c0e26d10e0d2428f5de88a06feece3ffa4b52"
+      "sha256": "da34fdce740d2276b8e047be939bb5d18abb2db48c5c93d4d231d179abdb234f"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:pushState",
@@ -980823,7 +980823,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980850,7 +980850,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "8e1c0c21880f5ec009e61db9718aac8204313f9fc3f3ab70d40564f3b61a9143"
+      "sha256": "1ecefb5f6a062557473ff1d8c9bef1aecbb4fca9ead0df706d33341abb0e98e8"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:pushState%2Fcallback%3Aregistration.update().catch",
@@ -980926,7 +980926,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -980939,7 +980939,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "ecdd49f62c0ab3cbe4bb6b9ab48cca16e075931b5ea6dd416b0cd82557947a29"
+      "sha256": "bc8496cbac52ab50ae7cacc34043535cce57fcb986781ca157b5134984455cc0"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:pushSupported",
@@ -981027,7 +981027,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981044,7 +981044,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "137ea04c93aa34c8d4f33aa470379763d3b2c09f77045dd1d1f02607f27546e6"
+      "sha256": "59e2d7efd6cbe8646be0e5e24a1055ecbb7de5219d72d10e428f56b475aee681"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:registerAndroid",
@@ -981133,7 +981133,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981152,7 +981152,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "17965b41f7ce670fa58e3443de0ac28e18652a0719f43900ab9414199f48fa09"
+      "sha256": "a8cdf7f63ca75b43a0ac5fac553c81063467553967900c84bc68dd5e1496508e"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:rememberPushOffer",
@@ -981230,7 +981230,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981247,7 +981247,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "9a0ab1fa9194dc56ba6c5c57e21fa896abd0af027a016491275b9f833f64749d"
+      "sha256": "605f21ab9c90f916fe03fd0b581c44e86e0036f3d88ee7fe7d7f3f1369369b6f"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:shouldOfferPush",
@@ -981325,7 +981325,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981342,7 +981342,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "8032de98f45bef96fb1a65d67c06139a557abd0a8dbf3236d4faa8e459b88957"
+      "sha256": "d5d8f5fbd9f40e030565eb13e797026f64b50e0f236a27f549343ff680b24b01"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:testBackgroundNotification",
@@ -981400,8 +981400,8 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 72,
-              "end_line": 78,
+              "start_line": 84,
+              "end_line": 90,
               "snippet": "export async function testBackgroundNotification(){\n  const state=await pushState();if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){const native=await androidPush('pushState');await api('/notifications/android/test','POST',{installation:native.installation});return;}\n  const subscription=await(await navigator.serviceWorker.ready).pushManager.getSubscription();\n  if(!subscription)throw new Error('Ative as notificações novamente antes de testar.');\n  await api('/notifications/test','POST',{endpoint:subscription.endpoint});\n}"
             }
           ],
@@ -981412,28 +981412,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 72,
-              "end_line": 78,
+              "start_line": 84,
+              "end_line": 90,
               "snippet": "export async function testBackgroundNotification(){\n  const state=await pushState();if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){const native=await androidPush('pushState');await api('/notifications/android/test','POST',{installation:native.installation});return;}\n  const subscription=await(await navigator.serviceWorker.ready).pushManager.getSubscription();\n  if(!subscription)throw new Error('Ative as notificações novamente antes de testar.');\n  await api('/notifications/test','POST',{endpoint:subscription.endpoint});\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 72,
-      "end_line": 78,
+      "start_line": 84,
+      "end_line": 90,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 72,
-          "end_line": 78,
+          "start_line": 84,
+          "end_line": 90,
           "snippet": "export async function testBackgroundNotification(){\n  const state=await pushState();if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){const native=await androidPush('pushState');await api('/notifications/android/test','POST',{installation:native.installation});return;}\n  const subscription=await(await navigator.serviceWorker.ready).pushManager.getSubscription();\n  if(!subscription)throw new Error('Ative as notificações novamente antes de testar.');\n  await api('/notifications/test','POST',{endpoint:subscription.endpoint});\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981452,7 +981452,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "544ecdb23a9370da5c1045a0ffb6c4fc205c8c6667289c781afa69604249726a"
+      "sha256": "915df98a07c7a21592ebca9e1bad4d5d82c9cec5596e5df0ca112c1048f9e7bb"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:testPushNotification",
@@ -981510,8 +981510,8 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 62,
-              "end_line": 71,
+              "start_line": 74,
+              "end_line": 83,
               "snippet": "export async function testPushNotification(){\n  const state=await pushState();\n  if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){await androidPush('pushTest');return;}\n  const registration=await navigator.serviceWorker.ready;\n  await registration.showNotification('Teste do Tá Pago',{\n    body:'As notificações do Tá Pago podem aparecer neste aparelho.',\n    icon:'/assets/pwa/icon-192.png',tag:'tapago-device-test',data:{url:'/notificacao'},\n  });\n}"
             }
           ],
@@ -981522,28 +981522,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 62,
-              "end_line": 71,
+              "start_line": 74,
+              "end_line": 83,
               "snippet": "export async function testPushNotification(){\n  const state=await pushState();\n  if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){await androidPush('pushTest');return;}\n  const registration=await navigator.serviceWorker.ready;\n  await registration.showNotification('Teste do Tá Pago',{\n    body:'As notificações do Tá Pago podem aparecer neste aparelho.',\n    icon:'/assets/pwa/icon-192.png',tag:'tapago-device-test',data:{url:'/notificacao'},\n  });\n}"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 62,
-      "end_line": 71,
+      "start_line": 74,
+      "end_line": 83,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 62,
-          "end_line": 71,
+          "start_line": 74,
+          "end_line": 83,
           "snippet": "export async function testPushNotification(){\n  const state=await pushState();\n  if(!state.enabled)throw new Error('Ative as notificações neste aparelho antes de testar.');\n  if(isAndroidApp()){await androidPush('pushTest');return;}\n  const registration=await navigator.serviceWorker.ready;\n  await registration.showNotification('Teste do Tá Pago',{\n    body:'As notificações do Tá Pago podem aparecer neste aparelho.',\n    icon:'/assets/pwa/icon-192.png',tag:'tapago-device-test',data:{url:'/notificacao'},\n  });\n}"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981561,7 +981561,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "f0a4bcd484b4d76709a3b60ee58e90a1c519d92c5feab0ad0377a9d4c178e16d"
+      "sha256": "280d54dd5ccc2d27e3c244726e7000a27e233295647145936bec2f3f78b3fff6"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:watchPushInstall",
@@ -981637,7 +981637,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981653,7 +981653,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "5688ecded99f425d087986761b738249bfe20858731a05182ba9ea37e47fad80"
+      "sha256": "3dabce77d58fccf2ae11e245effe82e93c76e4a44f88f860741a88b279924563"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:interface-behavior:watchPushInstall%2Fcallback",
@@ -981729,7 +981729,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -981744,7 +981744,7 @@
       "uses_effect": false,
       "uses_theme": false,
       "native_components": [],
-      "sha256": "fff9a7cb0b7244f2191dd0a69e406bf6c91197451143810c23db4587803f4415"
+      "sha256": "5c3bb45c39527067dd88bcfc506da6b86bad3077664a9c152764954e8716f202"
     },
     {
       "id": "ta-pago.code:src/features/personal/remembered-login.native.ts:constant:credentialKey",
@@ -1255641,28 +1255641,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 51,
-              "end_line": 51,
+              "start_line": 63,
+              "end_line": 63,
               "snippet": "androidPush"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 51,
-      "end_line": 51,
+      "start_line": 63,
+      "end_line": 63,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 51,
-          "end_line": 51,
+          "start_line": 63,
+          "end_line": 63,
           "snippet": "androidPush"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1255680,7 +1255680,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:androidPush",
         "kind": "calls"
       },
-      "sha256": "27d5af0a9d325d2dc7dd751abe7400ad04fe38ee951d569f641f4497e8ba4036"
+      "sha256": "b97fa81a2596193436f01116d1082cb662b832af67fb2f4084a8d1fb2f486a49"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AclearNotificationsDevice%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AisAndroidApp",
@@ -1255711,28 +1255711,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 48,
-              "end_line": 48,
+              "start_line": 60,
+              "end_line": 60,
               "snippet": "isAndroidApp"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 48,
-      "end_line": 48,
+      "start_line": 60,
+      "end_line": 60,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 48,
-          "end_line": 48,
+          "start_line": 60,
+          "end_line": 60,
           "snippet": "isAndroidApp"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1255750,7 +1255750,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "kind": "calls"
       },
-      "sha256": "e44ad116ef8ad53308b60fe22df86e94c07fc7317f9374e6cf20882cc04cf64e"
+      "sha256": "e90d35567e02149bf19214c1508fdf302b65fa1d38295c097a6d2ec0dcc3f440"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AclearNotificationsDevice%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushSupported",
@@ -1255781,28 +1255781,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 55,
-              "end_line": 55,
+              "start_line": 67,
+              "end_line": 67,
               "snippet": "pushSupported"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 55,
-      "end_line": 55,
+      "start_line": 67,
+      "end_line": 67,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 55,
-          "end_line": 55,
+          "start_line": 67,
+          "end_line": 67,
           "snippet": "pushSupported"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1255820,7 +1255820,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushSupported",
         "kind": "calls"
       },
-      "sha256": "6d238dc849c9691dfb3dcf7656888397f8fc015240131c09802ae2361ee2187e"
+      "sha256": "42f75f575c745cb0cb7e35375ac79d5ef3837e42cf26701cc54822e789a2c0f6"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AenablePush%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AandroidPush",
@@ -1255872,7 +1255872,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1255890,7 +1255890,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:androidPush",
         "kind": "calls"
       },
-      "sha256": "6a173fe1aa3c847592b5166cc7d241ee4c471ecb7e8582a9275d977040874802"
+      "sha256": "f34d0ec67da385d319fc100db0fa2daab8448b0f5e176080401572dcdac8d34d"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AenablePush%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AisAndroidApp",
@@ -1255942,7 +1255942,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1255960,7 +1255960,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "kind": "calls"
       },
-      "sha256": "5ea1b2f8e3a5f5d4ac127f15ccf69348c685055c100c473d67d335295bab4da4"
+      "sha256": "b7b1fb81e34039d92ba3da23ebf7d9030757d6a06b4679d84a09feb71c980ade"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AenablePush%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushSupported",
@@ -1256012,7 +1256012,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256030,7 +1256030,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushSupported",
         "kind": "calls"
       },
-      "sha256": "efd75da5beb1cdabb224a2b801dcb604ee82bbb7631d2613d7e32777ca89d740"
+      "sha256": "74b2b3ccfa1a8dbe78d37714aeb906b8c4b83910e331b31e43d42ebbbc1cde9c"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AenablePush%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AregisterAndroid",
@@ -1256082,7 +1256082,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256100,7 +1256100,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:registerAndroid",
         "kind": "calls"
       },
-      "sha256": "6983ecb0a3f68c046ba04b62ba92df8d545d9fbb5a6e6c0e58de6bae3484a59b"
+      "sha256": "38e0ac4b2816984f41802c7b03d91c5c7ee37c7d492a342adbb8db2eac20bf99"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AofferKey%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AisAndroidApp",
@@ -1256152,7 +1256152,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256170,7 +1256170,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "kind": "calls"
       },
-      "sha256": "8ceae5122fe1a7d7ca2cb0f4e38219701bed1e0a9b4be61b63be3930059339b6"
+      "sha256": "96f5438f03b30445a55cd0dfca2a7ca38d5d08bddfd14239e62bbcbe64a83da4"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushState%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AandroidPush",
@@ -1256222,7 +1256222,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256240,7 +1256240,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:androidPush",
         "kind": "calls"
       },
-      "sha256": "1ea8e26d0adc906d81d424257786e03ce45ce4afdc23c7e8b25505c740ac41da"
+      "sha256": "684d4b837f685e9d5bf37ac7e9a4dc81d2b00a1f990c73d8a4d68a19ea34e853"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushState%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AisAndroidApp",
@@ -1256292,7 +1256292,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256310,7 +1256310,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "kind": "calls"
       },
-      "sha256": "1248f649b7ce7c0cba399938c90d6a339f2df24f9c19f13584873b472fd3dc5d"
+      "sha256": "3a4328f6931844ed74d17432f38ca30a984420962b0dc4e3461fb9dc35552f20"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushState%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushSupported",
@@ -1256362,7 +1256362,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256380,7 +1256380,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushSupported",
         "kind": "calls"
       },
-      "sha256": "24317d56769c799a64d828bcffadb757670fda3ac68d971efe3d9d0f4849f55f"
+      "sha256": "aca638c636b587fe7f35de3d43437300ee99ef76d30b5251e13fba2d689b1bab"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushState%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AregisterAndroid",
@@ -1256432,7 +1256432,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256450,7 +1256450,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:registerAndroid",
         "kind": "calls"
       },
-      "sha256": "bca70cf546c46c3289aaa70e6ab1c48033bb2d459c41dae39c5ea75a2c7998e9"
+      "sha256": "031f4a6accc13f88b6bf75352535b431c9b09a22a7d90666f1870d2b58c1258b"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AregisterAndroid%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AandroidPush",
@@ -1256502,7 +1256502,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256520,7 +1256520,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:androidPush",
         "kind": "calls"
       },
-      "sha256": "7764ad3a805ef2f84108bdb072b7070b70f3c16171b090c850dbee556d0dd287"
+      "sha256": "5cb27439733954ed93faf9b00728606314a35d459ade0dd5cb6f83ef191ab065"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ArememberPushOffer%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AofferKey",
@@ -1256572,7 +1256572,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256590,7 +1256590,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:offerKey",
         "kind": "calls"
       },
-      "sha256": "a56b36533fb4c6274f3664b35b141b12c59b2cb44f21d32265acab7742e0279f"
+      "sha256": "b0ae609662553c02168fa6d697bd3ccb8d43c225a85a7e055ad94aa5a29d1586"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ArememberPushOffer%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Aconstant%3Aoffered",
@@ -1256642,7 +1256642,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256660,7 +1256660,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:constant:offered",
         "kind": "uses-constant"
       },
-      "sha256": "e39f5e87d89c8aacaecbf22bdd15b12cb1bd4dd2655daa711e94e93b24499ec5"
+      "sha256": "f1a18d8cf883db8d8ee9b6b6aaff01830679e1b889d546bc986bc1feac8c0da2"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AshouldOfferPush%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AofferKey",
@@ -1256712,7 +1256712,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256730,7 +1256730,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:offerKey",
         "kind": "calls"
       },
-      "sha256": "d710901e5989c1b8ab750fa96e13272bb4a33101306aa9025b7004bcb585eae7"
+      "sha256": "1a356a448fa8f96c1ec1386148a3a1ec9d50874e50eee054e209bbb61baa545c"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AshouldOfferPush%7Cuses-constant%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Aconstant%3Aoffered",
@@ -1256782,7 +1256782,7 @@
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256800,7 +1256800,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:constant:offered",
         "kind": "uses-constant"
       },
-      "sha256": "8098718bbb3e7fc8f97d763ea2aa3fe6ac72f28f52858bbecef621e7a5cab68b"
+      "sha256": "9a9148261e8e82e290b7779a8843949ad69a0ed7ef2bd28f776d0feb7872c988"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AtestBackgroundNotification%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AandroidPush",
@@ -1256831,28 +1256831,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 74,
-              "end_line": 74,
+              "start_line": 86,
+              "end_line": 86,
               "snippet": "androidPush"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 74,
-      "end_line": 74,
+      "start_line": 86,
+      "end_line": 86,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 74,
-          "end_line": 74,
+          "start_line": 86,
+          "end_line": 86,
           "snippet": "androidPush"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256870,7 +1256870,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:androidPush",
         "kind": "calls"
       },
-      "sha256": "b388c01a3f10a9e412d3e9051f969cecb619e6fbe25620cbfd466720ec76fd32"
+      "sha256": "691ad486b9d949c57674d1e5f310b5bcf6c666e19059e8c88a6a95b40213b93f"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AtestBackgroundNotification%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AisAndroidApp",
@@ -1256901,28 +1256901,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 74,
-              "end_line": 74,
+              "start_line": 86,
+              "end_line": 86,
               "snippet": "isAndroidApp"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 74,
-      "end_line": 74,
+      "start_line": 86,
+      "end_line": 86,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 74,
-          "end_line": 74,
+          "start_line": 86,
+          "end_line": 86,
           "snippet": "isAndroidApp"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1256940,7 +1256940,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "kind": "calls"
       },
-      "sha256": "454cfa351b5836dc07e85ef9eceff7a615b0e4721320c012bcab2b998c1d08f9"
+      "sha256": "3d6f97f7018764e090f9558465389c8bd20806fedfa460f2d4c4c9d04c9a8cbb"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AtestBackgroundNotification%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushState",
@@ -1256971,28 +1256971,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 73,
-              "end_line": 73,
+              "start_line": 85,
+              "end_line": 85,
               "snippet": "pushState"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 73,
-      "end_line": 73,
+      "start_line": 85,
+      "end_line": 85,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 73,
-          "end_line": 73,
+          "start_line": 85,
+          "end_line": 85,
           "snippet": "pushState"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1257010,7 +1257010,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushState",
         "kind": "calls"
       },
-      "sha256": "a955c38a777a6a86a53f39e3d3cd80403a5ff072b69f6139d8d78bdbaaaafab7"
+      "sha256": "88634d16e935a8b06e596bec346127a62062c627a7b6fad2c4675fcae4850a88"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AtestPushNotification%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AandroidPush",
@@ -1257041,28 +1257041,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 65,
-              "end_line": 65,
+              "start_line": 77,
+              "end_line": 77,
               "snippet": "androidPush"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 65,
-      "end_line": 65,
+      "start_line": 77,
+      "end_line": 77,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 65,
-          "end_line": 65,
+          "start_line": 77,
+          "end_line": 77,
           "snippet": "androidPush"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1257080,7 +1257080,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:androidPush",
         "kind": "calls"
       },
-      "sha256": "42aeee02d27c4ef447ed51c401bb22704d80a112c25bb5eb820b4ae5b0b1b024"
+      "sha256": "062d5580de1be402142291f51dca82494f91f99e4689d6e42590b1acea61954c"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AtestPushNotification%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AisAndroidApp",
@@ -1257111,28 +1257111,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 65,
-              "end_line": 65,
+              "start_line": 77,
+              "end_line": 77,
               "snippet": "isAndroidApp"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 65,
-      "end_line": 65,
+      "start_line": 77,
+      "end_line": 77,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 65,
-          "end_line": 65,
+          "start_line": 77,
+          "end_line": 77,
           "snippet": "isAndroidApp"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1257150,7 +1257150,7 @@
         "to": "ta-pago.code:src/features/personal/android-push.web.ts:function:isAndroidApp",
         "kind": "calls"
       },
-      "sha256": "8694850fb5c055c6e30521c203d168322fa4d28afd82b97faaecadeb940e75f0"
+      "sha256": "b3c6c7192f4b95b1e068dfb3d8b040cb12c64d16d12b1613bc8b20657ac8c6ee"
     },
     {
       "id": "ta-pago.code:src/features/personal/push-device.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3AtestPushNotification%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fpush-device.web.ts%3Afunction%3ApushState",
@@ -1257181,28 +1257181,28 @@
           "evidence": [
             {
               "source_path": "src/features/personal/push-device.web.ts",
-              "start_line": 63,
-              "end_line": 63,
+              "start_line": 75,
+              "end_line": 75,
               "snippet": "pushState"
             }
           ],
           "confidence": "observed"
         }
       ],
-      "start_line": 63,
-      "end_line": 63,
+      "start_line": 75,
+      "end_line": 75,
       "value_type": null,
       "evidence": [
         {
           "source_path": "src/features/personal/push-device.web.ts",
-          "start_line": 63,
-          "end_line": 63,
+          "start_line": 75,
+          "end_line": 75,
           "snippet": "pushState"
         }
       ],
       "confidence": "observed",
       "status": "current",
-      "source_sha256": "8b39742779559fab830b5cf5b2bbdf5c2c23f37bbd24b5a3abe7b943756ffd17",
+      "source_sha256": "85394067cc94481ebf332f4cf19d9603ab6b65863a35472dabef2ba39dbeb480",
       "extractor_version": "typescript-ast-v2",
       "chunking_version": "atomic-source-v1",
       "variant": "web",
@@ -1257220,7 +1257220,7 @@
         "to": "ta-pago.code:src/features/personal/push-device.web.ts:function:pushState",
         "kind": "calls"
       },
-      "sha256": "9f161ddf23c5fc7453354027f64f670d5442d79090e097b04a1e2a77429d26bb"
+      "sha256": "e0779736d29d96d461cfc7bbe75cdfd72a94c54e63f8f6a798f629be4eff4f98"
     },
     {
       "id": "ta-pago.code:src/features/personal/rest-alarm.web.ts:symbol-relation:ta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Frest-alarm.web.ts%3Afunction%3AcancelRestAlarm%7Ccalls%7Cta-pago.code%3Asrc%2Ffeatures%2Fpersonal%2Fandroid-push.web.ts%3Afunction%3AandroidPush",
