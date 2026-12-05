@@ -30,10 +30,14 @@ trait SocialPosts {
         }
     }
     private function socialCreate(array $body): array {
-        $d=$this->validation->parse('socialSubmissionSchema',$body);$id=$this->user['id'];$old=$this->db->one('SocialPost','authorId=? AND requestId=?',[$id,$d['requestId']]);if($old)return $old;
+        $d=$this->validation->parse('socialSubmissionSchema',$body);$id=$this->user['id'];if(isset($d['completedWorkout']))$this->db->query('SELECT id FROM User WHERE id=? FOR UPDATE',[$id]);$old=$this->db->one('SocialPost','authorId=? AND requestId=?',[$id,$d['requestId']]);if($old)return $old;
         ensure(!$d['shareToFeed']||$this->db->one('SocialProfile','userId=?',[$id])!==null,'Ative seu perfil social para continuar.',409);$this->socialTarget($d,$d['challengeId']??null);
         ensure(empty($d['sessionId'])||empty($d['activity']),'Associe uma sessão ou registre uma atividade complementar.');$s=empty($d['sessionId'])?null:$this->db->one('TrainingSession','id=? AND accountId=?',[$d['sessionId'],$id]);
         ensure(empty($d['sessionId'])||($s&&$s['status']==='COMPLETED'),'Finalize a sessão pelos controles do treino antes de compartilhar.',409);
+        if(isset($d['completedWorkout'])){
+            ensure(empty($d['sessionId'])&&empty($d['activity'])&&$d['saveToCalendar']&&$d['modality']==='Musculação','Vincule apenas um treino ao calendário, com modalidade Musculação.');
+            $s=$this->trainingRecordCompleted($d['completedWorkout'],'social:'.$d['requestId'],$d['caption']);
+        }
         if(isset($d['activity'])){$a=$d['activity'];$start=strtotime($a['startedAt']);ensure($d['modality']===$a['modality'],'Confira a modalidade da atividade.');ensure($start!==false&&$start+$a['durationSeconds']<=time(),'Não registre uma atividade futura.');if($d['saveToCalendar'])$s=$this->db->create('TrainingSession',['accountId'=>$id,'requestId'=>'social:'.$d['requestId'],'name'=>$a['name'],'modality'=>$a['modality'],'comment'=>$a['comment'],'startedAt'=>at($start),'endedAt'=>at($start+$a['durationSeconds']),'durationSeconds'=>$a['durationSeconds'],'localDate'=>$this->trainingDate(at($start)),'status'=>'COMPLETED','prescription'=>['exercises'=>[]]]);}
         ensure(!$d['saveToCalendar']||$s!==null,'Selecione uma sessão concluída ou preencha a atividade para salvar no calendário.');ensure($d['shareToFeed']||($d['saveToCalendar']&&$s),'Ative o calendário para salvar uma atividade privada.');
         ensure($d['caption']!==''||count($d['media'])>0||$s||isset($d['activity']),'Adicione uma legenda, fotografia ou atividade.');

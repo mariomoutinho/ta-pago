@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import type { Db } from './db';
 import { HttpError } from './evaluations';
-import { activityEditSchema, activitySchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
+import { activityEditSchema, activitySchema, completedWorkoutSchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
 import { executionCommandSchema, type Prescription, type WorkoutData } from '../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../shared/workout-progress';
 import { transitionExecution, type ExecutionProgress } from '../shared/student-execution';
@@ -52,6 +52,24 @@ export async function removeCalendarSession(tx: Tx, id: string, accountId: strin
     await tx.workoutPlan.update({ where: { id: session.planId }, data: { sequenceState: { nextWorkoutId: '', processed: [], cycles: 0 } } });
     await reconcileSequence(tx, session.planId);
   }
+}
+
+/** Registro declarado pelo aluno, sem simular execução ou cargas das séries. */
+export async function recordCompletedWorkout(tx: Tx, accountId: string, requestId: string, body: unknown, now: number, comment = '') {
+  const data = completedWorkoutSchema.parse(body), start = new Date(data.startedAt), end = new Date(+start + data.durationSeconds * 1000);
+  if (+end > now) throw new HttpError(400, 'Não registre um treino futuro.');
+  const workout = await tx.workout.findFirst({ where: ownedWorkout(accountId, data.workoutId), include: { plan: true, exercises: { where: { deletedAt: null }, orderBy: { orderIndex: 'asc' }, include: { exercise: true, alternativeExercise: true } } } });
+  if (!workout) throw new HttpError(404, 'Treino indisponível para sua conta.');
+  const old = await tx.trainingSession.findUnique({ where: { accountId_requestId: { accountId, requestId } } });
+  if (old) return old;
+  const localDate = localTrainingDate(start);
+  if (await tx.workoutCompletion.findFirst({ where: { workoutId: workout.id, completedOn: localDate } })) throw new HttpError(409, 'Este treino já está registrado nesse dia. Selecione a atividade existente para publicar.');
+  const session = await tx.trainingSession.create({ data: { accountId, requestId, workoutId: workout.id, planId: workout.planId, name: workout.name, modality: 'Musculação', status: 'COMPLETED', startedAt: start, endedAt: end, durationSeconds: data.durationSeconds, localDate, comment, revision: workout.plan.revision, prescription: { name: workout.name, instructions: workout.instructions, recordedFromCalendar: true, exercises: workout.exercises.map(item => ({ ...item, studentProgress: null, studentLoads: null })) } as any } });
+  await tx.workoutCompletion.create({ data: { workoutId: workout.id, sessionId: session.id, completedOn: localDate, loads: [] } });
+  // Reprocessar por data permite inserir um evento anterior aos já existentes.
+  await tx.workoutPlan.update({ where: { id: workout.planId }, data: { sequenceState: { nextWorkoutId: '', processed: [], cycles: 0 }, updatedAt: workout.plan.updatedAt } });
+  await reconcileSequence(tx, workout.planId);
+  return session;
 }
 
 export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: string) => Promise<unknown>) {

@@ -57,6 +57,23 @@ trait TrainingSessions {
         if(encode($plan['sequenceState'])!==encode($state))$this->db->query('UPDATE WorkoutPlan SET sequenceState=? WHERE id=?',[encode($state),$planId]);$current=array_values(array_filter($workouts,fn($w)=>$w['id']===$state['nextWorkoutId']));
         return ['planId'=>$planId,'planTitle'=>$plan['title'],'workout'=>$current[0]??null,'advancedToday'=>($state['lastAdvancedOn']??null)===$this->trainingDate()];
     }
+    private function trainingRecordCompleted(array $body,string $request,string $comment=''): array {
+        ensure($this->user['role']==='student','Registro de treino disponível somente para alunos.',403);
+        $d=$this->validation->parse('completedWorkoutSchema',$body);$start=strtotime($d['startedAt']);
+        ensure($start!==false&&$start+$d['durationSeconds']<=time(),'Não registre um treino futuro.');
+        $w=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$d['workoutId']]);
+        $p=$this->db->required('WorkoutPlan',"id=? AND status='ativo' AND publishedAt IS NOT NULL",[$w['planId']]);
+        $student=$this->student($p['studentId'],true);ensure($student['linkStatus']==='active','Vínculo encerrado',403);
+        $old=$this->db->one('TrainingSession','accountId=? AND requestId=?',[$this->user['id'],$request]);if($old)return $old;
+        $date=$this->trainingDate(at($start));
+        ensure(!$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=?',[$w['id'],$date]),'Este treino já está registrado nesse dia. Selecione a atividade existente para publicar.',409);
+        $items=$this->hydrateItems($this->db->rows('WorkoutExercise','workoutId=? AND deletedAt IS NULL',[$w['id']],'orderIndex ASC'));
+        foreach($items as &$item){$item['studentProgress']=null;$item['studentLoads']=null;}unset($item);
+        $s=$this->db->create('TrainingSession',['accountId'=>$this->user['id'],'requestId'=>$request,'workoutId'=>$w['id'],'planId'=>$p['id'],'name'=>$w['name'],'modality'=>'Musculação','status'=>'COMPLETED','startedAt'=>at($start),'endedAt'=>at($start+$d['durationSeconds']),'durationSeconds'=>$d['durationSeconds'],'localDate'=>$date,'comment'=>$comment,'revision'=>$p['revision'],'prescription'=>['name'=>$w['name'],'instructions'=>$w['instructions'],'recordedFromCalendar'=>true,'exercises'=>$items]]);
+        $this->db->create('WorkoutCompletion',['workoutId'=>$w['id'],'sessionId'=>$s['id'],'completedOn'=>$date,'loads'=>[]]);
+        $this->db->query('UPDATE WorkoutPlan SET sequenceState=? WHERE id=?',[encode(['nextWorkoutId'=>'','processed'=>[],'cycles'=>0]),$p['id']]);
+        $this->trainingSequence($p['id']);return $s;
+    }
     private function trainingStart(string $id,array $body): array {
         $this->trainingAdoptLegacy();
         $d=$this->validation->parse('sessionRequestSchema',$body);$this->db->query('SELECT id FROM User WHERE id=? FOR UPDATE',[$this->user['id']]);

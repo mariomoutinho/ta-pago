@@ -1,5 +1,6 @@
 import type { Db } from './db';
 import { createHash } from 'node:crypto';
+import { recordCompletedWorkout } from './training-sessions';
 import { HttpError } from './evaluations';
 import { socialSubmissionSchema, socialPostEditSchema } from '../shared/social';
 import { localTrainingDate } from '../shared/training-session';
@@ -73,12 +74,17 @@ export async function createSocialPost(db: Db, ctx: SocialContext, body: unknown
     if (data.shareToFeed && !await tx.socialProfile.findUnique({ where: { userId: ctx.viewer } })) throw new HttpError(409, 'Ative seu perfil social para continuar.');
     await validateTarget(tx, ctx, data.visibility, data.groupId, data.challengeId);
     if (data.sessionId && data.activity) throw new HttpError(400, 'Associe uma sessão ou registre uma atividade complementar.');
+    if (data.completedWorkout && (data.sessionId || data.activity || !data.saveToCalendar || data.modality !== 'Musculação')) throw new HttpError(400, 'Vincule apenas um treino ao calendário, com modalidade Musculação.');
     let session = data.sessionId ? await tx.trainingSession.findFirst({ where: { id: data.sessionId, accountId: ctx.viewer } }) : null;
     if (data.sessionId && (!session || session.status !== 'COMPLETED')) throw new HttpError(409, 'Finalize a sessão pelos controles do treino antes de compartilhar.');
     if (data.activity && data.modality !== data.activity.modality) throw new HttpError(400, 'Confira a modalidade da atividade.');
     if (data.activity) {
       const start = new Date(data.activity.startedAt); if (+start + data.activity.durationSeconds * 1000 > now) throw new HttpError(400, 'Não registre uma atividade futura.');
       if (data.saveToCalendar) session = await tx.trainingSession.create({ data: { ...data.activity, accountId: ctx.viewer, requestId: `social:${data.requestId}`, startedAt: start, endedAt: new Date(+start + data.activity.durationSeconds * 1000), localDate: localTrainingDate(start), status: 'COMPLETED', prescription: { exercises: [] } } });
+    }
+    if (data.completedWorkout) {
+      if ((await tx.user.findUnique({ where: { id: ctx.viewer }, select: { role: true } }))?.role !== 'student') throw new HttpError(403, 'Registro de treino disponível somente para alunos.');
+      session = await recordCompletedWorkout(tx, ctx.viewer, `social:${data.requestId}`, data.completedWorkout, now, data.caption);
     }
     if (data.saveToCalendar && !session) throw new HttpError(400, 'Selecione uma sessão concluída ou preencha a atividade para salvar no calendário.');
     if (!data.shareToFeed && (!data.saveToCalendar || !session)) throw new HttpError(400, 'Ative o calendário para salvar uma atividade privada.');

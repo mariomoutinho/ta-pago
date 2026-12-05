@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { activitySchema, activityModalities } from './training-session';
+import { activitySchema, activityModalities, completedWorkoutSchema } from './training-session';
 export const SOCIAL = { captionLimit: 500, commentLimit: 500, longPressMs: 450, pageSize: 12, mediaLimit: 6, maxImageBytes: 350000, maxThumbnailBytes: 35000 } as const;
 export const reactions = [{ type: 'FIRE', emoji: '🔥', label: 'Fogo' }, { type: 'STRONG', emoji: '💪', label: 'Força' }, { type: 'CLAP', emoji: '👏', label: 'Palmas' }, { type: 'LOVE', emoji: '😍', label: 'Adorei' }, { type: 'LAUGH', emoji: '😂', label: 'Risada' }] as const;
 export const socialModalities = ['Musculação', ...activityModalities] as const;
@@ -14,7 +14,7 @@ export const socialMediaReferenceSchema = z.object({ assetId: key.optional(), se
 export const socialPostSchema = z.object({ requestId: z.string().min(8).max(100), caption: z.string().trim().max(SOCIAL.captionLimit).default(''), modality: z.enum(socialModalities), sessionId: key.nullable().optional(), groupId: key.nullable().optional(), challengeId: key.nullable().optional(), visibility: z.enum(['PRIVATE', 'FRIENDS', 'GROUP', 'PUBLIC']).default('FRIENDS'), media: z.array(socialMediaReferenceSchema).max(SOCIAL.mediaLimit).default([]), activity: socialActivitySchema.optional(), saveToCalendar: z.boolean().default(false) }).strict();
 export const socialPostEditSchema = z.object({ caption: z.string().trim().max(SOCIAL.captionLimit), modality: z.enum(socialModalities).optional(), visibility: z.enum(['PRIVATE', 'FRIENDS', 'GROUP', 'PUBLIC']), groupId: key.nullable().optional(), media: z.array(socialMediaReferenceSchema).max(SOCIAL.mediaLimit).optional(), sessionId: key.nullable().optional(), activity: socialActivitySchema.optional(), saveToCalendar: z.boolean().default(false) }).strict();
 export const socialReportSchema = z.object({ reason: z.string().trim().min(3).max(500) }).strict();
-export const socialSubmissionSchema = socialPostSchema.extend({ shareToFeed: z.boolean().default(true) });
+export const socialSubmissionSchema = socialPostSchema.extend({ shareToFeed: z.boolean().default(true), completedWorkout: completedWorkoutSchema.optional() });
 export type SocialUser = { id: string; name: string; avatarUrl: string | null; demo: boolean; bio?: string; friendship?: { id: string; status: string; incoming: boolean } | null; blocked?: boolean };
 export type ReactionInfo = { total: number; mine: string | null; summary: { type: string; count: number }[]; users: (SocialUser & { type: string })[] };
 export type SocialMedia = { id: string; url: string; thumbnail: string; assetId?: string | null; sessionPhotoId?: string | null };

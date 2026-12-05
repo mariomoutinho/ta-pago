@@ -72,4 +72,20 @@ expectSocial($removed['ok']&&$db->required('TrainingSession','id=?',[$calendarOn
 foreach($calendarFeed as $p)expectSocial($db->required('SocialPost','id=?',[$p['id']])['deletedAt']===null,'Calendário mantém publicações por padrão');
 (new \TaPago\App($db,$config))->handle('DELETE','/me/training-sessions/'.$calendarOnly['id'],['confirm'=>true,'deleteFromFeed'=>true]);
 foreach($calendarFeed as $p)expectSocial($db->required('SocialPost','id=?',[$p['id']])['deletedAt']!==null,'Escolha explícita remove publicações vinculadas');
+$retroPlan=$db->create('WorkoutPlan',['studentId'=>'student-a','title'=>'Rotina retroativa','objective'=>'Teste','difficulty'=>'Iniciante','startsAt'=>'2026-01-01','status'=>'ativo','publishedAt'=>\TaPago\now()]);
+$retroWorkouts=[];foreach(['A','B','C'] as $i=>$name)$retroWorkouts[]=$db->create('Workout',['planId'=>$retroPlan['id'],'name'=>'Treino '.$name,'orderIndex'=>$i]);
+$retroPayload=['requestId'=>'retroactive-calendar-php','caption'=>'Treino de ontem','modality'=>'Musculação','visibility'=>'PUBLIC','shareToFeed'=>true,'saveToCalendar'=>true,'completedWorkout'=>['workoutId'=>$retroWorkouts[0]['id'],'startedAt'=>'2026-02-02T08:00:00-03:00','durationSeconds'=>3600]];
+$retroPost=callSocial('a','POST','/posts',$retroPayload);
+expectSocial($retroPost['activityDate']==='2026-02-02'&&$retroPost['sessionId']!==null,'Publicação mantém data e sessão retroativa');
+$retroSession=$db->required('TrainingSession','id=?',[$retroPost['sessionId']]);
+expectSocial($retroSession['status']==='COMPLETED'&&$retroSession['workoutId']===$retroWorkouts[0]['id']&&count($retroSession['progress'])===0,'Treino registrado sem séries inventadas');
+expectSocial($db->required('WorkoutPlan','id=?',[$retroPlan['id']])['sequenceState']['nextWorkoutId']===$retroWorkouts[1]['id'],'Sequência atualizada pelo registro anterior');
+expectSocial(callSocial('a','POST','/posts',$retroPayload)['id']===$retroPost['id'],'Reenvio não duplica postagem');
+callSocial('a','POST','/posts',array_merge($retroPayload,['requestId'=>'retroactive-duplicate-php']),409);
+callSocial('b','POST','/posts',array_merge($retroPayload,['requestId'=>'retroactive-foreign-php']),404);
+callSocial('a','POST','/posts',array_merge($retroPayload,['requestId'=>'retroactive-future-php','completedWorkout'=>array_merge($retroPayload['completedWorkout'],['startedAt'=>'2099-01-01T08:00:00-03:00'])]),400);
+$failed=array_merge($retroPayload,['requestId'=>'retroactive-failed-media-php','completedWorkout'=>array_merge($retroPayload['completedWorkout'],['workoutId'=>$retroWorkouts[1]['id']]),'media'=>[['assetId'=>'missing-retroactive-photo']]]);
+callSocial('a','POST','/posts',$failed,404);
+expectSocial(!$db->one('TrainingSession','accountId=? AND requestId=?',['a','social:retroactive-failed-media-php']),'Falha de publicação desfaz o registro');
+
 echo "$checks verificações sociais PHP/MySQL passaram.\n";
