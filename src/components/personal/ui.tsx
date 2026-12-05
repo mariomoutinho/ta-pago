@@ -401,12 +401,14 @@ export function Confirm({
     </Dialog>
   );
 }
-export function Badge({ children }: { children: ReactNode }) {
+export function Badge({ children, contrast = false }: { children: ReactNode; contrast?: boolean }) {
   const t = useTheme();
   return (
     <View
       style={{
-        backgroundColor: t.backgroundElement,
+        backgroundColor: contrast ? t.backgroundSelected : t.backgroundElement,
+        borderWidth: contrast ? 1 : 0,
+        borderColor: t.border,
         borderRadius: 20,
         paddingHorizontal: 10,
         paddingVertical: 4,

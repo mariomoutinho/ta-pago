@@ -1,8 +1,23 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { matchesExerciseSearch, normalizeExerciseSearch as normalize } from '../../../shared/exercise-search';
-import { Image, Pressable, View } from "react-native";
+import { Image, Platform, Pressable, View } from "react-native";
 import X from 'lucide-react-native/icons/x';
-import { exerciseVideoThumbnail } from "@/features/personal/exercise-video";
+import Dumbbell from 'lucide-react-native/icons/dumbbell';
+import Plus from 'lucide-react-native/icons/plus';
+import Star from 'lucide-react-native/icons/star';
+import Play from 'lucide-react-native/icons/play';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
+import BicepsFlexed from 'lucide-react-native/icons/biceps-flexed';
+import Tag from 'lucide-react-native/icons/tag';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronUp from 'lucide-react-native/icons/chevron-up';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Archive from 'lucide-react-native/icons/archive';
+import Eye from 'lucide-react-native/icons/eye';
+import { exerciseVideoSource, exerciseVideoThumbnail } from "@/features/personal/exercise-video";
+import { IconButton, studioWebProps } from '../studio/controls';
+import { SearchInput } from '../studio/search-input';
+import { PrescriptionAction } from './prescription-action';
 import { useTheme } from "@/hooks/use-theme";
 import { useResource } from "@/features/personal/use-resource";
 import { api, message } from "@/features/personal/api";
@@ -48,7 +63,7 @@ function OptionField({ label, value, options, change }: {
     <Pressable accessibilityRole="button" accessibilityLabel={`Listar ${label.replace(" *", "")}`}
       aria-expanded={open} onPress={() => setOpen(current => !current)}
       style={{ padding: 12, borderRadius: 8, borderWidth: 1, borderColor: t.border, backgroundColor: t.backgroundElement }}>
-      <Label>{open ? "Fechar opções ▴" : "Selecionar da lista ▾"}</Label>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Label>{open ? "Fechar opções" : "Selecionar da lista"}</Label>{open ? <ChevronUp size={18} color={t.textSecondary} /> : <ChevronDown size={18} color={t.textSecondary} />}</View>
     </Pressable>
     {open && <View style={{ borderWidth: 1, borderColor: t.border, borderRadius: 8, overflow: "hidden" }}>
       {options.map(option => <Pressable key={option} accessibilityRole="button"
@@ -164,23 +179,32 @@ function ExerciseForm({
     </Card>
   );
 }
-export function ExerciseThumbnail({ exercise, size = 64 }: { exercise: Exercise; size?: number }) {
+export function ExerciseThumbnail({ exercise, size = 64, width = size }: { exercise: Exercise; size?: number; width?: number }) {
+  const t = useTheme();
   const [failed, setFailed] = useState(false);
   const uri = exerciseVideoThumbnail(exercise.videoUrl) ?? exercise.imageUrl;
-  return uri && !failed ? (
+  return uri && !failed ? Platform.OS === 'web' ? <img src={uri} alt={`Miniatura: ${exercise.name}`} width={width} height={size} loading="lazy" decoding="async" onError={() => setFailed(true)} style={{ objectFit: 'contain', display: 'block', width, height: size }} /> : (
     <Image source={{ uri }} accessibilityLabel={`Miniatura: ${exercise.name}`}
-      style={{ width: size, height: size }} resizeMode="cover" onError={() => setFailed(true)} />
-  ) : <Label size={24}>{exercise.videoUrl ? "▷" : "◇"}</Label>;
+      style={{ width, height: size }} resizeMode="contain" onError={() => setFailed(true)} />
+  ) : <Dumbbell size={Math.min(28, size - 8)} strokeWidth={1.75} color={t.accent} />;
 }
 
 export function ExerciseLibrary({
   select,
   selectionDisabled = false,
+  toolbar,
 }: {
   select?: (exercise: Exercise) => void;
   selectionDisabled?: boolean;
+  toolbar?: ReactNode;
 }) {
   const t = useTheme();
+  const [contentWidth, setContentWidth] = useState(0);
+  const compact = contentWidth < 720;
+  const [menu, setMenu] = useState<Exercise | null>(null);
+  const selectionLock = useRef(false);
+  const favoriteLocks = useRef(new Set<string>());
+  useEffect(() => { if (!selectionDisabled) selectionLock.current = false; }, [selectionDisabled]);
   const [filterPanel, setFilterPanel] = useState<"muscle" | "category" | null>(null);
   const [expanded, setExpanded] = useState<string[]>([]);
   const { data, loading, error, reload } =
@@ -198,14 +222,15 @@ export function ExerciseLibrary({
   const [favoriteError, setFavoriteError] = useState("");
   const isFavorite = (exercise: Exercise) => favorites[exercise.id] ?? exercise.favorite ?? false;
   const saveFavorite = async (exercise: Exercise) => {
-    if (savingFavorites.includes(exercise.id)) return;
+    if (favoriteLocks.current.has(exercise.id)) return;
+    favoriteLocks.current.add(exercise.id);
     setSavingFavorites(current => [...current, exercise.id]);
     setFavoriteError("");
     try {
       const saved = await api<Exercise>(`/exercises/${exercise.id}/favorite`, "PUT", { favorite: !isFavorite(exercise) });
       setFavorites(current => ({ ...current, [exercise.id]: !!saved.favorite }));
     } catch (error) { setFavoriteError(message(error)); }
-    finally { setSavingFavorites(current => current.filter(id => id !== exercise.id)); }
+    finally { favoriteLocks.current.delete(exercise.id); setSavingFavorites(current => current.filter(id => id !== exercise.id)); }
   };
   const visible = data?.filter(
     (e) =>
@@ -215,134 +240,66 @@ export function ExerciseLibrary({
       normalize(e.muscleGroup).includes(normalize(muscle)) &&
       normalize(e.category).includes(normalize(category)),
   );
+  const toggleExpanded = (id: string) => setExpanded(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  const choose = (exercise: Exercise) => {
+    if (!select || selectionDisabled || selectionLock.current) return;
+    selectionLock.current = true;
+    try { select(exercise); } finally { requestAnimationFrame(() => { selectionLock.current = false; }); }
+  };
   return (
-    <View style={{ gap: 12, width: "100%", maxWidth: 820, alignSelf: "center" }}>
-      <Label size={20} bold>
-        Biblioteca de exercícios
-      </Label>
-      <Badge>Meus exercícios · biblioteca privada</Badge>
-      <Notice>{success}</Notice>
-      <Notice error>{error}</Notice>
-      <Notice error>{favoriteError}</Notice>
-      {loading && <Notice>Carregando exercícios…</Notice>}
-      {error && <Button onPress={() => void reload()}>Tentar novamente</Button>}
-      <View style={{ backgroundColor: t.background, borderColor: t.border, borderWidth: 1, borderRadius: 12, padding: 16, gap: 12 }}>
-      {edit === "new" ? (
-        <ExerciseForm
-          exercises={data ?? []}
-          cancel={() => setEdit(null)}
-          done={(e) => {
-            setEdit(null);
-            setSuccess("Exercício salvo.");
-            void reload();
-            if (select) select(e);
-          }}
-        />
-      ) : (
-        <Button onPress={() => setEdit("new")}>+ Criar exercício</Button>
-      )}
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Button variant="secondary" onPress={() => setFilterPanel(filterPanel === "muscle" ? null : "muscle")}>Grupos musculares</Button></View>
-        <View style={{ flex: 1 }}><Button variant="secondary" onPress={() => setFilterPanel(filterPanel === "category" ? null : "category")}>Categorias</Button></View>
+    <View testID="exercise-library" onLayout={event => setContentWidth(event.nativeEvent.layout.width)} style={{ gap: 14, width: '100%', minWidth: 0 }}>
+      <View testID="library-toolbar" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.background }}>
+        {toolbar}
+        <View style={{ flexGrow: 1 }} />
+        <PrescriptionAction title="Criar exercício" icon={Plus} primary disabled={edit === 'new'} onPress={() => { setSuccess(''); setEdit('new'); }} />
       </View>
-      <View style={{ borderTopWidth: 1, borderColor: t.border, paddingTop: 16 }}>
-      <Field
-        placeholder="Buscar exercícios..."
-        label="Buscar exercícios..."
-        value={search}
-        onChangeText={setSearch}
-      />
-      </View>
-      {!!(search || muscle || category || onlyFavorites || status !== 'ativo') && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {!!muscle && <FilterChip label={muscle} remove={() => setMuscle('')} />}
-        {!!category && <FilterChip label={category} remove={() => setCategory('')} />}
-        {!!search && <FilterChip label={`Busca: ${search}`} remove={() => setSearch('')} />}
-        {onlyFavorites && <FilterChip label="Favoritos" remove={() => setOnlyFavorites(false)} />}
-        {status !== 'ativo' && <FilterChip label="Arquivados" remove={() => setStatus('ativo')} />}
-      </View>}
-      {filterPanel && <View style={{ backgroundColor: t.backgroundElement, padding: 12, borderRadius: 8 }}>
-        <Field label={filterPanel === "muscle" ? "Filtrar grupo muscular" : "Filtrar categoria"}
-          value={filterPanel === "muscle" ? muscle : category}
-          onChangeText={filterPanel === "muscle" ? setMuscle : setCategory} />
-        <View style={{ gap: 4 }}>
-          {[...new Set([...(filterPanel === "muscle" ? muscleGroups : categories), ...(data ?? []).map(e => filterPanel === "muscle" ? e.muscleGroup : e.category)])].filter(Boolean).sort().map(value => (
-            <Button key={value} variant="secondary" onPress={() => { if (filterPanel === "muscle") setMuscle(value); else setCategory(value); setFilterPanel(null); }}>{value}</Button>
-          ))}
+      {edit === 'new' && <ExerciseForm exercises={data ?? []} cancel={() => setEdit(null)} done={exercise => {
+        setEdit(null); setSuccess('Exercício salvo.'); void reload(); if (select) choose(exercise);
+      }} />}
+      <View testID="library-surface" style={{ gap: 14, padding: compact ? 14 : 20, borderRadius: 20, borderWidth: 1, borderColor: t.border, backgroundColor: t.background }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={27} strokeWidth={1.75} color={t.accent} /></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 5 }}><Label bold size={compact ? 19 : 22}>Biblioteca de exercícios</Label><View style={{ alignSelf: 'flex-start' }}><Badge>Meus exercícios · biblioteca privada</Badge></View></View>
         </View>
-      </View>}
-      <Choices label="Mostrar exercícios" value={onlyFavorites ? "favorites" : "all"}
-        onChange={value => setOnlyFavorites(value === "favorites")}
-        options={[{ value: "all", label: "Todos" }, { value: "favorites", label: "★ Favoritos" }]} />
-      {!select && (
-        <Choices
-          label="Exercícios"
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "ativo", label: "Ativos" },
-            { value: "arquivado", label: "Arquivados" },
-          ]}
-        />
-      )}
-      <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Label muted size={12}>{visible?.length ?? 0} exercício(s){muscle ? ` · ${muscle}` : ""}{category ? ` · ${category}` : ""}</Label>
-        {!!(search || muscle || category || status !== "ativo" || onlyFavorites) && <Button variant="secondary" onPress={() => { setSearch(""); setMuscle(""); setCategory(""); setStatus("ativo"); setOnlyFavorites(false); }}>Limpar filtros</Button>}
-      </View>
-      {!loading && !error && !visible?.length && (
-        <Empty
-          title={
-            onlyFavorites ? "Nenhum favorito neste filtro" : data?.length
-              ? "Sem resultados na busca"
-              : "Você ainda não cadastrou exercícios."
-          }
-          description={onlyFavorites ? "Toque na estrela de um exercício para adicioná-lo aos favoritos ou ajuste os filtros." : "Cadastre um exercício ou ajuste os filtros."}
-        />
-      )}
-      {visible?.map((e) => (
-        <View key={e.id} style={{ borderWidth: 1, borderColor: t.border, borderRadius: 10, overflow: "hidden" }}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Pressable accessibilityRole="button"
-            accessibilityLabel={`${expanded.includes(e.id) ? "Recolher" : "Expandir"} exercício ${e.name}`}
-            aria-expanded={expanded.includes(e.id)}
-            onPress={() => setExpanded(current => current.includes(e.id) ? current.filter(id => id !== e.id) : [...current, e.id])}
-            style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, padding: 10, minHeight: 86, backgroundColor: pressed ? t.backgroundElement : t.background })}>
-            <View style={{ width: 64, height: 64, backgroundColor: t.accentSoft, borderRadius: 6, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              <ExerciseThumbnail key={`${e.videoUrl}:${e.imageUrl}`} exercise={e} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-              <Label bold size={15}>{e.name}</Label>
-              <View style={[s.row, { gap: 5 }]}><Badge>{e.muscleGroup}</Badge><Badge>{e.category}</Badge></View>
-            </View>
-            <Label size={20}>{expanded.includes(e.id) ? "−" : "+"}</Label>
-          </Pressable>
-          <Pressable accessibilityRole="button"
-            accessibilityLabel={`${isFavorite(e) ? "Remover dos favoritos" : "Favoritar exercício"} ${e.name}`}
-            accessibilityState={{ disabled: savingFavorites.includes(e.id), busy: savingFavorites.includes(e.id) }}
-            aria-pressed={isFavorite(e)} disabled={savingFavorites.includes(e.id)}
-            onPress={() => void saveFavorite(e)}
-            style={({ pressed }) => ({ minWidth: 44, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: savingFavorites.includes(e.id) ? 0.4 : pressed ? 0.6 : 1 })}>
-            <Label size={26}>{isFavorite(e) ? "★" : "☆"}</Label>
-          </Pressable>
-          </View>
-          {select && <View style={{ padding: 8, borderTopWidth: 1, borderColor: t.border }}>
-            <Button disabled={selectionDisabled} variant="secondary" onPress={() => select(e)}>+ Adicionar ao treino</Button>
-          </View>}
-          {expanded.includes(e.id) && <View style={{ padding: 14, borderTopWidth: 1, borderColor: t.border }}>
-          <ExerciseDetails exercise={e} />
-          <View style={s.row}>
-            <Button variant="secondary" onPress={() => setEdit(e)}>
-              Editar exercício
-            </Button>
-            <Button variant="secondary" onPress={() => setArchive(e)}>
-              {e.status === "ativo"
-                ? "Arquivar exercício"
-                : "Restaurar exercício"}
-            </Button>
-          </View>
-          </View>}
+        <View testID="library-filters" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexGrow: 2, flexBasis: contentWidth >= 1000 ? 300 : contentWidth >= 600 ? 260 : '100%', minWidth: 0 }}><SearchInput label="Buscar exercícios..." value={search} onChange={setSearch} /></View>
+          <View style={{ flexGrow: 1, flexBasis: 190 }}><PrescriptionAction icon={BicepsFlexed} title="Grupos musculares" expanded={filterPanel === 'muscle'} style={{ paddingRight: 32 }} accent={!!muscle} onPress={() => setFilterPanel(filterPanel === 'muscle' ? null : 'muscle')} /><View pointerEvents="none" style={{ position: 'absolute', right: 10, top: 14 }}><ChevronDown size={16} color={t.textSecondary} /></View></View>
+          <View style={{ flexGrow: 1, flexBasis: 160 }}><PrescriptionAction icon={Tag} title="Categorias" expanded={filterPanel === 'category'} style={{ paddingRight: 32 }} accent={!!category} onPress={() => setFilterPanel(filterPanel === 'category' ? null : 'category')} /><View pointerEvents="none" style={{ position: 'absolute', right: 10, top: 14 }}><ChevronDown size={16} color={t.textSecondary} /></View></View>
+          <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel="Favoritos" aria-pressed={onlyFavorites} onPress={() => setOnlyFavorites(value => !value)} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, borderWidth: 1, borderRadius: 10, borderColor: onlyFavorites ? t.accent : t.controlBorder, backgroundColor: onlyFavorites ? t.accentSoft : pressed ? t.backgroundSelected : t.backgroundElement })}><Star size={20} strokeWidth={1.75} color={onlyFavorites ? t.accent : t.textSecondary} fill={onlyFavorites ? t.accent : 'none'} /><Label size={13} bold>Favoritos</Label></Pressable>
         </View>
-      ))}
+        {!!(search || muscle || category || onlyFavorites || status !== 'ativo') && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          {!!muscle && <FilterChip label={muscle} remove={() => setMuscle('')} />}
+          {!!category && <FilterChip label={category} remove={() => setCategory('')} />}
+          {!!search && <FilterChip label={'Busca: ' + search} remove={() => setSearch('')} />}
+          {onlyFavorites && <FilterChip label="Favoritos" remove={() => setOnlyFavorites(false)} />}
+          {status !== 'ativo' && <FilterChip label="Arquivados" remove={() => setStatus('ativo')} />}
+          <Button variant="secondary" onPress={() => { setSearch(''); setMuscle(''); setCategory(''); setStatus('ativo'); setOnlyFavorites(false); }}>Limpar filtros</Button>
+        </View>}
+        {filterPanel && <Dialog title={filterPanel === 'muscle' ? 'Grupos musculares' : 'Categorias'} onClose={() => setFilterPanel(null)}>
+          <Field label={filterPanel === 'muscle' ? 'Filtrar grupo muscular' : 'Filtrar categoria'} value={filterPanel === 'muscle' ? muscle : category} onChangeText={filterPanel === 'muscle' ? setMuscle : setCategory} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[...new Set([...(filterPanel === 'muscle' ? muscleGroups : categories), ...(data ?? []).map(e => filterPanel === 'muscle' ? e.muscleGroup : e.category)])].filter(Boolean).sort().map(value => <Button key={value} variant="secondary" onPress={() => { if (filterPanel === 'muscle') setMuscle(value); else setCategory(value); setFilterPanel(null); }}>{value}</Button>)}</View>
+        </Dialog>}
+        {!select && <Choices label="Exercícios" value={status} onChange={setStatus} options={[{ value: 'ativo', label: 'Ativos' }, { value: 'arquivado', label: 'Arquivados' }]} />}
+        <View accessibilityLiveRegion="polite"><Label muted size={12}>{visible?.length ?? 0} exercício(s){muscle ? ' · ' + muscle : ''}{category ? ' · ' + category : ''}</Label><Notice>{success}</Notice><Notice error>{error || favoriteError}</Notice></View>
+        {loading && <Notice>Carregando exercícios…</Notice>}
+        {error && <Button onPress={() => void reload()}>Tentar novamente</Button>}
+        {!loading && !error && !visible?.length && <Empty title={onlyFavorites ? 'Nenhum favorito neste filtro' : data?.length ? 'Sem resultados na busca' : 'Você ainda não cadastrou exercícios.'} description={onlyFavorites ? 'Toque na estrela de um exercício para adicioná-lo aos favoritos ou ajuste os filtros.' : 'Cadastre um exercício ou ajuste os filtros.'} />}
+        {visible?.map(exercise => <View key={exercise.id} testID={'library-exercise-' + exercise.id} {...(Platform.OS === 'web' ? { dataSet: { libraryCard: 'true' } } : {})} style={{ borderWidth: 1, borderColor: t.border, borderRadius: 14, backgroundColor: t.backgroundElement, overflow: 'hidden' }}>
+          <View style={{ flexDirection: 'row', flexWrap: compact ? 'wrap' : 'nowrap', alignItems: 'center', gap: 12, padding: 12, minHeight: compact ? undefined : 96 }}>
+            <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel={(expanded.includes(exercise.id) ? 'Recolher' : 'Expandir') + ' exercício ' + exercise.name} aria-expanded={expanded.includes(exercise.id)} onPress={() => toggleExpanded(exercise.id)} style={({ pressed }) => ({ flex: 1, minWidth: compact ? '100%' : 0, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.75 : 1 })}>
+              <View style={{ width: 88, height: 64, borderRadius: 10, backgroundColor: t.backgroundSelected, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><ExerciseThumbnail key={exercise.videoUrl + ':' + exercise.imageUrl} exercise={exercise} size={64} width={88} />{exerciseVideoSource(exercise.videoUrl) && <View testID={'library-play-' + exercise.id} pointerEvents="none" style={{ position: 'absolute', right: 4, bottom: 4, width: 23, height: 23, borderRadius: 12, borderWidth: 1, borderColor: t.controlBorder, backgroundColor: t.background, alignItems: 'center', justifyContent: 'center' }}><Play size={13} color={t.text} strokeWidth={1.75} /></View>}</View>
+              <View style={{ flex: 1, minWidth: 0, gap: 7, borderLeftWidth: 2, borderLeftColor: t.accent, paddingLeft: 14 }}><Label bold size={15}>{exercise.name}</Label><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><Badge contrast>{exercise.muscleGroup}</Badge><Badge contrast>{exercise.category}</Badge></View></View>
+            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10, flexGrow: compact ? 1 : 0, minWidth: 0 }}>
+              <IconButton label={(isFavorite(exercise) ? 'Remover dos favoritos' : 'Favoritar exercício') + ' ' + exercise.name} disabled={savingFavorites.includes(exercise.id)} selected={isFavorite(exercise)} onPress={() => void saveFavorite(exercise)}><Star size={20} strokeWidth={1.75} color={isFavorite(exercise) ? t.accent : t.textSecondary} fill={isFavorite(exercise) ? t.accent : 'none'} /></IconButton>
+              <IconButton label={'Ações do exercício ' + exercise.name} expanded={menu?.id === exercise.id} onPress={() => setMenu(exercise)}><Ellipsis size={20} color={t.textSecondary} strokeWidth={1.75} /></IconButton>
+              {select && <PrescriptionAction icon={Plus} title="Adicionar ao treino" accent disabled={selectionDisabled} onPress={() => choose(exercise)} style={{ minWidth: compact ? undefined : 204, flex: compact ? 1 : undefined, paddingHorizontal: compact ? 10 : 18 }} />}
+            </View>
+          </View>
+          {expanded.includes(exercise.id) && <View style={{ padding: 16, borderTopWidth: 1, borderColor: t.border }}><ExerciseDetails exercise={exercise} /><View style={s.row}><PrescriptionAction icon={Pencil} title="Editar exercício" onPress={() => setEdit(exercise)} /><PrescriptionAction icon={Archive} title={exercise.status === 'ativo' ? 'Arquivar exercício' : 'Restaurar exercício'} onPress={() => setArchive(exercise)} /></View></View>}
+        </View>)}
       </View>
+      {menu && <Dialog title={'Ações: ' + menu.name} onClose={() => setMenu(null)}><View style={{ gap: 10 }}><PrescriptionAction icon={Eye} title="Visualizar detalhes" onPress={() => { setExpanded(current => current.includes(menu.id) ? current : [...current, menu.id]); setMenu(null); }} /><PrescriptionAction icon={Pencil} title="Editar exercício" onPress={() => { setEdit(menu); setMenu(null); }} /><PrescriptionAction icon={Archive} title={menu.status === 'ativo' ? 'Arquivar exercício' : 'Restaurar exercício'} onPress={() => { setArchive(menu); setMenu(null); }} /></View></Dialog>}
       {edit && edit !== "new" && <Dialog title={`Editar ${edit.name}`} onClose={() => setEdit(null)}>
         <ExerciseForm
           key={edit.id}

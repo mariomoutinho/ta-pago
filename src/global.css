@@ -21,3 +21,6 @@
 
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 button:disabled, [aria-disabled="true"] { cursor: default; }
+[data-library-card] { transition: border-color 180ms ease, background-color 180ms ease; }
+[data-library-card]:hover { border-color: var(--accent) !important; }
+@media (prefers-reduced-motion: reduce) { [data-library-card] { transition: none; } }

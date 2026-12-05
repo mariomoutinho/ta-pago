@@ -144,12 +144,12 @@ for (const theme of ['light', 'dark']) test(`seletor de presets compacto pesquis
   const librarySearch = page.getByLabel('Buscar exercícios...', { exact: true });
   await librarySearch.fill('Supino demonstração de presets');
   await page.getByRole('button', { name: 'Favoritar exercício Supino demonstração de presets', exact: true }).click();
-  await page.getByRole('radio', { name: 'Mostrar exercícios: ★ Favoritos', exact: true }).click();
+  await page.getByRole('button', { name: 'Favoritos', exact: true }).click();
   await page.getByRole('button', { name: 'Grupos musculares', exact: true }).click();
   await page.getByRole('button', { name: 'Peitoral', exact: true }).click();
   await page.getByRole('button', { name: 'Categorias', exact: true }).click();
   await page.getByRole('button', { name: 'Musculação', exact: true }).click();
-  const add = page.getByRole('button', { name: '+ Adicionar ao treino', exact: true });
+  const add = page.getByRole('button', { name: 'Adicionar ao treino', exact: true });
   await add.click();
   const dialog = page.getByTestId('dialog-panel'), search = page.getByRole('textbox', { name: 'Buscar preset pelo nome', exact: true });
   await expect(dialog.getByText('Configure a prescrição do exercício.', { exact: true })).toBeVisible();
@@ -233,7 +233,7 @@ test('presets criam sem incluir exercício, isolam contas e recuperam erros', as
   await page.getByLabel('Nome do treino *', { exact: true }).fill('Modelo de criação'); await page.getByRole('button', { name: '+ Adicionar exercício', exact: true }).click();
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Supino criação de preset');
   await page.route('**/api/prescription-presets', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Consulta indisponível para teste' }) }));
-  const add = page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }); await add.click();
+  const add = page.getByRole('button', { name: 'Adicionar ao treino', exact: true }); await add.click();
   const dialog = page.getByTestId('dialog-panel');
   await expect(dialog.getByText('Consulta indisponível para teste', { exact: true })).toBeVisible();
   await page.unroute('**/api/prescription-presets'); await dialog.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
@@ -297,7 +297,7 @@ for (const theme of ['light', 'dark']) test(`painel de composição desktop pres
   await page.screenshot({ path: `data/composition-${theme}-before.png`, animations: 'disabled' });
   const search = page.getByLabel('Buscar exercícios...', { exact: true });
   await search.fill('tri pol');
-  const add = page.getByRole('button', { name: 'Expandir exercício Tríceps na polia', exact: true }).locator('..').locator('..').getByRole('button', { name: '+ Adicionar ao treino', exact: true });
+  const add = page.getByRole('button', { name: 'Expandir exercício Tríceps na polia', exact: true }).locator('..').locator('..').getByRole('button', { name: 'Adicionar ao treino', exact: true });
   await add.scrollIntoViewIfNeeded();
   const pageScroll = () => search.evaluate(input => { let node = input.parentElement; while (node) { if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node.scrollTop; node = node.parentElement; } return 0; });
   const beforeScroll = await pageScroll();
@@ -400,13 +400,13 @@ test('painel em catálogo abre após confirmar, preserva celular e bloqueia grav
   const panel = page.getByRole('complementary', { name: 'Composição do treino' });
   const search = page.getByLabel('Buscar exercícios...', { exact: true });
   await search.fill('Composição exemplo 1');
-  await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
+  await page.getByRole('button', { name: 'Adicionar ao treino', exact: true }).click();
   await page.getByTestId('dialog-panel').getByRole('button', { name: 'Fechar Escolha um preset', exact: true }).click();
   await expect(panel).toBeHidden();
   await expect(search).toHaveValue('Composição exemplo 1');
   for (let index = 1; index <= 7; index++) {
     await search.fill(`Composição exemplo ${index}`);
-    await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Adicionar ao treino', exact: true }).click();
     await page.getByRole('button', { name: 'Usar preset 3/8', exact: true }).click();
     await expect(panel.getByText(`${index} ${index === 1 ? 'exercício' : 'exercícios'}`, { exact: true })).toBeVisible();
     await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(390);
@@ -441,6 +441,70 @@ test('painel em catálogo abre após confirmar, preserva celular e bloqueia grav
   const saved = (await (await page.request.get(base + '/api/workout-templates')).json()).find((item: any) => item.name === 'Modelo de composição');
   expect(saved.exercises).toHaveLength(7);
   await page.goto(base + '/exercicios'); await expect(panel).toHaveCount(0);
+});
+
+for (const theme of ['light', 'dark']) test(`redesign da biblioteca usa largura, filtros e ações compactas em ${theme}`, async ({ page }) => {
+  test.setTimeout(120000);
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Professor Biblioteca', email: `library-design-${theme}@example.test`, password: 'senha-sintetica-12345', role: 'personal' } });
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  const exercise = await (await page.request.post(base+'/api/exercises',{headers,data:{name:'Prancha frontal para estabilidade e controle do tronco',muscleGroup:'Abdômen',category:'Funcional'}})).json();
+  const video = await (await page.request.post(base+'/api/exercises',{headers,data:{name:'Prancha com vídeo',muscleGroup:'Abdômen',category:'Funcional',videoUrl:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}})).json();
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto(base+'/treinos-preparados');
+  await page.getByRole('button',{name:'+ Criar treino',exact:true}).click();
+  await page.getByLabel('Nome do treino *',{exact:true}).fill('Modelo biblioteca');
+  await page.getByRole('button',{name:'+ Adicionar exercício',exact:true}).click();
+  const library=page.getByTestId('exercise-library');
+  const search=library.getByLabel('Buscar exercícios...',{exact:true});
+  await search.fill('Prancha');
+  await library.getByRole('button',{name:'Grupos musculares',exact:true}).click();
+  await page.getByTestId('dialog-panel').getByRole('button',{name:'Abdômen',exact:true}).click();
+  await library.getByRole('button',{name:'Categorias',exact:true}).click();
+  await page.getByTestId('dialog-panel').getByRole('button',{name:'Funcional',exact:true}).click();
+  await expect(library.getByTestId('library-exercise-'+exercise.id)).toBeVisible();
+  await expect(library.getByTestId('library-play-'+exercise.id)).toHaveCount(0);
+  await expect(library.getByTestId('library-play-'+video.id)).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  for(const width of [1920,1440,1366,1280,1024,768,390]) {
+    await page.setViewportSize({width,height:1000});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    const card=library.getByTestId('library-exercise-'+exercise.id);
+    const box=await card.boundingBox();
+    expect(box!.width).toBeGreaterThan(width===390 ? 280 : 500);
+    if(width>=1280) {
+      expect(box!.height).toBeLessThanOrEqual(112);
+      const add=await card.getByRole('button',{name:'Adicionar ao treino',exact:true}).boundingBox();
+      const favorite=await card.getByRole('button',{name:'Favoritar exercício '+exercise.name,exact:true}).boundingBox();
+      expect(Math.abs(add!.y-favorite!.y)).toBeLessThan(8);
+    }
+    await page.screenshot({path:`data/library-redesign-${theme}-${width}.png`,animations:'disabled'});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  const menuButton=library.getByRole('button',{name:'Ações do exercício '+exercise.name,exact:true});
+  await menuButton.focus();
+  await expect(menuButton).toBeFocused();
+  await menuButton.press('Enter');
+  await page.getByTestId('dialog-panel').getByRole('button',{name:'Editar exercício',exact:true}).press('Enter');
+  await page.getByLabel('Descrição / instruções',{exact:true}).fill('Orientação sintética para revisão da biblioteca.');
+  await page.getByRole('button',{name:'Salvar exercício',exact:true}).click();
+  await expect(page.getByTestId('dialog-panel')).toHaveCount(0);
+  expect((await (await page.request.get(base+'/api/exercises')).json()).find((item:any)=>item.id===exercise.id).description).toBe('Orientação sintética para revisão da biblioteca.');
+  await page.route('**/api/exercises/'+exercise.id+'/favorite',route=>route.fulfill({status:500,json:{error:'Não foi possível salvar o favorito. Tente novamente.'}}));
+  await library.getByRole('button',{name:'Favoritar exercício '+exercise.name,exact:true}).click();
+  await expect(library.getByText('Não foi possível salvar o favorito. Tente novamente.',{exact:true})).toBeVisible();
+  await expect(library.getByRole('button',{name:'Favoritar exercício '+exercise.name,exact:true})).toHaveAttribute('aria-pressed','false');
+  await page.unroute('**/api/exercises/'+exercise.id+'/favorite');
+  await library.getByRole('button',{name:'Favoritar exercício '+exercise.name,exact:true}).click();
+  await library.getByRole('button',{name:'Favoritos',exact:true}).click();
+  await expect(library.getByTestId('library-exercise-'+video.id)).toHaveCount(0);
+  await library.getByRole('button',{name:'Adicionar ao treino',exact:true}).click();
+  await page.getByTestId('dialog-panel').getByRole('button',{name:'Adicionar sem preset',exact:true}).click();
+  await page.getByRole('button',{name:'Confirmar prescrição',exact:true}).click();
+  await expect(library.getByRole('button',{name:'Treino atual (1)',exact:true})).toBeVisible();
+  await expect(search).toHaveValue('Prancha');
+  await expect(library.getByRole('button',{name:'Remover filtro Abdômen',exact:true})).toBeVisible();
+  await expect(library.getByRole('button',{name:'Favoritos',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
 test('login persiste ao reabrir o navegador e só sai pela ação explícita', async ({ browser }) => {
@@ -887,7 +951,7 @@ test("upload de MP4 salva e reproduz no player próprio sem iframe do YouTube", 
   } });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + "/exercicios");
-  await page.getByRole("button", { name: "+ Criar exercício", exact: true }).click();
+  await page.getByRole("button", { name: "Criar exercício", exact: true }).click();
   await page.getByLabel("Nome do exercício *", { exact: true }).fill("Vídeo próprio sintético");
   await page.getByLabel("Grupo muscular *", { exact: true }).fill("Geral");
   await page.getByLabel("Categoria *", { exact: true }).fill("Mobilidade");
@@ -959,7 +1023,7 @@ test("favoritos da biblioteca persistem após recarga e combinam com a busca", a
   await expect(page.getByRole("button", { name: "Remover dos favoritos Agachamento favorito", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(page.getByRole("button", { name: "Remover dos favoritos Agachamento favorito", exact: true })).toBeVisible();
-  await page.getByRole("radio", { name: "Mostrar exercícios: ★ Favoritos", exact: true }).click();
+  await page.getByRole("button", { name: "Favoritos", exact: true }).click();
   await expect(page.getByRole("button", { name: "Expandir exercício Remada comum", exact: true })).toHaveCount(0);
   await page.getByLabel("Buscar exercícios...", { exact: true }).fill("remada");
   await expect(page.getByText("Nenhum favorito neste filtro", { exact: true })).toBeVisible();
@@ -1532,7 +1596,7 @@ test("prescrição completa no mobile e leitura do aluno em conta própria", asy
     .getByRole("button", { name: "+ Adicionar exercício", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "+ Criar exercício", exact: true })
+    .getByRole("button", { name: "Criar exercício", exact: true })
     .click();
   await page
     .getByLabel("Nome do exercício *", { exact: true })
@@ -1687,8 +1751,8 @@ test("prescrição completa no mobile e leitura do aluno em conta própria", asy
   await page.getByRole("button", { name: "Detalhes de Supino de teste", exact: true }).click();
   await expect(page.getByLabel("Série/repetições 2", { exact: true }).filter({ visible: true })).toHaveValue("3/15");
   await page.getByRole("button", { name: "Adicionar exercício", exact: true }).click();
-  await expect(page.getByRole("button", { name: "+ Criar exercício", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "+ Criar exercício", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar exercício", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Criar exercício", exact: true }).click();
   const exerciseName = page.getByLabel("Nome do exercício *", { exact: true });
   await exerciseName.click();
   await exerciseName.pressSequentially("Exercício novo");
@@ -2003,7 +2067,7 @@ test("personal prepara treino sem aluno e copia para o perfil sem alterar o mode
   await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Agachamento modelo');
   await page.getByRole("button", { name: "Expandir exercício Agachamento modelo", exact: true }).click();
-  await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click();
   await page.getByLabel("Série/repetições 1", { exact: true }).fill("3/12");
   await page.getByLabel("Carga 1", { exact: true }).fill("20");
@@ -2191,10 +2255,10 @@ test("editor compacto reordena, preserva formulários, integra ações e restaur
   await page.getByRole("button", { name: "Completo do editor", exact: true }).click();
   await actions("Primeiro").click(); await page.getByRole("button", { name: "Adicionar exercício alternativo", exact: true }).click();
   await page.getByRole("button", { name: "Expandir exercício Alternativo", exact: true }).click();
-  await page.getByRole("button", { name: "Recolher exercício Alternativo", exact: true }).locator("..").locator("..").getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Recolher exercício Alternativo", exact: true }).locator("..").locator("..").getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await actions("Segundo").click(); await page.getByRole("button", { name: "Trocar exercício", exact: true }).click();
   await page.getByRole("button", { name: "Expandir exercício Alternativo", exact: true }).click();
-  await page.getByRole("button", { name: "Recolher exercício Alternativo", exact: true }).locator("..").locator("..").getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Recolher exercício Alternativo", exact: true }).locator("..").locator("..").getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
   await actions("Terceiro").click(); await page.getByRole("button", { name: "Excluir", exact: true }).click();
   await page.getByRole("button", { name: "Cancelar", exact: true }).last().click(); await expect(details("Terceiro")).toBeVisible();
@@ -2389,7 +2453,7 @@ test("telas do treino preservam navegação, gerenciam grupos e adicionam pela b
   await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
   await expect(page.getByLabel("Nome do plano *", { exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Expandir exercício Leg press", exact: true }).click();
-  await page.getByRole("button", { name: "Recolher exercício Leg press", exact: true }).locator("..").locator("..").getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Recolher exercício Leg press", exact: true }).locator("..").locator("..").getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click(); await page.getByLabel("Série/repetições 1", { exact: true }).and(page.locator("input:not([readonly])")).fill("2/15"); await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click(); await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click(); await page.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
   await expect(page.getByText("Rascunho salvo. O aluno ainda não vê os treinos. Toque em Liberar para o aluno quando estiver pronto.", { exact: true })).toBeVisible();
   saved = await getPlan(); expect(saved.workouts[0].exercises).toHaveLength(6);
@@ -2477,7 +2541,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await page.getByRole("button", { name: "Adicionar exercício", exact: true }).click();
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Alongamento teste');
   await page.getByRole("button", { name: "Expandir exercício Alongamento teste", exact: true }).click();
-  await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await expect(page.getByText("Escolha um preset", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click();
   await expect(page.getByLabel("Carga 1", { exact: true })).toHaveCount(0);
@@ -2505,7 +2569,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await page.getByRole("button", { name: "Adicionar exercício", exact: true }).click();
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Alongamento teste');
   await page.getByRole("button", { name: "Expandir exercício Alongamento teste", exact: true }).click();
-  await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await page.getByLabel("Buscar preset pelo nome", { exact: true }).fill("Mobilidade e corrida");
   await page.getByRole("button", { name: "Expandir preset Mobilidade e corrida", exact: true }).click();
   await expect(page.getByTestId('dialog-panel').getByText('2.5 km', { exact: true })).toBeVisible();
@@ -2544,7 +2608,7 @@ for (const destination of ["aluno", "preparado"] as const) {
       await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
     }
     await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Exercício direto');
-    await page.getByRole('button', { name: 'Expandir exercício Exercício direto', exact: true }).locator('..').locator('..').getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Expandir exercício Exercício direto', exact: true }).locator('..').locator('..').getByRole('button', { name: 'Adicionar ao treino', exact: true }).click();
     await expect(page.getByText("Escolha um preset", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Adicionar sem preset", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Novo preset", exact: true })).toBeVisible();
@@ -2562,10 +2626,10 @@ for (const destination of ["aluno", "preparado"] as const) {
     await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toHaveValue('Exercício direto');
     await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Segundo exercício direto');
-    await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Adicionar ao treino', exact: true }).click();
     await page.getByRole('button', { name: 'Usar preset Meu preset particular', exact: true }).click();
     await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toHaveValue('Segundo exercício direto');
-    await page.getByRole('button', { name: '+ Adicionar ao treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Adicionar ao treino', exact: true }).click();
     await page.getByTestId('dialog-panel').getByRole('button', { name: 'Fechar Escolha um preset', exact: true }).click();
     await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fechar biblioteca', exact: true }).click();
@@ -2606,7 +2670,7 @@ test("Programas organiza rotinas com treinos e copia para o aluno sem alterar a 
   await expect(page.getByLabel("Nome da rotina *", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Supino da rotina');
-  await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await page.getByRole("button", { name: "Usar preset 3/8", exact: true }).click();
   await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Buscar exercícios...', { exact: true })).toBeVisible();
@@ -2793,7 +2857,7 @@ test("Studio mantém modelos reais, busca, CRUD e layouts claro e escuro", async
   await page.getByLabel("Nome do treino *", { exact: true }).fill("Novo Studio");
   await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
   await page.getByRole("button", { name: "Expandir exercício Supino Studio", exact: true }).click();
-  await page.getByRole("button", { name: "+ Adicionar ao treino", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar ao treino", exact: true }).click();
   await page.getByRole("button", { name: "Adicionar sem preset", exact: true }).click();
   await page.getByLabel("Série/repetições 1", { exact: true }).fill("3/12");
   await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click();
@@ -2893,7 +2957,7 @@ test("salva treino vazio e disponibiliza catálogo automaticamente sem campo de 
   await page.reload();
   await expect(page.getByText('Treino vazio para completar',{exact:true})).toBeVisible();
   await page.goto(base+'/exercicios');
-  await page.getByRole('button',{name:'+ Criar exercício',exact:true}).click();
+  await page.getByRole('button',{name:'Criar exercício',exact:true}).click();
   await expect(page.getByLabel('Equipamento',{exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Cancelar',exact:true}).click();
   await expect(page.getByRole('button',{name:'Adicionar lista de 240 exercícios',exact:true})).toHaveCount(0);

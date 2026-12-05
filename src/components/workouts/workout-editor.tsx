@@ -14,6 +14,11 @@ import { ExerciseLibrary } from "./exercise-library";
 import { PrescriptionForm } from "./prescription-form";
 import { PrescriptionView } from "./exercise-view";
 import { SeriesEditor } from "./series-editor";
+import { PrescriptionAction } from './prescription-action';
+import PanelLeftClose from 'lucide-react-native/icons/panel-left-close';
+import Layers from 'lucide-react-native/icons/layers';
+import Check from 'lucide-react-native/icons/check';
+import X from 'lucide-react-native/icons/x';
 import { WorkoutExerciseList, type WorkoutChange } from "./workout-exercise-list";
 import { insertExerciseInGroup } from "../../../shared/workout-groups";
 export function move<T>(items: T[], index: number, step: number) {
@@ -136,10 +141,9 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
       if (Platform.OS === 'web') { const input = document.querySelector<HTMLInputElement>('input[aria-label="Buscar exercícios..."]'); input?.focus({ preventScroll: true }); }
     }} view={closeOperation}>
       <WorkoutExerciseList compact highlightKey={addedKey} items={workout.exercises} disabled={operationDisabled} change={changeList} itemMenu={action} addToGroup={groupId => { setPickerGroup(groupId); setPicker('group'); pending(true); }} editItem={key => { setEdit({ item: workout.exercises.find(item => prescriptionKey(item) === key)!, key }); pending(true); }} details={item => <View style={{ gap: 12, padding: 8 }}><PrescriptionView item={item} showExerciseDetails={false} /><Button variant="secondary" disabled={operationDisabled} label={'Editar prescrição de ' + item.exercise?.name} onPress={() => { setEdit({ item, key: prescriptionKey(item) }); pending(true); }}>Editar prescrição</Button></View>} />
-    </WorkoutCompositionPanel>}><WorkoutScreen hideHeader={composing} title={picker === "add" || picker === "group" ? "Adicionar exercício" : picker === "replace" ? "Trocar exercício" : "Adicionar exercício alternativo"} backLabel="Voltar ao treino" back={closeOperation}><View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Button disabled={operationDisabled} variant="secondary" onPress={closeOperation}>Fechar biblioteca</Button>{composing && !panelOpen && <Button variant="secondary" onPress={() => setPanelOpen(true)}>{`Treino atual (${workout.exercises.length})`}</Button>}</View>
-      {composing && !!addedName ? <View accessibilityRole="alert" style={{ backgroundColor: theme.successSoft, borderColor: theme.success, borderWidth: 1, borderRadius: 10, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}><Label bold>✓</Label><View style={{ flex: 1 }}><Label bold>Exercício adicionado ao treino!</Label><Label size={12}>{addedName} foi incluído no seu treino. Você pode continuar selecionando os próximos.</Label></View><Button label="Fechar confirmação de exercício adicionado" variant="secondary" onPress={() => { setAddedName(''); setAddedKey(undefined); setSuccess(''); }}>×</Button></View> : <Notice>{success}</Notice>}
-      <ExerciseLibrary selectionDisabled={operationDisabled} select={exercise => {
+    </WorkoutCompositionPanel>}><WorkoutScreen hideHeader={picker === 'add' || picker === 'group'} title={picker === "add" || picker === "group" ? "Adicionar exercício" : picker === "replace" ? "Trocar exercício" : "Adicionar exercício alternativo"} backLabel="Voltar ao treino" back={closeOperation}><View style={{ gap: 12 }}>
+      {composing && !!addedName ? <View accessibilityRole="alert" style={{ backgroundColor: theme.successSoft, borderColor: theme.success, borderWidth: 1, borderRadius: 10, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}><Check size={20} color={theme.success} /><View style={{ flex: 1 }}><Label bold>Exercício adicionado ao treino!</Label><Label size={12}>{addedName} foi incluído no seu treino. Você pode continuar selecionando os próximos.</Label></View><Button label="Fechar confirmação de exercício adicionado" variant="secondary" onPress={() => { setAddedName(''); setAddedKey(undefined); setSuccess(''); }}><X size={18} color={theme.text} /></Button></View> : <Notice>{success}</Notice>}
+      <ExerciseLibrary toolbar={<><PrescriptionAction icon={PanelLeftClose} title="Fechar biblioteca" disabled={operationDisabled} onPress={closeOperation} /><PrescriptionAction icon={Layers} title={`Treino atual (${workout.exercises.length})`} onPress={() => composing ? setPanelOpen(value => !value) : closeOperation()} /></>} selectionDisabled={operationDisabled} select={exercise => {
         if (operationDisabled) return;
         if (picker === "add" || picker === "group") { rememberLibraryScroll(); setSuccess(''); setEdit({ item: { ...prescriptionSchema.parse({ exerciseId: exercise.id, groupId: picker === "group" ? pickerGroup : null }), exercise }, key: null }); }
         else if (active && picker === "replace") setReplacement(exercise);

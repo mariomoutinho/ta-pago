@@ -24,7 +24,7 @@ function PreparedWorkoutForm({ template, done, cancel, clone = false, folderId =
   const [pending, setPending] = useState(false);
   const [focused, setFocused] = useState(false);
   const [discard, setDiscard] = useState(false);
-  return <Card>
+  return <Card style={focused ? { padding: 0, borderWidth: 0, backgroundColor: 'transparent' } : undefined}>
     {!focused && <Label size={20} bold>{clone ? "Clonar treino" : template ? "Editar treino" : "Criar treino"}</Label>}
     <SaveForm hideActions={focused} label="Salvar treino" cancel={() => setDiscard(true)} save={async options => {
       if (pending && !options?.composition) throw new Error("Confirme ou cancele a prescrição aberta antes de salvar.");
