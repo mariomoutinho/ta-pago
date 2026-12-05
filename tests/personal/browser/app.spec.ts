@@ -2737,6 +2737,53 @@ test("Ver modelo recolhe vídeos e permite expandir exercícios e blocos sem alt
   expect(saved.exercises.map((item: { exerciseId: string }) => item.exerciseId)).toEqual(exercises.map(exercise => exercise.id));
 });
 
+for (const theme of ['light', 'dark']) test(`menu lateral separa navegação e conta em alturas reduzidas em ${theme}`, async ({ page }) => {
+  test.setTimeout(90000);
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  const login = await provisionBrowserPersonal(db, page.request, base, { headers: { 'X-Requested-With': 'TaPago' }, data: {
+    name: 'Administrador de demonstração com nome extenso', email: `sidebar-height-${theme}@example.test`, role: 'personal', password: 'senha-ficticia-12345',
+  } });
+  authorizeFixtureAdmin((await login.json()).user.id);
+  await page.setViewportSize({ width: 1536, height: 688 });
+  await page.goto(base + '/treinos-preparados');
+  const sidebar = page.getByTestId('professional-sidebar'), navigation = page.getByTestId('professional-sidebar-navigation'), account = page.getByTestId('professional-sidebar-account');
+  const checkBounds = async () => {
+    const nav = (await navigation.boundingBox())!, footer = (await account.boundingBox())!;
+    expect(nav.height).toBeGreaterThan(40);
+    expect(nav.y + nav.height + 10).toBeLessThanOrEqual(footer.y);
+    expect(footer.y + footer.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    const last = navigation.getByRole('link', { name: 'Presets', exact: true });
+    await last.scrollIntoViewIfNeeded();
+    const bounds = (await last.boundingBox())!;
+    expect(bounds.y).toBeGreaterThanOrEqual(nav.y - 1);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(nav.y + nav.height + 1);
+    expect(bounds.y + bounds.height).toBeLessThan(footer.y);
+    await expect(account.getByRole('button', { name: 'Sair', exact: true })).toBeVisible();
+  };
+  // Inclui áreas úteis equivalentes a monitores com barras do navegador e zoom.
+  for (const [width, height] of [[1920, 900], [1536, 688], [1280, 600], [1024, 480], [1280, 360]]) {
+    await page.setViewportSize({ width, height });
+    await checkBounds();
+    await page.screenshot({ path: `data/sidebar-height-${theme}-${width}x${height}.png`, animations: 'disabled' });
+  }
+  await page.setViewportSize({ width: 1536, height: 688 });
+  await page.getByRole('button', { name: 'Recolher menu lateral', exact: true }).click();
+  await navigation.getByRole('link', { name: 'Exercícios', exact: true }).focus();
+  await expect(sidebar.getByRole('tooltip')).toHaveText('Exercícios');
+  const tooltip = (await sidebar.getByRole('tooltip').boundingBox())!, side = (await sidebar.boundingBox())!;
+  expect(tooltip.x).toBeGreaterThanOrEqual(side.x + side.width);
+  await page.getByRole('button', { name: 'Expandir menu lateral', exact: true }).click();
+  for (const width of [768, 390]) {
+    await page.setViewportSize({ width, height: 500 });
+    await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
+    await checkBounds();
+    await navigation.getByRole('link', { name: 'Presets', exact: true }).click();
+    await expect(page).toHaveURL(base + '/presets');
+    await expect(sidebar).toHaveCount(0);
+    await page.goto(base + '/treinos-preparados');
+  }
+});
+
 test("Studio preserva temas, navegação lateral e drawer responsivo", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await provisionBrowserPersonal(db, page.request, base, { headers: { "X-Requested-With": "TaPago" }, data: { name: "Personal Tema", email: "theme-toggle@example.com", role: "personal", password: "senha-ficticia-12345" } });

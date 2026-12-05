@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, usePathname, type Href } from "expo-router";
@@ -41,47 +41,57 @@ const routes: { href: string; label: string; icon: LucideIcon; admin?: boolean }
 ];
 const isActive = (path: string, href: string) => href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
 
-function SidebarItem({ item, collapsed, active, navigate }: { item: typeof routes[number]; collapsed: boolean; active: boolean; navigate: () => void }) {
+function SidebarItem({ item, collapsed, active, navigate, hint }: { item: typeof routes[number]; collapsed: boolean; active: boolean; navigate: () => void; hint: (anchor: View | null, label?: string) => void }) {
   const t = useTheme();
+  const anchor = useRef<View>(null);
   const [hovered, setHovered] = useState(false), [focused, setFocused] = useState(false);
   const Icon = item.icon;
   return <View style={{ position: "relative", zIndex: hovered || focused ? 20 : 1 }}>
-    <Pressable {...studioWebProps} {...(Platform.OS === "web" ? { title: collapsed ? item.label : undefined } : {})}
+    <Pressable ref={anchor} {...studioWebProps}
       {...(Platform.OS === "web" ? { "aria-current": active ? "page" : undefined } : {})}
       accessibilityRole="link" accessibilityLabel={item.label} accessibilityState={{ selected: active }} accessibilityHint={collapsed ? item.label : undefined}
-      onPress={navigate} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      onPress={navigate}
+      onHoverIn={() => { setHovered(true); if (collapsed) hint(anchor.current, item.label); }} onHoverOut={() => { setHovered(false); if (!focused) hint(null); }}
+      onFocus={() => { setFocused(true); if (collapsed) hint(anchor.current, item.label); }} onBlur={() => { setFocused(false); if (!hovered) hint(null); }}
       style={({ pressed }) => ({ minHeight: 44, borderRadius: 9, paddingHorizontal: collapsed ? 12 : 14, flexDirection: "row", alignItems: "center", justifyContent: collapsed ? "center" : "flex-start", gap: 12, backgroundColor: active ? t.accentSoft : hovered || pressed ? t.backgroundElement : "transparent", borderWidth: 1, borderColor: focused ? t.accent : "transparent" })}>
       {active && <View style={{ position: "absolute", left: -1, top: 7, bottom: 7, width: 3, borderRadius: 2, backgroundColor: t.accent }} />}
       <Icon size={20} strokeWidth={Studio.strokeWidth} color={active ? t.accent : t.textSecondary} />
       {!collapsed && <Text numberOfLines={1} style={{ color: active ? t.accent : t.textSecondary, fontFamily: Fonts.sans, fontSize: 13, fontWeight: active ? "600" : "400" }}>{item.label}</Text>}
     </Pressable>
-    {collapsed && (hovered || focused) && <View pointerEvents="none" style={{ position: "absolute", left: 64, top: 3, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, borderRadius: 8, minWidth: 160, boxShadow: "0 8px 24px #00000020" }}><Label size={12}>{item.label}</Label></View>}
   </View>;
 }
 
 function Sidebar({ collapsed, drawer, close, toggle, logout, pending }: { collapsed: boolean; drawer?: boolean; close: () => void; toggle: () => void; logout: () => void; pending: boolean }) {
   const t = useTheme(), path = usePathname(), { user } = useSession();
-  return <View {...(Platform.OS === "web" ? { dataSet: { studioSidebar: t.canvas === StudioColors.dark.canvas ? "dark" : "light" } } : {})} testID="professional-sidebar" style={{ width: drawer ? "100%" : collapsed ? Studio.collapsedSidebar : Studio.sidebar, flex: 1, backgroundColor: t.sidebar, borderRightWidth: 1, borderColor: t.border, paddingHorizontal: collapsed ? 12 : 16, paddingTop: 24, paddingBottom: 20 }}>
-    <View style={{ height: 64, paddingHorizontal: collapsed ? 8 : 8, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
+  const { height } = useWindowDimensions(), compact = height < 800;
+  const sidebar = useRef<View>(null);
+  const [tooltip, setTooltip] = useState<{ label: string; top: number } | null>(null);
+  function hint(anchor: View | null, label?: string) {
+    if (!anchor || !label) { setTooltip(null); return; }
+    anchor.measureInWindow((_x, y) => sidebar.current?.measureInWindow((_sx, sy, _sw, sh) => setTooltip({ label, top: Math.max(4, Math.min(y - sy + 3, sh - 48)) })));
+  }
+  return <View ref={sidebar} {...(Platform.OS === "web" ? { dataSet: { studioSidebar: t.canvas === StudioColors.dark.canvas ? "dark" : "light" } } : {})} testID="professional-sidebar" style={{ width: drawer ? "100%" : collapsed ? Studio.collapsedSidebar : Studio.sidebar, flex: 1, minHeight: 0, backgroundColor: t.sidebar, borderRightWidth: 1, borderColor: t.border, paddingHorizontal: collapsed ? 12 : 16, paddingTop: compact ? 16 : 24, paddingBottom: compact ? 16 : 20 }}>
+    <View style={{ height: compact ? 54 : 64, flexShrink: 0, paddingHorizontal: 8, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
       <Pressable accessibilityRole="link" accessibilityLabel="Ir para o início" onPress={() => { router.push("/"); close(); }}><Brand compact studio iconOnly={collapsed} /></Pressable>
       {drawer && <IconButton label="Fechar menu" onPress={close}><X size={18} color={t.textSecondary} strokeWidth={Studio.strokeWidth} /></IconButton>}
     </View>
-    <ScrollView style={{ flex: 1, overflow: "visible" }} contentContainerStyle={{ paddingTop: 18, gap: 8 }} showsVerticalScrollIndicator={false}>
+    <ScrollView testID="professional-sidebar-navigation" style={{ flex: 1, minHeight: 0, marginBottom: 12 }} contentContainerStyle={{ paddingTop: compact ? 8 : 18, paddingBottom: 8, gap: compact ? 4 : 8 }} onScroll={() => setTooltip(null)} scrollEventThrottle={16}>
       {!collapsed && <View style={{ paddingHorizontal: 12, marginBottom: 8 }}><Text style={{ fontFamily: Fonts.sans, color: t.subtle, fontSize: 10, fontWeight: "600", letterSpacing: 1.4 }}>ÁREA PROFISSIONAL</Text></View>}
-      {routes.filter(item => !item.admin || user?.isAdmin).map(item => <SidebarItem key={item.href} item={item} collapsed={collapsed} active={isActive(path, item.href)} navigate={() => { router.push(item.href as Href); close(); }} />)}
+      {routes.filter(item => !item.admin || user?.isAdmin).map(item => <SidebarItem key={item.href} item={item} collapsed={collapsed} active={isActive(path, item.href)} hint={hint} navigate={() => { setTooltip(null); router.push(item.href as Href); close(); }} />)}
     </ScrollView>
-    <View style={{ borderTopWidth: 1, borderColor: t.border, paddingTop: 20, paddingHorizontal: collapsed ? 4 : 12, gap: 14 }}>
+    <View testID="professional-sidebar-account" style={{ flexShrink: 0, borderTopWidth: 1, borderColor: t.border, paddingTop: compact ? 14 : 20, paddingHorizontal: collapsed ? 4 : 12, gap: compact ? 10 : 14 }}>
       {!collapsed && <View style={{ gap: 6 }}><Text style={{ fontFamily: Fonts.sans, color: t.subtle, fontSize: 9, fontWeight: "600", letterSpacing: 1 }}>CONTA PROFISSIONAL</Text><Text numberOfLines={2} style={{ color: t.text, fontFamily: Fonts.sans, fontSize: 14, fontWeight: "600" }}>{user?.name}</Text></View>}
       <View style={{ flexDirection: collapsed ? "column" : "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel="Sair" disabled={pending} onPress={logout}
           style={({ pressed }) => ({ minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", gap: 10, opacity: pending || pressed ? 0.5 : 1 })}>
           <LogOut size={18} strokeWidth={Studio.strokeWidth} color={t.textSecondary} />{!collapsed && <Label size={13} muted>{pending ? "Saindo…" : "Sair"}</Label>}
         </Pressable>
-        {!drawer && <IconButton label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} expanded={!collapsed} onPress={toggle}>
+        {!drawer && <IconButton label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} expanded={!collapsed} onPress={() => { setTooltip(null); toggle(); }}>
           {collapsed ? <PanelLeftOpen size={18} color={t.textSecondary} /> : <PanelLeftClose size={18} color={t.textSecondary} />}
         </IconButton>}
       </View>
     </View>
+    {collapsed && tooltip && <View role="tooltip" pointerEvents="none" style={{ position: "absolute", left: Studio.collapsedSidebar + 8, top: tooltip.top, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: t.border, backgroundColor: t.background, borderRadius: 8, minWidth: 160, boxShadow: "0 8px 24px #00000020" }}><Label size={12}>{tooltip.label}</Label></View>}
   </View>;
 }
 

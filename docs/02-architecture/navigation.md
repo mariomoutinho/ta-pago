@@ -4,7 +4,7 @@
   "title": "Navegação",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-30",
+  "updated_at": "2026-12-05",
   "language": "pt-BR",
   "tags": [
     "02-architecture"
@@ -19,6 +19,7 @@
     "src/hooks/use-color-scheme.web.ts",
     "src/components/personal/shell.tsx",
     "src/components/studio/professional-layout.tsx",
+    "tests/personal/browser/app.spec.ts",
     "src/constants/studio.ts",
     "src/app/programas.tsx",
     "src/components/workouts/program-form.tsx",
@@ -51,7 +52,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.18.0",
+  "version": "4.19.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -142,6 +143,10 @@ WorkoutScreen organiza as etapas com título e retorno, sem Modal ou backdrop. O
 ## Catálogo e presets na navegação profissional
 
 O item Catálogo de treinos substitui o nome Treinos preparados e mantém a rota `/treinos-preparados`. A nova rota `/presets` tem proteção de perfil profissional em `src/app/_layout.tsx`, usa o mesmo shell Studio e aparece no menu lateral, inclusive no drawer móvel. A navegação das contas de aluno permanece separada.
+
+O menu profissional reserva regiões independentes para a marca, a navegação e a conta. Marca e conta não encolhem; a navegação ocupa somente a altura restante, tem espaço inferior próprio e rolagem vertical com recorte do conteúdo. A lista não pode desenhar Presets ou outros itens por cima de CONTA PROFISSIONAL, do nome ou das ações do rodapé. Em alturas úteis inferiores a 800 px, os espaçamentos da marca, da lista e da conta são menores, preservando áreas de interação de pelo menos 44 px. Quando ainda falta altura, os itens continuam acessíveis por rolagem e teclado. Tooltips do menu recolhido são posicionados na camada externa da barra lateral, para não serem cortados pelo recorte da navegação. A regra vale para os dois temas, perfis profissionais e drawer móvel, sem alterar permissões ou destinos.
+
+Os testes de regressão em app.spec.ts conferem os limites reais da navegação, de Presets e do rodapé nas áreas úteis 1920 × 900, 1536 × 688, 1280 × 600, 1024 × 480 e 1280 × 360, além do drawer em 768 e 390 px com altura de 500 px. Incluem conta administradora com nome extenso, foco no menu recolhido e navegação para Presets. As capturas sintéticas ficam em data/sidebar-height-{tema}-{largura}x{altura}.png; a presença dos testes não equivale a uma execução aprovada.
 
 
 ## Comunidade do aluno
