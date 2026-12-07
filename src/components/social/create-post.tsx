@@ -1,3 +1,4 @@
+import { useBottomNavigationInset } from '@/components/student/navigation-inset';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -33,6 +34,7 @@ function FormContent({ embedded, children }: { embedded: boolean; children: Reac
   return embedded ? <View style={{ gap: 10 }}>{children}</View> : <Page contentStyle={{paddingHorizontal:24,paddingTop:4,paddingBottom:24,gap:10}}>{children}</Page>;
 }
 export function CreatePostForm({initial,initialSession,initialGroup,initialChallenge,initialDate,embedded=false,defaultShare=true,onSubmitted,onBusyChange}:{initial?:SocialPost;initialSession?:SessionOption;initialGroup?:string;initialChallenge?:string;initialDate?:string;embedded?:boolean;defaultShare?:boolean;onSubmitted?:()=>void;onBusyChange?:(busy:boolean)=>void}){
+  const navigationInset=useBottomNavigationInset();
   const [defaultStart]=useState(()=>new Date((initial?+new Date(initial.createdAt):Date.now())-30*60000));
   const t=useTheme(),{user}=useSession(),sessions=useResource<SessionOption[]>('/social/sessions'),groups=useResource<GroupOption[]>('/social/groups'),challenges=useResource<ChallengeOption[]>('/social/challenges'),me=useResource<{enabled:boolean;profile:{avatarAssetId:string|null}|null}>('/social/me');
   const [modality,setModality]=useState(initial?.modality??initialSession?.modality??(embedded?'Corrida':'Musculação')),[selection,setSelection]=useState(initial?.sessionId??initialSession?.id??(initial?'social':'new')),[caption,setCaption]=useState(initial?.caption??''),[visibility,setVisibility]=useState(initial?.visibility??(initialGroup?'GROUP':'FRIENDS')),[groupId,setGroupId]=useState(initial?.groupId??initialGroup??''),[challengeId,setChallengeId]=useState(initial?.challengeId??initialChallenge??''),[photos,setPhotos]=useState<DraftPhoto[]>(()=>initial?.media.map(m=>({key:m.id,uri:m.url,...(m.assetId?{assetId:m.assetId}:{}),...(m.sessionPhotoId?{sessionPhotoId:m.sessionPhotoId}:{})}))??initialSession?.photos.map(p=>({key:p.id,uri:p.url,sessionPhotoId:p.id}))??[]);
@@ -83,7 +85,7 @@ export function CreatePostForm({initial,initialSession,initialGroup,initialChall
     {share&&<><SocialSelect label="Visibilidade" value={visibility} options={[...visibilityOptions]} onChange={setVisibility} disabled={busy}/>{visibility==='GROUP'&&<><SocialSelect label="Grupo da publicação" value={groupId} options={(groups.data??[]).map(g=>({value:g.id,label:g.name}))} onChange={v=>{setGroupId(v);setChallengeId('');}} disabled={busy}/>{!initial&&<SocialSelect label="Desafio (opcional)" value={challengeId} options={[{value:'',label:'Sem desafio'},...(challenges.data??[]).filter(c=>c.groupId===groupId).map(c=>({value:c.id,label:c.title}))]} onChange={setChallengeId} disabled={busy}/>}</>}</>}
     {initial&&<ToggleRow label="Salvar no meu calendário" description={selected?'Usar a atividade existente, sem duplicar.':saveCalendar?'Registrar a atividade e suas fotografias.':'A publicação ficará somente no feed.'} value={saveCalendar} changed={value=>{setSaveCalendar(value);if(value&&selection==='social')setSelection('new');if(!value&&initial)setSelection('social');}} disabled={busy} icon={<CalendarDays size={20} color={t.textSecondary}/>}/>}
     {!me.data?.enabled&&share&&<Label size={11} muted>Ao publicar, seu perfil social será ativado. Seu calendário e os feedbacks privados não serão publicados.</Label>}
-    </FormContent><View style={{paddingHorizontal:embedded?0:24,paddingTop:8,paddingBottom:10,borderTopWidth:1,borderColor:t.border,backgroundColor:t.canvas}}><Notice error>{error||sessions.error||linkedSession.error||groups.error||challenges.error}</Notice>{!!progress&&<Label size={12} muted>{progress}</Label>}
+    </FormContent><View style={{paddingHorizontal:embedded?0:24,paddingTop:8,paddingBottom:embedded?10:10+navigationInset,borderTopWidth:1,borderColor:t.border,backgroundColor:t.canvas}}><Notice error>{error||sessions.error||linkedSession.error||groups.error||challenges.error}</Notice>{!!progress&&<Label size={12} muted>{progress}</Label>}
     <Button disabled={busy||pending||(!share&&!saveCalendar)} onPress={()=>void submit()}>{busy?'Salvando…':initial?'Salvar publicação':share?'Publicar':'Salvar atividade'}</Button>
   </View></View>;
 }

@@ -24,3 +24,11 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 [data-library-card] { transition: border-color 180ms ease, background-color 180ms ease; }
 [data-library-card]:hover { border-color: var(--accent) !important; }
 @media (prefers-reduced-motion: reduce) { [data-library-card] { transition: none; } }
+/* A cor acompanha a rota sem movimento contínuo; mantém o foco visível. */
+[data-floating-navigation-tab] { transition: opacity 150ms ease; }
+[data-floating-navigation-tab] svg { transition: color 150ms ease, stroke 150ms ease; }
+[data-floating-navigation-tab] [dir] { transition: color 150ms ease; }
+[data-floating-navigation-tab]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-floating-navigation-tab], [data-floating-navigation-tab] svg, [data-floating-navigation-tab] [dir] { transition: none; }
+}

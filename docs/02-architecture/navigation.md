@@ -4,13 +4,16 @@
   "title": "Navegação",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-07",
   "language": "pt-BR",
   "tags": [
     "02-architecture"
   ],
   "indexable": true,
   "sources": [
+    "src/components/student/floating-bottom-navigation.tsx",
+    "src/components/student/navigation-inset.ts",
+    "tests/personal/browser/floating-navigation.spec.ts",
     "src/app/index.tsx",
     "src/app/treinos.tsx",
     "src/components/personal/ui.tsx",
@@ -52,7 +55,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.19.0",
+  "version": "4.20.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -116,6 +119,8 @@ O cabeçalho fica compacto no celular. Abaixo de 900 px o menu horizontal não �
 /alunos apresenta uma lista alfabética compacta com iniciais, nome, status e vínculo real da conta. A busca aceita nome sem acentos, e-mail e telefone com ou sem formatação; filtros Todos/Ativos/Pausados/Inativos mostram contagens do conjunto recebido da API, independentes da busca. Cada linha abre o acompanhamento existente. Adicionar aluno reutiliza o formulário, e Link de Cadastro e solicitações recebidas continuam acessíveis. Grupos, modalidade online/presencial e lixeira de excluídos não são simulados: não existem no cadastro atual.
 
 ## Perfil do aluno
+
+A navegação compartilhada do aluno é uma cápsula flutuante sobre o conteúdo, com Início, Treinos e Perfil, implementada em `src/components/student/floating-bottom-navigation.tsx`. Permanece em `StudentLayout`, fora do `Stack`, e conserva as rotas e permissões existentes. A altura medida, o afastamento inferior e a safe area alimentam `BottomNavigationInsetContext`: páginas e listas reservam espaço ao fim da rolagem para manter o último controle acessível. Compositores fixos também respeitam essa reserva. O layout profissional não usa a cápsula. Vidro, iluminação, tokens e fallbacks estão descritos em [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md).
 
 O perfil abre em Início, com identificação compacta, atalhos para treinos, progresso e avaliações, frequência da semana (segunda a domingo), engajamento e última anotação. A frequência utiliza os registros de treinamento; dias sem registro ficam vazios. A média considera registros realizados nos últimos 28 dias, divididos por quatro semanas, sem atribuir risco automaticamente.
 

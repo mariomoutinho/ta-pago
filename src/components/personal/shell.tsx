@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ScrollView, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, ScrollView, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "@/hooks/use-theme";
 import { useSession } from "@/features/personal/auth";
 import { ProfessionalLayout } from "../studio/professional-layout";
 import { StudentLayout } from "../student/layout";
 import { Studio } from "@/constants/studio";
+import { useBottomNavigationInset } from '../student/navigation-inset';
 export { Brand } from "./brand";
 const WorkspaceContext = createContext<{ wide: boolean; setWide: (wide: boolean) => void } | null>(null);
 export function useCompositionWorkspace(active: boolean) {
@@ -33,6 +34,7 @@ export function Page({
   contentStyle?: StyleProp<ViewStyle>;
 }) {
   const scrollRef = useRef<ScrollView>(null);
+  const navigationInset = useBottomNavigationInset();
   const [wide, setWide] = useState(false);
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -43,7 +45,7 @@ export function Page({
   const t = useTheme();
   return (
     <WorkspaceContext.Provider value={{ wide, setWide }}><ScrollView
-      style={{ backgroundColor: t.canvas ?? t.backgroundElement }}
+      style={[{ backgroundColor: t.canvas ?? t.backgroundElement }, Platform.OS === 'web' && navigationInset > 0 ? { scrollPaddingBottom: navigationInset } as ViewStyle : undefined]}
       ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[{
@@ -57,6 +59,7 @@ export function Page({
       }, contentStyle]}
     >
       {children}
+      {navigationInset > 0 && <View pointerEvents="none" style={{ height: navigationInset }} />}
     </ScrollView></WorkspaceContext.Provider>
   );
 }
