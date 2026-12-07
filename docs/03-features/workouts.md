@@ -130,7 +130,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.16.0",
+  "version": "12.17.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -393,6 +393,8 @@ Adicionar exercício alternativo vincula uma entrada ativa da mesma biblioteca a
 
 
 ## Seleção, combinação e ações em lote
+
+No editor, abrir um grupo combinado expande também as prescrições dos membros. Cada exercício pode ser recolhido individualmente. O campo multilinha Comentários da prescrição edita as observações individuais (`notes`, até 10000 caracteres), usando Field e os tokens do tema. Salvar treino grava os comentários; recolher e reabrir preserva o rascunho. A regressão de navegador em `tests/personal/browser/app.spec.ts` cobre os dois temas, larguras móvel e desktop e persistência independente dos comentários.
 
 WorkoutExerciseList é a lista compartilhada pela janela principal do treino e pelo WorkoutEditor dos formulários de plano/modelo. Cada exercício ou bloco tem checkbox real na web, seleção acessível no nativo e handle de arraste. A barra de seleção permite selecionar todos, limpar seleção, combinar, separar e excluir os marcados. A exclusão exige confirmação e afeta somente as associações do treino; não remove exercícios da biblioteca.
 

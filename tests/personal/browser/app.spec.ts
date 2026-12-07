@@ -12,6 +12,50 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
+for (const theme of ['light', 'dark']) test(`editor mostra prescrições combinadas e salva comentários em ${theme}`, async ({ page }) => {
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Editor combinado', email: `combined-editor-${theme}@example.test`, role: 'personal', password: 'senha-ficticia-12345' } });
+  const exercises = [];
+  for (const name of ['Leg press horizontal', 'Panturrilha no leg press horizontal']) {
+    const response = await page.request.post(base + '/api/exercises', { headers, data: { name, muscleGroup: 'Pernas', category: 'Força' } });
+    expect(response.ok()).toBe(true); exercises.push(await response.json());
+  }
+  const prescriptions = exercises.map((exercise, index) => ({ exerciseId: exercise.id, groupId: 'par', series: [{ sets: 3, repetitions: '12', load: 20 + index, restSeconds: 60 }], notes: `Orientação ${index + 1}` }));
+  const response = await page.request.post(base + '/api/workout-templates', { headers, data: { name: 'Modelo combinado', exercises: prescriptions } });
+  expect(response.ok()).toBe(true);
+  const template = await response.json();
+  const open = async () => {
+    await page.getByRole('button', { name: 'Editar treino Modelo combinado', exact: true }).click();
+    await page.getByRole('button', { name: 'Detalhes de Leg press horizontal + Panturrilha no leg press horizontal', exact: true }).click();
+  };
+  await page.goto(base + '/treinos-preparados'); await open();
+  const members = page.getByTestId('combined-exercise-prescription');
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (let index = 0; index < 2; index++) {
+      await expect(members.nth(index)).toBeVisible();
+      await expect(members.nth(index).getByLabel('Carga 1', { exact: true })).toHaveValue(String(20 + index));
+      await expect(members.nth(index).getByLabel('Comentários da prescrição de ' + exercises[index].name, { exact: true })).toHaveValue(`Orientação ${index + 1}`);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/combined-editor-${theme}-${width}.png`, fullPage: true });
+  }
+  const comments = page.getByLabel('Comentários da prescrição de Leg press horizontal', { exact: true });
+  await comments.fill('Movimento controlado.\nRespeite o intervalo.');
+  const group = page.getByRole('button', { name: 'Detalhes de Leg press horizontal + Panturrilha no leg press horizontal', exact: true });
+  await group.click(); await group.click();
+  await expect(comments).toHaveValue('Movimento controlado.\nRespeite o intervalo.');
+  await page.getByRole('button', { name: 'Salvar treino', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Editar treino Modelo combinado', exact: true })).toBeVisible();
+  const saved = (await (await page.request.get(base + '/api/workout-templates')).json()).find((item: { id: string }) => item.id === template.id);
+  expect(saved.exercises[0].notes).toBe('Movimento controlado.\nRespeite o intervalo.');
+  expect(saved.exercises[1].notes).toBe('Orientação 2');
+  expect(saved.exercises.map((item: { series: unknown }) => item.series)).toEqual(template.exercises.map((item: { series: unknown }) => item.series));
+  await page.reload(); await open();
+  await expect(comments).toHaveValue('Movimento controlado.\nRespeite o intervalo.');
+});
+
 for (const theme of ['light', 'dark']) test(`catálogo apresenta prescrições compactas e responsivas em ${theme}`, async ({ page }) => {
   test.setTimeout(180000);
   await page.setViewportSize({ width: 1440, height: 900 });

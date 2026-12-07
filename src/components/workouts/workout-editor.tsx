@@ -123,6 +123,7 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
       const key = prescriptionKey(item);
       return <>
         <PrescriptionView item={item} hideSeries />
+        <Field label={'Comentários da prescrição de ' + (item.exercise?.name ?? 'exercício')} placeholder="Adicione orientações ou comentários para este exercício" multiline maxLength={10000} editable={!busy && !edit && !picker && !preset} value={item.notes} onChangeText={notes => update(key, { ...item, notes })} />
         <SeriesEditor key={JSON.stringify([item.series, item.sets, item.repetitions, item.load, item.restSeconds])} item={item} draft disabled={busy || !!edit || !!picker || !!preset} onDirty={value => { if (value) dirty.current.add(key); else dirty.current.delete(key); setHasDirty(dirty.current.size > 0); pending(dirty.current.size > 0); }} save={async series => { update(key, { ...item, series }); }} />
       </>;
     }} />

@@ -46,7 +46,15 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
   const all = ids.length > 0 && ids.every(id => expanded.has(id));
   const allSelected = items.length > 0 && selectedItems.length === items.length;
   const title = (block: typeof blocks[number]) => block.items.map(item => item.exercise?.name ?? "Exercício indisponível").join(" + ");
-  const toggle = (key: string) => setExpanded(current => { const next = new Set(current); next.has(key) ? next.delete(key) : next.add(key); return next; });
+  const toggle = (key: string) => setExpanded(current => {
+    const next = new Set(current);
+    if (next.has(key)) next.delete(key);
+    else {
+      next.add(key);
+      blocks.find(block => block.id === key && block.groupId)?.items.forEach(item => next.add(exerciseKey(item)));
+    }
+    return next;
+  });
   const toggleSelection = (keys: string[]) => setSelected(current => { const next = new Set(current); const checked = keys.every(key => next.has(key)); keys.forEach(key => { if (checked) next.delete(key); else next.add(key); }); return next; });
   async function apply(next: Prescription[], operation: WorkoutChange) {
     await change?.(next, operation);
@@ -125,7 +133,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
             {change && addToGroup && <Button disabled={disabled} variant="secondary" onPress={() => { setSelected(new Set()); addToGroup(block.groupId!); }}>Adicionar novo exercício ao grupo</Button>}
             <SortableExercises ids={keys} labels={Object.fromEntries(block.items.map(item => [exerciseKey(item), item.exercise?.name ?? "Exercício"]))} disabled={disabled || !change} reorder={(from, to) => void apply(reorderGroupExercises(items, block.groupId!, from, to), "order").catch(() => {})}>{(memberKey, memberHandle) => {
               const member = block.items.find(item => exerciseKey(item) === memberKey)!;
-              return <View style={{ marginTop: 10, padding: 8, borderWidth: 1, borderRadius: 10, borderColor: t.border }}>
+              return <View testID="combined-exercise-prescription" style={{ marginTop: 10, padding: 8, borderWidth: 1, borderRadius: 10, borderColor: t.border }}>
                 {itemHeader(member, memberHandle)}
                 <ExerciseExpansion open={expanded.has(memberKey)} unmountOnClose={unmountCollapsed}>{details(member, items.indexOf(member))}</ExerciseExpansion>
               </View>;
