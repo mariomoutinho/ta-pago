@@ -3,6 +3,27 @@ declare(strict_types=1);
 namespace TaPago;
 
 trait Workouts {
+    private function organizeCatalog(array $body): array {
+        $data=$this->validation->parse('catalogOrganizeSchema',$body);
+        $ids=array_column($data['items'],'id');
+        ensure(count(array_unique($ids))===count($ids),'Itens duplicados');
+        if($data['folderId'])$this->own('WorkoutFolder',$data['folderId']);
+        $all=$this->db->rows('WorkoutTemplate','ownerId=?',[$this->user['id']],'id ASC',true);
+        $byId=array_column($all,null,'id');$selected=[];
+        foreach($data['items'] as $item){
+            $row=$byId[$item['id']]??null;ensure($row!==null,'Treino não encontrado',404);
+            ensure($row['revision']===$item['revision'],'Catálogo atualizado em outra sessão. Atualize antes de tentar novamente.',409);
+            $selected[]=$row;
+        }
+        $scope=array_values(array_filter($all,fn($row)=>$row['folderId']===$data['folderId']));
+        if($data['action']==='reorder')ensure(count($scope)===count($selected)&&count(array_filter($selected,fn($row)=>$row['folderId']!==$data['folderId']))===0,'A ordem deve incluir todos os modelos desta pasta. Atualize o catálogo.',409);
+        $position=max([-1,...array_column($scope,'position')])+1;
+        foreach($selected as $index=>$row){
+            if($data['action']==='delete')$this->db->delete('WorkoutTemplate',$row['id']);
+            elseif($data['action']==='reorder'||$row['folderId']!==$data['folderId'])$this->db->update('WorkoutTemplate',$row['id'],['folderId'=>$data['folderId'],'position'=>$data['action']==='reorder'?$index:$position++,'revision'=>$row['revision']+1]);
+        }
+        return ['ok'=>true,'count'=>count($selected)];
+    }
     private function normalizeExerciseSearch(string $value): string {
         $value=strtr(mb_strtolower($value,'UTF-8'),['á'=>'a','à'=>'a','â'=>'a','ã'=>'a','ä'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ó'=>'o','ò'=>'o','ô'=>'o','õ'=>'o','ö'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ç'=>'c','ñ'=>'n','ý'=>'y','ÿ'=>'y']);
         return trim(preg_replace('/\p{M}/u','',$value)??$value);
@@ -379,7 +400,7 @@ trait Workouts {
         $existing=$id?$this->own($table,$id):null;
         if ($method==='GET' && !$id) {
             if ($table==='Exercise') $this->importExerciseCatalog();
-            $rows=$this->db->rows($table,'ownerId=?',[$this->user['id']],$table==='Exercise'?'name ASC':'createdAt DESC');
+            $rows=$this->db->rows($table,'ownerId=?',[$this->user['id']],$table==='Exercise'?'name ASC':($table==='WorkoutTemplate'?'position ASC, createdAt DESC, id ASC':'createdAt DESC'));
             if ($table==='Exercise') {
                 $term=$this->normalizeExerciseSearch(mb_substr((string)($_GET['q']??''),0,160,'UTF-8'));
                 $rows=array_values(array_filter($rows,fn($e)=>(($_GET['favorite']??'')!=='true' || $e['favorite']) && $this->matchesExerciseSearch($e['name'],$term) && (!isset($_GET['category']) || $e['category']===$_GET['category']) && (!isset($_GET['muscleGroup']) || $e['muscleGroup']===$_GET['muscleGroup'])));

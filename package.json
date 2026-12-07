@@ -131,6 +131,7 @@
     "php:generate": "tsx scripts/php/generate.ts",
     "php:lint": "node scripts/php/lint.mjs",
     "php:test": "node scripts/php/test.mjs",
+    "php:catalog-test": "node scripts/php/catalog-test.mjs",
     "php:social-test": "node scripts/php/social-test.mjs",
     "php:access-test": "node scripts/php/access-test.mjs",
     "php:plan-test": "node scripts/php/plan-lifecycle-test.mjs",

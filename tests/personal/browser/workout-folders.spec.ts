@@ -87,7 +87,7 @@ for (const theme of ['light', 'dark']) test(`catálogo hierárquico preserva mod
   const scopedSearch = page.getByLabel('Buscar treinos nesta pasta', { exact: true });
   await scopedSearch.fill('livre'); await expect(page.getByText('Nenhum resultado encontrado', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Limpar busca', exact: true }).click();
-  await page.getByRole('button', { name: '+ Criar treino', exact: true }).click();
+  await page.getByRole('button', { name: 'Novo treino', exact: true }).click();
   await page.getByLabel('Nome do treino *', { exact: true }).fill('Criado na pasta');
   await page.getByRole('button', { name: 'Salvar treino', exact: true }).click();
   await expect(page.getByText('Criado na pasta', { exact: true })).toBeVisible();

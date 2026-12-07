@@ -456,6 +456,7 @@ model WorkoutTemplate {
   instructions String @default("")
   exercises Json
   revision Int @default(1)
+  position Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([ownerId])

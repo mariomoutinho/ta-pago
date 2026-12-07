@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import type { Db } from "./db";
 import { HttpError } from "./evaluations";
-import { workoutTemplateSchema, workoutFolderSchema, workoutFolderMoveSchema, copyPreparedWorkout } from "../shared/workouts";
+import { workoutTemplateSchema, workoutFolderSchema, workoutFolderMoveSchema, catalogOrganizeSchema, copyPreparedWorkout } from "../shared/workouts";
 
 export function workoutTemplateRoutes(db: Db) {
   const router = Router();
@@ -15,17 +15,48 @@ export function workoutTemplateRoutes(db: Db) {
   router.get("/", async (_req, res) => {
     const ownerId = res.locals.user.id;
     const [templates, exercises] = await Promise.all([
-      db.workoutTemplate.findMany({ where: { ownerId }, orderBy: { updatedAt: "desc" } }),
+      db.workoutTemplate.findMany({ where: { ownerId }, orderBy: [{ position: "asc" }, { createdAt: "desc" }, { id: "asc" }] }),
       db.exercise.findMany({ where: { ownerId } }),
     ]);
     const library = new Map(exercises.map(exercise => [exercise.id, exercise]));
     res.json(templates.map(template => ({
       id: template.id,
+      position: template.position,
       ...workoutTemplateSchema.parse(template),
       exercises: workoutTemplateSchema.parse(template).exercises.map(item => ({
         ...item, exercise: library.get(item.exerciseId), alternativeExercise: item.alternativeExerciseId ? library.get(item.alternativeExerciseId) : null,
       })),
     })));
+  });
+  router.put('/organize', async (req, res) => {
+    const { action, folderId, items } = catalogOrganizeSchema.parse(req.body);
+    const ownerId = res.locals.user.id;
+    res.json(await db.$transaction(async tx => {
+      if (new Set(items.map(item => item.id)).size !== items.length) throw new HttpError(400, 'Itens duplicados');
+      if (folderId && !await tx.workoutFolder.findFirst({ where: { id: folderId, ownerId } })) throw new HttpError(404, 'Pasta não encontrada');
+      const all = await tx.workoutTemplate.findMany({ where: { ownerId } });
+      const selected = items.map(item => {
+        const row = all.find(row => row.id === item.id);
+        if (!row) throw new HttpError(404, 'Treino não encontrado');
+        if (row.revision !== item.revision) throw new HttpError(409, 'Catálogo atualizado em outra sessão. Atualize antes de tentar novamente.');
+        return row;
+      });
+      if (action === 'reorder') {
+        const scope = all.filter(row => row.folderId === folderId);
+        if (scope.length !== selected.length || selected.some(row => row.folderId !== folderId)) throw new HttpError(409, 'A ordem deve incluir todos os modelos desta pasta. Atualize o catálogo.');
+      }
+      let position = Math.max(-1, ...all.filter(row => row.folderId === folderId).map(row => row.position)) + 1;
+      for (const [index, row] of selected.entries()) {
+        if (action === 'delete') {
+          await tx.workoutTemplate.delete({ where: { id: row.id, revision: row.revision } });
+        } else if (action === 'reorder' || row.folderId !== folderId) {
+          await tx.workoutTemplate.update({ where: { id: row.id, revision: row.revision }, data: {
+            folderId, position: action === 'reorder' ? index : position++, revision: { increment: 1 },
+          } });
+        }
+      }
+      return { ok: true, count: selected.length };
+    }));
   });
   router.get("/folders", async (_req, res) => {
     res.json(await db.workoutFolder.findMany({ where: { ownerId: res.locals.user.id }, orderBy: { name: "asc" } }));

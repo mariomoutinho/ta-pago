@@ -5,14 +5,15 @@ import { Fonts } from "@/constants/theme";
 import { Label } from "../personal/ui";
 import { StudioIcon } from "./icons";
 
-export function WorkoutTemplateCard({ name, subtitle, count, actions, children }: { name: string; subtitle: string; count: number; actions: ReactNode; children?: ReactNode }) {
+export function WorkoutTemplateCard({ name, subtitle, count, actions, children, controls, selected = false, folderName }: { name: string; subtitle: string; count: number; actions: ReactNode; children?: ReactNode; controls?: ReactNode; selected?: boolean; folderName?: string }) {
   const t = useTheme(), { width } = useWindowDimensions(), mobile = width < 760;
-  return <View {...(Platform.OS === "web" ? { dataSet: { studioCard: "true" } } : {})} style={{ borderWidth: 1, borderColor: t.border, borderRadius: 16, backgroundColor: t.background, padding: mobile ? 16 : 24, gap: 16, boxShadow: "0 4px 20px #00000006" }}>
-    <View style={{ flexDirection: mobile ? "column" : "row", alignItems: mobile ? "stretch" : "center", justifyContent: "space-between", gap: 20, minHeight: mobile ? undefined : 72 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 20 }}>
-        <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}><StudioIcon name="dumbbell" accent /></View>
-        <View style={{ gap: 4, flex: 1, minWidth: 0 }}><Text style={{ fontFamily: Fonts.sans, fontSize: mobile ? 19 : 22, fontWeight: "700", color: t.text, letterSpacing: -0.4 }}>{name}</Text>
-          {!!subtitle && <Label size={13} muted>{subtitle}</Label>}<Label size={12} muted>{count} {count === 1 ? "exercício" : "exercícios"}</Label></View>
+  return <View {...(Platform.OS === "web" ? { dataSet: { studioCard: "true", studioSelected: String(selected) } } : {})} style={{ borderWidth: 1, borderColor: selected ? t.accent : t.border, borderRadius: 16, backgroundColor: selected ? t.backgroundSelected : t.background, padding: 14, gap: 10 }}>
+    <View style={{ flexDirection: mobile ? "column" : "row", alignItems: mobile ? "stretch" : "center", justifyContent: "space-between", gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 10 }}>
+        {controls}
+        <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}><StudioIcon name="dumbbell" accent /></View>
+        <View style={{ gap: 2, flex: 1, minWidth: 0 }}><Text style={{ fontFamily: Fonts.sans, fontSize: 17, fontWeight: "700", color: t.text }}>{name}</Text>
+          <Label size={12} muted>{subtitle ? subtitle + ' · ' : ''}{count} {count === 1 ? "exercício" : "exercícios"}</Label>{!!folderName && <Label size={11} muted>{folderName}</Label>}</View>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>{actions}</View>
     </View>

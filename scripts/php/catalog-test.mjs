@@ -1,0 +1,80 @@
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomBytes, scryptSync, createDecipheriv, createPublicKey, verify, createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const php = process.env.PHP_BIN || 'php';
+const run = (args, env=process.env) => {
+  const p = spawnSync(php,args,{env,encoding:'utf8'});
+  if(p.status!==0) throw new Error(p.stdout+'\n'+p.stderr);
+  return p.stdout.trim();
+};
+run(['backend-php/tests/session-persistence.php']);
+run(['backend-php/tests/activity-edit.php']);
+run(['backend-php/tests/catalog-contract.php']);
+run(['backend-php/tests/series-duration.php']);
+const name='tapago_test_'+randomBytes(6).toString('hex');
+const config=run(['backend-php/tests/setup.php',name]);
+const env={...process.env,TAPAGO_CONFIG:config,TAPAGO_PRIVATE_DIR:path.resolve('backend-php')};
+run(['backend-php/bin/console.php','schema','--apply'],env);
+run(['backend-php/bin/console.php','seed','--apply'],env);
+const salt='0123456789abcdef0123456789abcdef', password='Senha somente teste 123!';
+const legacy=salt+':'+scryptSync(password,salt,64).toString('hex');
+env.TEST_LEGACY_HASH=legacy; env.TEST_PASSWORD=password;
+run(['backend-php/tests/unit.php'],env);
+const log=fs.openSync('data/php-test-server.log','w');
+const server=spawn(php,['-S','127.0.0.1:33317','backend-php/tests/router.php'],{env,stdio:['ignore',log,log],windowsHide:true});
+let checks=0;
+const client=()=>({cookie:''});
+const teacher=client(), other=client(), pupil=client(), anon=client();
+async function req(c,method,url,body,status=200,headers={}) {
+  const res=await fetch('http://127.0.0.1:33317/api'+url,{method,headers:{'Content-Type':'application/json','X-Requested-With':'TaPago',Cookie:c.cookie,...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const data=await res.json();
+  assert.equal(res.status,status,`${method} ${url}: ${JSON.stringify(data)}`);
+  const cookie=res.headers.get('set-cookie'); if(cookie)c.cookie=cookie.split(';')[0];
+  checks++; return data;
+}
+try {
+  for(let i=0;i<60;i++){try{await fetch('http://127.0.0.1:33317/api/health');break;}catch{await new Promise(r=>setTimeout(r,100));}}
+  await req(teacher,'POST','/auth/login',{email:'a@example.test',password});
+  await req(other,'POST','/auth/login',{email:'b@example.test',password});
+  await req(pupil,'POST','/auth/register',{name:'Aluno Catálogo',email:'catalog-pupil@example.test',password,role:'student'},201);
+  const ex=await req(teacher,'POST','/exercises',{name:'Supino de teste',category:'Musculação',muscleGroup:'Peitoral'},201);
+  const student=await req(teacher,'POST','/students',{name:'Aluno Modelo',mainGoal:'Força',startDate:'2026-12-07'},201);
+  await req(teacher,'POST',`/students/${student.id}/workout-plans`,{title:'Plano preservado',objective:'Força',difficulty:'Iniciante',startsAt:'2026-12-07',status:'rascunho',workouts:[{name:'Treino copiado',exercises:[{exerciseId:ex.id,series:[{sets:3,repetitions:'12',restSeconds:60}]}]}]},201);
+  const plansBefore=await req(teacher,'GET',`/students/${student.id}/workout-plans`);
+  const folderA=await req(teacher,'POST','/workout-templates/folders',{name:'Lote A'},201);
+  const folderB=await req(teacher,'POST','/workout-templates/folders',{name:'Lote B'},201);
+  const foreignFolder=await req(other,'POST','/workout-templates/folders',{name:'Privada'},201);
+  const batch=[];
+  for(const label of ['Primeiro','Segundo','Terceiro'])batch.push(await req(teacher,'POST','/workout-templates',{name:label,folderId:folderA.id,exercises:[{exerciseId:ex.id,series:[{sets:3,repetitions:'12',restSeconds:60}]}]},201));
+  const refs=rows=>rows.map(({id,revision})=>({id,revision}));
+  const batchUrl='/workout-templates/organize';
+  await req(anon,'PUT',batchUrl,{action:'move',folderId:folderB.id,items:refs(batch)},401);
+  await req(other,'PUT',batchUrl,{action:'move',folderId:folderB.id,items:refs(batch)},404);
+  await req(pupil,'PUT',batchUrl,{action:'move',folderId:folderB.id,items:refs(batch)},403);
+  await req(teacher,'PUT',batchUrl,{action:'move',folderId:foreignFolder.id,items:refs(batch)},404);
+  await req(teacher,'PUT',batchUrl,{action:'move',folderId:folderB.id,items:[refs(batch)[0],refs(batch)[0]]},400);
+  await req(teacher,'PUT',batchUrl,{action:'move',folderId:folderB.id,items:[refs(batch)[0],{...refs(batch)[1],revision:999}]},409);
+  let batchRead=(await req(teacher,'GET','/workout-templates')).filter(row=>row.folderId===folderA.id);
+  assert.equal(batchRead.length,3);
+  await req(teacher,'PUT',batchUrl,{action:'reorder',folderId:folderA.id,items:refs(batch.slice(0,1))},409);
+  await req(teacher,'PUT',batchUrl,{action:'reorder',folderId:folderA.id,items:refs([...batch].reverse())});
+  batchRead=(await req(teacher,'GET','/workout-templates')).filter(row=>row.folderId===folderA.id);
+  assert.deepEqual(batchRead.map(row=>row.id),[...batch].reverse().map(row=>row.id));
+  await req(teacher,'PUT',batchUrl,{action:'move',folderId:folderB.id,items:refs(batchRead)});
+  let moved=(await req(teacher,'GET','/workout-templates')).filter(row=>row.folderId===folderB.id);
+  assert.equal(moved.length,3);
+  for(const row of moved)assert.deepEqual(row.exercises,batchRead.find(original=>original.id===row.id).exercises);
+  await req(teacher,'PUT',batchUrl,{action:'move',folderId:null,items:refs(moved)});
+  moved=(await req(teacher,'GET','/workout-templates')).filter(row=>batch.some(original=>original.id===row.id));
+  assert.ok(moved.every(row=>row.folderId===null));
+  await req(teacher,'PUT',batchUrl,{action:'delete',folderId:null,items:[refs(moved)[0],{...refs(moved)[1],revision:999}]},409);
+  assert.equal((await req(teacher,'GET','/workout-templates')).filter(row=>batch.some(original=>original.id===row.id)).length,3);
+  await req(teacher,'PUT',batchUrl,{action:'delete',folderId:null,items:refs(moved)});
+  assert.deepEqual(await req(teacher,'GET',`/students/${student.id}/workout-plans`),plansBefore);
+  await req(teacher,'POST','/workout-templates',{name:'Modelo para ensaio',exercises:[{exerciseId:ex.id}]},201);
+  console.log(run(['backend-php/tests/catalog-order-migration.php'],env));
+  console.log(`${checks} verificações HTTP do catálogo passaram; modelos, permissões e planos preservados.`);
+} finally { server.kill(); fs.closeSync(log); }

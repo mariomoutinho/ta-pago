@@ -2276,6 +2276,13 @@
         "updatedAt": false,
         "default": 1
       },
+      "position": {
+        "type": "Int",
+        "nullable": false,
+        "id": false,
+        "updatedAt": false,
+        "default": 0
+      },
       "createdAt": {
         "type": "DateTime",
         "nullable": false,

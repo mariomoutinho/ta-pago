@@ -375,6 +375,7 @@ CREATE TABLE `WorkoutTemplate` (
   `instructions` LONGTEXT NOT NULL,
   `exercises` JSON NOT NULL,
   `revision` INT NOT NULL,
+  `position` INT NOT NULL,
   `createdAt` VARCHAR(24) NOT NULL,
   `updatedAt` VARCHAR(24) NOT NULL,
   KEY `ix_WorkoutTemplate_0` (`ownerId`)

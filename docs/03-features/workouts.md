@@ -11,6 +11,15 @@
   ],
   "indexable": true,
   "sources": [
+    "src/components/workouts/catalog-drag.web.tsx",
+    "src/components/workouts/catalog-drag.tsx",
+    "src/components/workouts/catalog-drag.types.ts",
+    "src/components/studio/workout-template-card.tsx",
+    "tests/personal/browser/catalog-drag.spec.ts",
+    "scripts/php/catalog-test.mjs",
+    "backend-php/tests/catalog-order-migration.php",
+    "backend-php/migrations/20261207_catalog_order.sql",
+    "prisma/migrations/20261207180000_catalog_order/migration.sql",
     "tests/personal/browser/workout-folders.spec.ts",
     "shared/prescription-summary.ts",
     "src/components/workouts/catalog-exercise-list.tsx",
@@ -67,7 +76,6 @@
     "prisma/migrations/20261023180000_workout_editor/migration.sql",
     "server/workout-templates.ts",
     "src/components/workouts/prepared-workouts.tsx",
-    "src/components/studio/workout-template-card.tsx",
     "src/components/studio/dropdown-menu.tsx",
     "src/components/studio/page-header.tsx",
     "src/components/studio/search-input.tsx",
@@ -122,7 +130,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.15.0",
+  "version": "12.16.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -455,3 +463,21 @@ O comando de expandir/recolher usa o ícone ChevronDown do Lucide em uma superf�
 Na leitura profissional de um treino, cada exercício mostra o total de séries prescritas e botões com os intervalos de descanso, mesmo recolhido. Ao iniciar um intervalo, a contagem regressiva e a barra de tempo aparecem no próprio cartão; expandir ou recolher mantém o cronômetro. Em combinados, o resumo identifica cada exercício e seus intervalos individuais. Séries com intervalos distintos oferecem cada duração prescrita, sem escolher um valor global.
 
 O cronômetro profissional pode ser cancelado e recupera o prazo após recarga na mesma conta, treino, exercício e prescrição, durante o mesmo dia. Seu armazenamento é separado da execução do aluno e não registra séries, conclusões ou feedbacks em nome dele. Na visão do aluno, o contador de séries restantes e o descanso automático continuam visíveis no cartão recolhido.
+
+## Arraste e organização em lote do catálogo
+
+O catálogo usa cards compactos com checkbox, alça independente, identificação da divisão, contagem, pasta e ações anteriores. A seleção tem preenchimento e contorno dos tokens existentes. A raiz mantém as pastas em lista vertical. A ordenação Manual permite reordenar; Nome (A–Z) e busca mantêm a movimentação para pastas, mas desativam a reordenação para evitar gravar uma ordem filtrada ou alfabética.
+
+Na web e no contêiner Capacitor, `CatalogDrag` reutiliza dnd-kit, já instalado para exercícios. Mouse exige deslocamento de 8 px; toque na alça exige 200 ms, com tolerância de 6 px. Checkbox, ações e menu não ativam sensores. A prévia mostra até três nomes e o total; o destino recebe contorno tracejado, superfície de destaque e mensagem com a quantidade, sem mudar suas dimensões. A linha de inserção indica antes/depois. Arrastar uma alça selecionada move o conjunto na ordem atual; uma alça fora da seleção move apenas seu modelo. Escape cancela; Alt e setas para cima/baixo na alça reordenam pelo teclado; Enter abre a movimentação por pasta. A rolagem automática usa o mecanismo padrão da biblioteca. A preferência por movimento reduzido desliga a animação de soltura e as transições dos controles.
+
+Dentro da pasta, destinos para as outras pastas e Sem pasta aparecem durante o arraste. A alternativa Mover para pasta funciona com um modelo ou seleção múltipla, possui confirmação, cancelamento e busca de destino quando há mais de oito pastas. Selecionar todos e Limpar seleção atuam na listagem atual; mudar busca, pasta ou ordenação limpa a seleção. Excluir selecionados exige confirmação e usa uma transação única, preservando os planos dos alunos. O fallback React Native oferece organização pela alça, modal de movimentação e botões de subir/descer, sem sensores web. Não há implementação de arraste entre pastas no renderizador React Native puro.
+
+`PUT /workout-templates/organize` recebe `action` (move, reorder ou delete), `folderId` e `items` com IDs e revisões. Express/SQLite e PHP/MySQL validam propriedade, destino, duplicatas e revisões antes de escrever. Reordenar exige a relação completa dos modelos da pasta; requisições limitam-se a 2.000 itens. O PHP bloqueia os modelos do proprietário durante a transação. Reordenar e mover incrementam revisões e alteram somente pasta/posição, sem modificar exercícios, séries ou presets. A movimentação e reordenação usam atualização otimista, com restauração e recarga após falha; operações concorrentes na mesma interface têm trava contra repetição. Contagens usam a mesma lista otimista dos cards. O sucesso é temporário. Desfazer não foi acrescentado: uma reversão posterior deve respeitar revisões e alterações concorrentes.
+
+A coluna aditiva `WorkoutTemplate.position` recebe zero nos registros existentes. Os empates usam data de criação decrescente e ID; a primeira reordenação grava índices contínuos. Nenhuma tabela ou relacionamento de pasta adicional foi criado. SQLite aplica `20261207180000_catalog_order` pelo Prisma. MySQL requer aplicar uma única vez `backend-php/migrations/20261207_catalog_order.sql`, com backup e conferência prévia da coluna, antes de publicar o novo runtime. **Não executar schema.sql em banco existente.** O ensaio `catalog-order-migration.php` verifica que a adição da coluna preserva modelos e prescrições. A rotina `npm run php:catalog-test` usa exclusivamente um banco novo com prefixo reservado para testes.
+
+Validação manual: em Catálogo de treinos, selecione dois modelos e arraste uma de suas alças para uma pasta; confira o total, abra a pasta e recarregue. Arraste entre modelos em Manual e recarregue para conferir a ordem. Inicie outro arraste e pressione Escape. No celular, selecione os modelos, abra Mover para pasta, escolha Sem pasta e confirme. Confira Ver modelo, Editar e menus; repita nos temas claro e escuro. Antes de publicar em produção, aplicar a migração aditiva e conferir o pacote PHP. Esta implementação não instala um novo APK.
+
+Validação em 07/12/2026: 14 testes de modelos no Express, 32 verificações HTTP do catálogo PHP/MySQL e o ensaio da migração passaram. Nove cenários Playwright passaram juntos, incluindo mouse, toque em largura de celular, atalhos de teclado, múltiplos itens, ordenação alfabética, exclusão confirmada, Escape, falha simulada com reversão, persistência e regressões de edição/cópia nos dois temas. As capturas sintéticas ficam em `data/catalog-drag`. Typechecks do aplicativo/servidor, lint dos componentes alterados, sintaxe PHP, build web e exportação Android/iOS passaram. A migração SQLite local teve backup e preservou as contagens de modelos, planos e exercícios.
+
+Limitações de validação: o lint global mantém oito erros e 14 avisos em outros arquivos; docs:test aprovou 31/33 e code:test 17/20, repetindo falhas de symlink/proveniência no Windows. A suíte PHP geral parou no teste legado de execução, que esperava 400 e recebeu 409, antes dos testes de catálogo; a suíte dedicada cobre o novo endpoint. Não houve execução física em Android/iOS, nova instalação de APK ou publicação em produção nesta tarefa. Os atalhos de teclado usam o mesmo padrão Alt+setas dos exercícios; a movimentação por pasta permanece disponível pelo modal sem depender de arraste.

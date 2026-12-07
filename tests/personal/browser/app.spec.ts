@@ -138,7 +138,7 @@ for (const theme of ['light', 'dark']) test(`seletor de presets compacto pesquis
   const timed = await (await page.request.post(base + '/api/prescription-presets', { headers, data: { name: 'Alongamento fictício', series: [{ type: 'repetitions-time', sets: 2, repetitions: '1', durationSeconds: 30, load: null, restSeconds: 0 }] } })).json();
   const personal = await (await page.request.post(base + '/api/prescription-presets', { headers, data: { name: 'Hipertrofia tradicional', series: [{ sets: 3, repetitions: '8-12', load: 10, restSeconds: 60 }], configuration: { rir: 2, rpe: 8, cadence: '3-1-1', notes: 'Controle o movimento.' } } })).json();
   await page.goto(base + '/treinos-preparados');
-  await page.getByRole('button', { name: '+ Criar treino', exact: true }).click();
+  await page.getByRole('button', { name: 'Novo treino', exact: true }).click();
   await page.getByLabel('Nome do treino *', { exact: true }).fill('Modelo presets');
   await page.getByRole('button', { name: '+ Adicionar exercício', exact: true }).click();
   const librarySearch = page.getByLabel('Buscar exercícios...', { exact: true });
@@ -229,7 +229,7 @@ test('presets criam sem incluir exercício, isolam contas e recuperam erros', as
     await foreign.request.post(base + '/api/prescription-presets', { headers, data: { name: 'Preset privado de outra conta', series: [{ sets: 4, repetitions: '12', load: null, restSeconds: 90 }] } });
   } finally { await foreign.close(); }
   await page.request.post(base + '/api/exercises', { headers, data: { name: 'Supino criação de preset', muscleGroup: 'Peitoral', category: 'Musculação' } });
-  await page.goto(base + '/treinos-preparados'); await page.getByRole('button', { name: '+ Criar treino', exact: true }).click();
+  await page.goto(base + '/treinos-preparados'); await page.getByRole('button', { name: 'Novo treino', exact: true }).click();
   await page.getByLabel('Nome do treino *', { exact: true }).fill('Modelo de criação'); await page.getByRole('button', { name: '+ Adicionar exercício', exact: true }).click();
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Supino criação de preset');
   await page.route('**/api/prescription-presets', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Consulta indisponível para teste' }) }));
@@ -394,7 +394,7 @@ test('painel em catálogo abre após confirmar, preserva celular e bloqueia grav
   await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Professor Painel', email: 'composition-catalog@example.test', password: 'senha-sintetica-12345', role: 'personal' } });
   for (let index = 1; index <= 7; index++) await page.request.post(base + '/api/exercises', { headers, data: { name: `Composição exemplo ${index}`, muscleGroup: 'Peitoral', category: 'Musculação' } });
   await page.goto(base + '/treinos-preparados');
-  await page.getByRole('button', { name: '+ Criar treino', exact: true }).click();
+  await page.getByRole('button', { name: 'Novo treino', exact: true }).click();
   await page.getByLabel('Nome do treino *', { exact: true }).fill('Modelo de composição');
   await page.getByRole('button', { name: '+ Adicionar exercício', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Composição do treino' });
@@ -452,7 +452,7 @@ for (const theme of ['light', 'dark']) test(`redesign da biblioteca usa largura,
   const video = await (await page.request.post(base+'/api/exercises',{headers,data:{name:'Prancha com vídeo',muscleGroup:'Abdômen',category:'Funcional',videoUrl:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}})).json();
   await page.setViewportSize({width:1440,height:1000});
   await page.goto(base+'/treinos-preparados');
-  await page.getByRole('button',{name:'+ Criar treino',exact:true}).click();
+  await page.getByRole('button',{name:'Novo treino',exact:true}).click();
   await page.getByLabel('Nome do treino *',{exact:true}).fill('Modelo biblioteca');
   await page.getByRole('button',{name:'+ Adicionar exercício',exact:true}).click();
   const library=page.getByTestId('exercise-library');
@@ -1290,7 +1290,7 @@ for (const width of [390, 1280]) {
     }
     await page.setViewportSize({ width, height: 900 });
     await page.goto(base + "/treinos-preparados");
-    await page.getByRole("button", { name: "+ Criar treino", exact: true }).click();
+    await page.getByRole("button", { name: "Novo treino", exact: true }).click();
     await page.getByLabel("Nome do treino *", { exact: true }).fill("Modelo em edição");
     await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
     await page.getByLabel("Buscar exercícios...", { exact: true }).fill("modal");
@@ -2093,7 +2093,7 @@ test("personal prepara treino sem aluno e copia para o perfil sem alterar o mode
   } });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + "/treinos-preparados");
-  await page.getByRole("button", { name: "+ Criar treino", exact: true }).click();
+  await page.getByRole("button", { name: "Novo treino", exact: true }).click();
   await page.getByLabel("Nome do treino *", { exact: true }).fill("Treino de força preparado");
   await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
   await page.getByLabel('Buscar exercícios...', { exact: true }).fill('Agachamento modelo');
@@ -2634,7 +2634,7 @@ for (const destination of ["aluno", "preparado"] as const) {
       await page.getByRole("button", { name: "Adicionar exercício", exact: true }).click();
     } else {
       await page.goto(base + "/treinos-preparados");
-      await page.getByRole("button", { name: "+ Criar treino", exact: true }).click();
+      await page.getByRole("button", { name: "Novo treino", exact: true }).click();
       await page.getByLabel("Nome do treino *", { exact: true }).fill("Modelo direto");
       await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
     }
@@ -2909,7 +2909,7 @@ test("Studio mantém modelos reais, busca, CRUD e layouts claro e escuro", async
     if (theme === "light") await page.getByRole("button", { name: "Ativar tema claro", exact: true }).click();
     for (const width of [1440, 1280, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(page.getByRole("button", { name: "+ Criar treino", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Novo treino", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Ver modelo", exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: `test-results/studio-${theme}-${width}.png`, fullPage: true, animations: "disabled" });
@@ -2917,7 +2917,7 @@ test("Studio mantém modelos reais, busca, CRUD e layouts claro e escuro", async
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.getByRole("button", { name: "+ Criar treino", exact: true })).toHaveCSS("transition-duration", "0s");
+  await expect(page.getByRole("button", { name: "Novo treino", exact: true })).toHaveCSS("transition-duration", "0s");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByLabel("Buscar pastas e treinos", { exact: true }).fill("inexistente");
   await expect(page.getByText("Nenhum resultado encontrado", { exact: true })).toBeVisible();
@@ -2931,7 +2931,7 @@ test("Studio mantém modelos reais, busca, CRUD e layouts claro e escuro", async
   await page.getByRole("button", { name: "Salvar treino", exact: true }).click();
   await expect(page.getByText("Treino salvo.", { exact: true })).toBeVisible();
   await page.getByLabel("Buscar pastas e treinos", { exact: true }).fill("");
-  await page.getByRole("button", { name: "+ Criar treino", exact: true }).click();
+  await page.getByRole("button", { name: "Novo treino", exact: true }).click();
   await page.getByLabel("Nome do treino *", { exact: true }).fill("Novo Studio");
   await page.getByRole("button", { name: "+ Adicionar exercício", exact: true }).click();
   await page.getByRole("button", { name: "Expandir exercício Supino Studio", exact: true }).click();
@@ -3028,7 +3028,7 @@ test("salva treino vazio e disponibiliza catálogo automaticamente sem campo de 
   await provisionBrowserPersonal(db,page.request,base,{headers,data:{name:"Professor Catálogo",email:"catalog-ui@example.test",password:"teste123"}});
   await page.setViewportSize({width:390,height:844});
   await page.goto(base+'/treinos-preparados');
-  await page.getByRole('button',{name:'+ Criar treino',exact:true}).click();
+  await page.getByRole('button',{name:'Novo treino',exact:true}).click();
   await page.getByLabel('Nome do treino *',{exact:true}).fill('Treino vazio para completar');
   await page.getByRole('button',{name:'Salvar treino',exact:true}).click();
   await expect(page.getByText('Treino salvo.',{exact:true})).toBeVisible();
@@ -3070,7 +3070,7 @@ test("catálogo cria pastas, clona, duplica, move e gerencia presets pela latera
   await page.getByRole('button',{name:'Salvar pasta',exact:true}).click();
   await expect(page.getByRole('button',{name:'Abrir pasta Adaptação',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Abrir pasta Adaptação',exact:true}).click();
-  await page.getByRole('button',{name:'+ Criar treino',exact:true}).click();
+  await page.getByRole('button',{name:'Novo treino',exact:true}).click();
   await page.getByLabel('Nome do treino *',{exact:true}).fill('Treino da pasta');
   await page.getByRole('button',{name:'Salvar treino',exact:true}).click();
   await expect(page.getByText('Treino da pasta',{exact:true})).toBeVisible();

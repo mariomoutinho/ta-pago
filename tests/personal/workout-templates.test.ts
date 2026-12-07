@@ -249,3 +249,40 @@ it("gerencia presets privados sem alterar cópias e nega acessos de terceiros", 
   expect((await personal.delete(url).set(header)).status).toBe(200);
   expect((await personal.get(endpoint)).body.find((p:{id:string})=>p.id===created.body.id)).toBeUndefined();
 });
+
+it('organiza lotes atomicamente, persiste a ordem e preserva conteúdos e planos', async () => {
+  const endpoint = '/api/workout-templates';
+  const a = (await personal.post(endpoint + '/folders').set(header).send({ name: 'Lote A' })).body;
+  const b = (await personal.post(endpoint + '/folders').set(header).send({ name: 'Lote B' })).body;
+  const rows: WorkoutTemplate[] = [];
+  for (const name of ['Lote um', 'Lote dois', 'Lote três']) rows.push((await personal.post(endpoint).set(header).send({ ...payload(), name, folderId: a.id })).body);
+  const snapshot = await db.workoutPlan.findMany({ orderBy: { id: 'asc' } });
+  const refs = (items: typeof rows) => items.map(({ id, revision }) => ({ id, revision }));
+  const organize = (agent: typeof personal, body: object) => agent.put(endpoint + '/organize').set(header).send(body);
+  expect((await organize(other, { action: 'move', folderId: b.id, items: refs(rows) })).status).toBe(404);
+  expect((await organize(student, { action: 'move', folderId: b.id, items: refs(rows) })).status).toBe(403);
+  const foreign = (await other.post(endpoint + '/folders').set(header).send({ name: 'Lote privado' })).body;
+  expect((await organize(personal, { action: 'move', folderId: foreign.id, items: refs(rows) })).status).toBe(404);
+  expect((await organize(personal, { action: 'move', folderId: b.id, items: [...refs(rows), refs(rows)[0]] })).status).toBe(400);
+  expect((await organize(personal, { action: 'move', folderId: b.id, items: [refs(rows)[0], { ...refs(rows)[1], revision: 999 }] })).status).toBe(409);
+  expect((await db.workoutTemplate.findUniqueOrThrow({ where: { id: rows[0].id } })).folderId).toBe(a.id);
+  expect((await organize(personal, { action: 'reorder', folderId: a.id, items: refs(rows.slice(0, 1)) })).status).toBe(409);
+  expect((await organize(personal, { action: 'reorder', folderId: a.id, items: refs([...rows].reverse()) })).status).toBe(200);
+  let list = (await personal.get(endpoint)).body.filter((item: WorkoutTemplate) => item.folderId === a.id);
+  expect(list.map((item: WorkoutTemplate) => item.id)).toEqual([...rows].reverse().map(item => item.id));
+  const moving = list.slice(0, 2);
+  expect((await organize(personal, { action: 'move', folderId: b.id, items: refs(moving) })).status).toBe(200);
+  list = (await personal.get(endpoint)).body;
+  for (const row of moving) {
+    const read = list.find((item: WorkoutTemplate) => item.id === row.id);
+    expect(read.folderId).toBe(b.id); expect(read.exercises).toEqual(row.exercises); expect(read.instructions).toBe(row.instructions);
+  }
+  const moved = list.filter((item: WorkoutTemplate) => item.folderId === b.id);
+  expect((await organize(personal, { action: 'move', folderId: null, items: refs(moved) })).status).toBe(200);
+  const root = (await personal.get(endpoint)).body.filter((item: WorkoutTemplate) => moved.some((row: WorkoutTemplate) => row.id === item.id));
+  expect(root.every((item: WorkoutTemplate) => item.folderId === null)).toBe(true);
+  expect((await organize(personal, { action: 'delete', folderId: null, items: [refs(root)[0], { ...refs(root)[1], revision: 999 }] })).status).toBe(409);
+  expect(await db.workoutTemplate.findUnique({ where: { id: root[0].id } })).not.toBeNull();
+  expect((await organize(personal, { action: 'delete', folderId: null, items: refs(root) })).status).toBe(200);
+  expect(await db.workoutPlan.findMany({ orderBy: { id: 'asc' } })).toEqual(snapshot);
+});

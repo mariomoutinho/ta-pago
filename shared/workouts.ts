@@ -95,8 +95,13 @@ export const workoutTemplateSchema = workoutSchema.omit({ id: true }).extend({
 });
 export const workoutFolderSchema = z.object({ name });
 export const workoutFolderMoveSchema = z.object({ folderId: z.string().min(1).max(191).nullable(), revision: z.number().int().positive() });
+export const catalogOrganizeSchema = z.object({
+  action: z.enum(['move', 'reorder', 'delete']),
+  folderId: z.string().min(1).max(191).nullable(),
+  items: z.array(z.object({ id: z.string().min(1).max(191), revision: z.number().int().positive() }).strict()).min(1).max(2000),
+}).strict();
 export type WorkoutFolder = { id: string; name: string };
-export type WorkoutTemplate = WorkoutData & { id: string; revision: number; folderId?: string | null };
+export type WorkoutTemplate = WorkoutData & { id: string; revision: number; folderId?: string | null; position?: number };
 /** Copia somente a prescrição, sem IDs ou feedbacks do treino de origem. */
 export function copyPreparedWorkout(template: WorkoutData): WorkoutData {
   return {
