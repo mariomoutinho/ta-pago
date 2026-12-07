@@ -215,8 +215,15 @@ it("organiza pastas, move com revisão, duplica e isola o catálogo por professo
   expect(duplicate.body.exercises[0].clientId).not.toBe(source.body.exercises[0].clientId);
   expect((await other.post(endpoint+'/'+source.body.id+'/duplicate').set(header).send({})).status).toBe(404);
   expect((await student.post(endpoint+'/'+source.body.id+'/duplicate').set(header).send({})).status).toBe(403);
+  const plansBefore = await db.workoutPlan.findMany({ orderBy: { id: 'asc' } });
+  expect((await other.delete(endpoint+'/folders/'+folder.body.id).set(header)).status).toBe(404);
+  expect((await other.put(endpoint+'/'+source.body.id+'/folder').set(header).send({folderId:null,revision:1})).status).toBe(404);
+  const foreignFolder = (await other.post(endpoint+'/folders').set(header).send({name:'Privada'})).body;
+  expect((await personal.put(endpoint+'/'+source.body.id+'/folder').set(header).send({folderId:foreignFolder.id,revision:1})).status).toBe(404);
   const move=await personal.put(endpoint+'/'+duplicate.body.id+'/folder').set(header).send({folderId:null,revision:1});
   expect(move.status).toBe(200);expect(move.body.revision).toBe(2);
+  expect(move.body.exercises).toEqual(duplicate.body.exercises);
+  expect(move.body.instructions).toBe(duplicate.body.instructions);
   expect((await personal.put(endpoint+'/'+duplicate.body.id+'/folder').set(header).send({folderId:folder.body.id,revision:1})).status).toBe(409);
   expect((await other.put(endpoint+'/folders/'+folder.body.id).set(header).send({name:'Alheia'})).status).toBe(404);
   expect((await personal.put(endpoint+'/folders/'+folder.body.id).set(header).send({name:'Avançados'})).status).toBe(200);
@@ -224,6 +231,8 @@ it("organiza pastas, move com revisão, duplica e isola o catálogo por professo
   const list=(await personal.get(endpoint)).body;
   expect(list.find((t:WorkoutTemplate)=>t.id===source.body.id).folderId).toBeNull();
   expect(list.find((t:WorkoutTemplate)=>t.id===duplicate.body.id).folderId).toBeNull();
+  expect(list.find((t:WorkoutTemplate)=>t.id===source.body.id).exercises.map(({exercise, alternativeExercise, ...item}:WorkoutTemplate['exercises'][number])=>item)).toEqual(source.body.exercises);
+  expect(await db.workoutPlan.findMany({ orderBy: { id: 'asc' } })).toEqual(plansBefore);
 });
 
 it("gerencia presets privados sem alterar cópias e nega acessos de terceiros", async () => {

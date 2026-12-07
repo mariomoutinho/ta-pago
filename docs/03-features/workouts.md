@@ -11,6 +11,7 @@
   ],
   "indexable": true,
   "sources": [
+    "tests/personal/browser/workout-folders.spec.ts",
     "shared/prescription-summary.ts",
     "src/components/workouts/catalog-exercise-list.tsx",
     "tests/personal/prescription-summary.test.ts",
@@ -121,7 +122,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.14.2",
+  "version": "12.15.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -427,9 +428,15 @@ Filtros ativos da biblioteca aparecem como etiquetas com nome e ícone de remoç
 
 ## Catálogo, pastas e presets
 
-A seção profissional foi renomeada para Catálogo de treinos, preservando a URL `/treinos-preparados` para compatibilidade. O menu de três pontos oferece Clonar (abre uma cópia para edição, salva como novo modelo), Duplicar (cria imediatamente uma cópia na mesma pasta), Trocar de pasta e Excluir com confirmação. A cópia recebe nova identidade de modelo e de itens; não altera prescrições já copiadas para alunos.
+A seção profissional foi renomeada para Catálogo de treinos, preservando a URL `/treinos-preparados` para compatibilidade. O menu de três pontos oferece Clonar (abre uma cópia para edição, salva como novo modelo), Duplicar (cria imediatamente uma cópia na mesma pasta), Mover para pasta e Excluir com confirmação. A cópia recebe nova identidade de modelo e de itens; não altera prescrições já copiadas para alunos.
 
-Pastas de um nível pertencem ao professor, podem ser criadas no catálogo e filtram a listagem. Todos e Sem pasta permitem visualizar o conjunto completo ou os modelos fora de pastas. Trocar de pasta valida a propriedade e a revisão do treino. As APIs também permitem renomear pastas e excluí-las, mantendo os treinos em Sem pasta por chave estrangeira. Os registros anteriores permanecem sem pasta após a migração aditiva.
+Pastas de um nível pertencem ao professor. A raiz apresenta cards verticais com nome, contagem real de modelos e menu independente, seguidos de Treinos sem pasta. Modelos organizados aparecem somente dentro da respectiva pasta ou nos resultados da busca global, que informa a pasta de origem. A URL `/treinos-preparados?folder=<id>` permite acesso direto, recarga e histórico do navegador; o retorno explícito leva à raiz. Na seleção de modelo para prescrever, o mesmo componente usa navegação local dentro do diálogo, preservando a rota do aluno.
+
+Dentro da pasta há caminho de navegação, nome, contagem, busca restrita e criação que associa automaticamente o novo modelo à pasta atual. A busca ignora acentos e maiúsculas; limpar restaura a hierarquia. Renomear e excluir reutilizam as APIs existentes; excluir exige confirmação e mantém os modelos em Treinos sem pasta pela chave estrangeira. Mover para pasta apresenta o destino atual, permite selecionar uma pasta ou Sem pasta e exige confirmação, validando proprietário e revisão no servidor. Nenhuma migração ou tabela adicional é necessária. A reorganização não modifica os planos dos alunos.
+
+Carregamento, falha com nova tentativa, pasta ausente, pasta vazia, catálogo sem pastas, ausência de modelos avulsos e busca sem resultados têm estados próprios. Mensagens de sucesso desaparecem após quatro segundos. A suíte `workout-folders.spec.ts` cobre navegação, histórico, recarga, busca, criação, movimentação, renomeação, exclusão e recuperação de erro, com capturas da raiz e do interior nos temas claro/escuro em 390 e 1280 px. Os testes de API verificam isolamento e preservação das prescrições durante a reorganização.
+
+Validação de 07/12/2026: 13 testes de API e seis cenários de navegador aprovados após ajustes e reexecução, incluindo cópia de modelo de uma pasta para o plano do aluno sem alterar o original. Typechecks do aplicativo/servidor, lint dos componentes alterados, build web e exportação Android/iOS passaram. O lint global mantém oito erros e 14 avisos em outros arquivos; os testes documentais tiveram 31/33 aprovações e os de extração 17/20, com falhas anteriores de links simbólicos no Windows e proveniência. Validação documental e consistência dos manifestos passaram. As capturas sintéticas ficam em `data/workout-folders`; não houve teste em aparelho físico nem implantação pública nesta tarefa.
 
 A rota profissional `/presets` aparece na barra lateral e permite buscar, criar, editar e excluir presets privados. Os presets padrão são exibidos para personalização de uma cópia. O editor reutiliza SeriesEditor, preservando as configurações adicionais já salvas; editar ou excluir um preset não modifica prescrições existentes. As APIs de pastas, cópias e presets exigem conta profissional e restringem o acesso ao proprietário.
 
