@@ -8,9 +8,13 @@ import type { ExerciseVideoSource } from "@/features/personal/exercise-video";
 export function ExerciseVideo({
   source,
   title,
+  preview = false,
+  onPreviewError,
 }: {
   source: ExerciseVideoSource;
   title: string;
+  preview?: boolean;
+  onPreviewError?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   const origin = new URL(apiBase()).origin;
@@ -30,24 +34,27 @@ export function ExerciseVideo({
     source.kind === "youtube"
       ? `<iframe src="${escaped}" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
       : privateVideo
-        ? `<video controls playsinline></video><script>fetch(${JSON.stringify(source.url).replace(/</g, "\\u003c")},{headers:{Authorization:${JSON.stringify(`Bearer ${session ?? ""}`)}}}).then(function(r){if(!r.ok)throw Error('video');return r.blob()}).then(function(blob){document.querySelector('video').src=URL.createObjectURL(blob)}).catch(function(){window.ReactNativeWebView.postMessage('video-error')})</script>`
-        : `<video src="${escaped}" controls playsinline preload="metadata"></video>`;
+        ? `<video ${preview ? "" : "controls"} muted playsinline preload="metadata"></video><script>fetch(${JSON.stringify(source.url).replace(/</g, "\\u003c")},{headers:{Authorization:${JSON.stringify(`Bearer ${session ?? ""}`)}}}).then(function(r){if(!r.ok)throw Error('video');return r.blob()}).then(function(blob){document.querySelector('video').src=URL.createObjectURL(blob)}).catch(function(){window.ReactNativeWebView.postMessage('video-error')})</script>`
+        : `<video src="${escaped}" ${preview ? "" : "controls"} muted playsinline preload="metadata"></video>`;
+  const previewScript = preview ? `<script>var video=document.querySelector('video');if(video){video.addEventListener('loadedmetadata',function(){video.currentTime=Math.min(0.1,video.duration/2||0)});video.addEventListener('error',function(){window.ReactNativeWebView.postMessage('video-error')})}</script>` : "";
+  const fail = () => { setFailed(true); onPreviewError?.(); };
   return (
-    <View style={{ gap: 8 }}>
+    <View style={preview ? { width: "100%", height: "100%" } : { gap: 8 }}>
       <View
         style={{
           width: "100%",
-          aspectRatio: 16 / 9,
-          minHeight: 200,
+          aspectRatio: preview ? undefined : 16 / 9,
+          height: preview ? "100%" : undefined,
+          minHeight: preview ? 0 : 200,
           borderRadius: 10,
           overflow: "hidden",
           backgroundColor: "#000",
         }}
       >
         {(!privateVideo || session) && <WebView
-          accessibilityLabel={`Vídeo: ${title}`}
+          accessibilityLabel={`${preview ? "Miniatura" : "Vídeo"}: ${title}`}
           source={{
-            html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe,video{width:100%;height:100%;border:0}</style></head><body>${element}</body></html>`,
+            html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${previewScript}</body></html>`,
             baseUrl: `${origin}/`,
           }}
           originWhitelist={["*"]}
@@ -61,13 +68,13 @@ export function ExerciseVideo({
           mediaPlaybackRequiresUserAction
           scrollEnabled={false}
           setSupportMultipleWindows={false}
-          onError={() => setFailed(true)}
-          onHttpError={() => setFailed(true)}
-          onMessage={event => { if (event.nativeEvent.data === "video-error") setFailed(true); }}
+          onError={fail}
+          onHttpError={fail}
+          onMessage={event => { if (event.nativeEvent.data === "video-error") fail(); }}
           style={{ flex: 1, backgroundColor: "#000" }}
         />}
       </View>
-      {failed && (
+      {failed && !preview && (
         <Notice error>
           Não foi possível carregar o vídeo. Verifique a conexão e o link
           cadastrado.

@@ -963,13 +963,20 @@ test("upload de MP4 salva e reproduz no player próprio sem iframe do YouTube", 
   await page.getByRole("radio", { name: "Vídeo do exercício: Enviar vídeo", exact: true }).click();
   await expect(page.getByText("exercise.mp4", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Salvar exercício", exact: true }).click();
+  const thumbnail = page.getByLabel("Miniatura: Vídeo próprio sintético", { exact: true });
+  await expect(thumbnail).toBeVisible();
+  await expect.poll(() => thumbnail.evaluate((element: HTMLVideoElement) =>
+    element.readyState >= 2 && element.videoWidth > 0 && element.currentTime > 0 && element.paused && element.muted && !element.controls,
+  )).toBe(true);
   await page.getByRole("button", { name: "Expandir exercício Vídeo próprio sintético", exact: true }).click();
   const video = page.getByLabel("Vídeo: Vídeo próprio sintético", { exact: true });
   await expect(video).toHaveAttribute("src", /\/api\/exercise-videos\/.+\.mp4$/);
   await expect(page.locator("iframe")).toHaveCount(0);
-  await video.evaluate(async (element: HTMLVideoElement) => { element.muted = true; await element.play(); });
+  expect(await video.evaluate((element: HTMLVideoElement) => element.muted)).toBe(true);
+  await video.evaluate(async (element: HTMLVideoElement) => { await element.play(); });
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0.2);
   await page.reload();
+  await expect.poll(() => thumbnail.evaluate((element: HTMLVideoElement) => element.readyState >= 2 && element.currentTime > 0 && element.paused)).toBe(true);
   await page.getByRole("button", { name: "Expandir exercício Vídeo próprio sintético", exact: true }).click();
   await expect(video).toBeVisible();
 });

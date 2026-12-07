@@ -43,6 +43,7 @@ import {
 } from "../../../shared/workouts";
 import { SaveForm, TextFields } from "./form";
 import { ExerciseDetails } from "./exercise-view";
+import { ExerciseVideo } from "./exercise-video";
 const muscleGroups = ["Peitoral", "Dorsal", "Bíceps", "Tríceps", "Inferiores", "Quadríceps", "Posteriores de coxa", "Glúteos", "Panturrilhas", "Ombros", "Abdômen", "Trapézio", "Antebraço"];
 const categories = ["Musculação", "Aeróbico", "Funcional", "Alongamento", "Em casa", "Mobilidade", "Elástico", "MAT Pilates", "Laboral"];
 function FilterChip({ label, remove }: { label: string; remove: () => void }) {
@@ -182,7 +183,15 @@ function ExerciseForm({
 export function ExerciseThumbnail({ exercise, size = 64, width = size }: { exercise: Exercise; size?: number; width?: number }) {
   const t = useTheme();
   const [failed, setFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  useEffect(() => { setFailed(false); setVideoFailed(false); }, [exercise.videoUrl, exercise.imageUrl]);
+  const video = exerciseVideoSource(exercise.videoUrl);
   const uri = exerciseVideoThumbnail(exercise.videoUrl) ?? exercise.imageUrl;
+  if (video?.kind === "file" && !videoFailed) return (
+    <View pointerEvents="none" style={{ width, height: size }}>
+      <ExerciseVideo key={video.url} source={video} title={exercise.name} preview onPreviewError={() => setVideoFailed(true)} />
+    </View>
+  );
   return uri && !failed ? Platform.OS === 'web' ? <img src={uri} alt={`Miniatura: ${exercise.name}`} width={width} height={size} loading="lazy" decoding="async" onError={() => setFailed(true)} style={{ objectFit: 'contain', display: 'block', width, height: size }} /> : (
     <Image source={{ uri }} accessibilityLabel={`Miniatura: ${exercise.name}`}
       style={{ width, height: size }} resizeMode="contain" onError={() => setFailed(true)} />

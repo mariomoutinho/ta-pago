@@ -4,7 +4,7 @@
   "title": "Treinos personalizados",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-03",
+  "updated_at": "2026-12-07",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -121,7 +121,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.14.0",
+  "version": "12.14.1",
   "authority": "code",
   "audience": [
     "developer",
@@ -219,6 +219,8 @@ No formulário, **Ativo — liberar para o aluno** muda a ação para **Salvar e
 
 ## Upload de vídeo próprio
 
+As miniaturas de vídeos diretos, inclusive uploads já cadastrados, exibem um quadro próximo de 0,1 segundo do próprio arquivo, pausado e sem controles. Se o vídeo falhar, a biblioteca usa a imagem cadastrada ou o marcador de mídia. A capa é exibida a partir do vídeo, sem gerar ou salvar uma imagem adicional no servidor. Ao abrir o player, vídeos diretos começam sem áudio; o usuário pode ativar o som pelos controles. As miniaturas do YouTube permanecem estáticas.
+
 No cadastro e na edição de exercícios, Vídeo do exercício permite escolher YouTube / URL ou Enviar vídeo. O arquivo selecionado é enviado ao salvar, após validar os campos do exercício; cancelar antes de salvar não envia o arquivo. O formulário mostra o nome, permite trocar/remover e informa progresso de envio na web. Uma falha preserva o formulário para nova tentativa; após upload bem-sucedido, uma falha ao salvar o cadastro reutiliza a URL já recebida na tentativa seguinte.
 
 O envio aceita MP4 de até 25 MiB, preferencialmente H.264. Não há transcodificação: a compatibilidade do codec depende do navegador/aparelho. PUT /exercise-videos recebe o arquivo binário, exige personal autorizado e cabeçalho de escrita, limita tamanho e verifica assinatura MP4. Nomes aleatórios e permissões restritas impedem usar nomes de arquivo fornecidos pelo cliente. O limite de armazenamento é 1 GiB por personal; a versão PHP também limita tentativas de upload. Não foi contratado armazenamento externo.
@@ -287,7 +289,7 @@ A biblioteca de adição e o cadastro de exercícios aparecem dentro da edição
 
 Na biblioteca, os exercícios começam recolhidos, mantendo nome, grupo, categoria e ações visíveis. Expandir exercício mostra instruções, imagem e vídeo; recolher desmonta o player para interromper a reprodução. Cada exercício pode ser expandido independentemente.
 
-A biblioteca usa painel central com criação no topo, busca e filtros por grupos/categorias, opções derivadas dos exercícios cadastrados e limpeza de filtros. Cada trecho separado por espaço deve estar contido no nome do exercício, independentemente da ordem ou da distância entre os trechos: ros di encontra Rosca Direta com Halteres, Rosca Direta na polia baixa e Rosca Direta com barra; tri ma encontra Tríceps na máquina. A regra vale na tela e nas APIs Express/PHP, ignora acentos e caixa, aceita espaços repetidos e mantém os filtros existentes. Um termo ausente exclui o resultado; busca vazia mantém todos os exercícios permitidos pelos filtros. Linhas compactas mostram miniatura automática do YouTube, imagem cadastrada para outros vídeos (ou marcador de mídia quando indisponível), nome e etiquetas; expandir revela os detalhes e ações. As cores seguem o tema Tá Pago.
+A biblioteca usa painel central com criação no topo, busca e filtros por grupos/categorias, opções derivadas dos exercícios cadastrados e limpeza de filtros. Cada trecho separado por espaço deve estar contido no nome do exercício, independentemente da ordem ou da distância entre os trechos: ros di encontra Rosca Direta com Halteres, Rosca Direta na polia baixa e Rosca Direta com barra; tri ma encontra Tríceps na máquina. A regra vale na tela e nas APIs Express/PHP, ignora acentos e caixa, aceita espaços repetidos e mantém os filtros existentes. Um termo ausente exclui o resultado; busca vazia mantém todos os exercícios permitidos pelos filtros. Linhas compactas mostram miniatura automática do YouTube, quadro pausado do arquivo para outros vídeos, com imagem cadastrada ou marcador de mídia como alternativa, nome e etiquetas; expandir revela os detalhes e ações. As cores seguem o tema Tá Pago.
 
 O cadastro oferece listas de grupos musculares e categorias com opções predefinidas e valores já cadastrados, mantendo entrada livre. Os filtros da biblioteca usam as mesmas opções. A política CSP permite imagens HTTP/HTTPS para miniaturas do YouTube e imagens cadastradas; frames continuam limitados ao player permitido.
 
