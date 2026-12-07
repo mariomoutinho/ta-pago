@@ -59,16 +59,17 @@ function OptionField({ label, value, options, change }: {
 }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
+  const optionLabel = label.replace(" *", "").replace(" (opcional)", "");
   return <View style={{ gap: 6, marginBottom: 14 }}>
     <Field label={label} value={value} onChangeText={change} />
-    <Pressable accessibilityRole="button" accessibilityLabel={`Listar ${label.replace(" *", "")}`}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Listar ${optionLabel}`}
       aria-expanded={open} onPress={() => setOpen(current => !current)}
       style={{ padding: 12, borderRadius: 8, borderWidth: 1, borderColor: t.border, backgroundColor: t.backgroundElement }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Label>{open ? "Fechar opções" : "Selecionar da lista"}</Label>{open ? <ChevronUp size={18} color={t.textSecondary} /> : <ChevronDown size={18} color={t.textSecondary} />}</View>
     </Pressable>
     {open && <View style={{ borderWidth: 1, borderColor: t.border, borderRadius: 8, overflow: "hidden" }}>
       {options.map(option => <Pressable key={option} accessibilityRole="button"
-        accessibilityLabel={`${label.replace(" *", "")}: ${option}`}
+        accessibilityLabel={`${optionLabel}: ${option}`}
         onPress={() => { change(option); setOpen(false); }}
         style={({ pressed }) => ({ padding: 12, minHeight: 44, backgroundColor: pressed || value === option ? t.accentSoft : t.backgroundElement })}>
         <Label>{option}</Label>
@@ -152,7 +153,7 @@ function ExerciseForm({
             ["name", "Nome do exercício *"],
           ]}
         />
-        <OptionField label="Grupo muscular *" value={data.muscleGroup}
+        <OptionField label="Grupo muscular (opcional)" value={data.muscleGroup}
           options={[...new Set([...muscleGroups, ...exercises.map(e => e.muscleGroup)])].filter(Boolean)}
           change={muscleGroup => setData(current => ({ ...current, muscleGroup }))} />
         <OptionField label="Categoria *" value={data.category}
@@ -297,7 +298,7 @@ export function ExerciseLibrary({
           <View style={{ flexDirection: 'row', flexWrap: compact ? 'wrap' : 'nowrap', alignItems: 'center', gap: 12, padding: 12, minHeight: compact ? undefined : 96 }}>
             <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel={(expanded.includes(exercise.id) ? 'Recolher' : 'Expandir') + ' exercício ' + exercise.name} aria-expanded={expanded.includes(exercise.id)} onPress={() => toggleExpanded(exercise.id)} style={({ pressed }) => ({ flex: 1, minWidth: compact ? '100%' : 0, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.75 : 1 })}>
               <View style={{ width: 88, height: 64, borderRadius: 10, backgroundColor: t.backgroundSelected, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><ExerciseThumbnail key={exercise.videoUrl + ':' + exercise.imageUrl} exercise={exercise} size={64} width={88} />{exerciseVideoSource(exercise.videoUrl) && <View testID={'library-play-' + exercise.id} pointerEvents="none" style={{ position: 'absolute', right: 4, bottom: 4, width: 23, height: 23, borderRadius: 12, borderWidth: 1, borderColor: t.controlBorder, backgroundColor: t.background, alignItems: 'center', justifyContent: 'center' }}><Play size={13} color={t.text} strokeWidth={1.75} /></View>}</View>
-              <View style={{ flex: 1, minWidth: 0, gap: 7, borderLeftWidth: 2, borderLeftColor: t.accent, paddingLeft: 14 }}><Label bold size={15}>{exercise.name}</Label><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><Badge contrast>{exercise.muscleGroup}</Badge><Badge contrast>{exercise.category}</Badge></View></View>
+              <View style={{ flex: 1, minWidth: 0, gap: 7, borderLeftWidth: 2, borderLeftColor: t.accent, paddingLeft: 14 }}><Label bold size={15}>{exercise.name}</Label><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{!!exercise.muscleGroup && <Badge contrast>{exercise.muscleGroup}</Badge>}<Badge contrast>{exercise.category}</Badge></View></View>
             </Pressable>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10, flexGrow: compact ? 1 : 0, minWidth: 0 }}>
               <IconButton label={(isFavorite(exercise) ? 'Remover dos favoritos' : 'Favoritar exercício') + ' ' + exercise.name} disabled={savingFavorites.includes(exercise.id)} selected={isFavorite(exercise)} onPress={() => void saveFavorite(exercise)}><Star size={20} strokeWidth={1.75} color={isFavorite(exercise) ? t.accent : t.textSecondary} fill={isFavorite(exercise) ? t.accent : 'none'} /></IconButton>

@@ -16,8 +16,7 @@ export function ExerciseDetails({ exercise, collapsible = false, compact = false
         {exercise.name}
       </Label>
       <Label muted>
-        {exercise.muscleGroup} · {exercise.category}
-        {exercise.equipment ? ` · ${exercise.equipment}` : ""}
+        {[exercise.muscleGroup, exercise.category, exercise.equipment].filter(Boolean).join(" · ")}
       </Label></>}
       {collapsible && (
         <Pressable

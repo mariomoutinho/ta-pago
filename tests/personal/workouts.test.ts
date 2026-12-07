@@ -23,6 +23,18 @@ const exerciseData = {
   muscleGroup: "Peitoral",
   category: "Musculação",
 };
+it.each([undefined, "", "   "])("cria e edita exercício sem grupo muscular (%s)", async muscleGroup => {
+  const created = await personal.post('/api/exercises').set(header).send({ name: 'Exercício sem grupo', category: 'Mobilidade', ...(muscleGroup === undefined ? {} : { muscleGroup }) });
+  expect(created.status).toBe(201);
+  expect(created.body.muscleGroup).toBe('');
+  const assigned = await personal.put(`/api/exercises/${created.body.id}`).set(header).send({ ...created.body, muscleGroup: 'Geral' });
+  expect(assigned.status).toBe(200);
+  const cleared = await personal.put(`/api/exercises/${created.body.id}`).set(header).send({ ...assigned.body, muscleGroup: '' });
+  expect(cleared.status).toBe(200);
+  expect(cleared.body.muscleGroup).toBe('');
+  expect((await personal.get('/api/exercises')).body.find((item: any) => item.id === created.body.id).muscleGroup).toBe('');
+  await personal.delete(`/api/exercises/${created.body.id}`).set(header);
+});
 const planData = {
   title: "Adaptação",
   objective: "Força",

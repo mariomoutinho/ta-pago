@@ -944,6 +944,30 @@ test("analisar cadastros abre diretamente aprovação e recusa sem mostrar o lin
   await expect(page.getByText("Nenhum cadastro aguardando aprovação.",{exact:true})).toBeVisible();
 });
 
+test("cadastro salva exercício sem preencher grupo muscular", async ({ page }) => {
+  const headers = { "X-Requested-With": "TaPago" };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: {
+    name: "Professor Grupo Opcional", email: "optional-muscle@example.test", role: "personal", password: "senha-ficticia-12345",
+  } });
+  await page.goto(base + "/exercicios");
+  await page.getByRole("button", { name: "Criar exercício", exact: true }).click();
+  await expect(page.getByLabel("Grupo muscular (opcional)", { exact: true })).toHaveValue("");
+  await page.getByRole("button", { name: "Listar Grupo muscular", exact: true }).click();
+  await page.getByRole("button", { name: "Grupo muscular: Peitoral", exact: true }).click();
+  await expect(page.getByLabel("Grupo muscular (opcional)", { exact: true })).toHaveValue("Peitoral");
+  await page.getByLabel("Grupo muscular (opcional)", { exact: true }).fill("");
+  await page.getByLabel("Nome do exercício *", { exact: true }).fill("Mobilidade sem grupo");
+  await page.getByLabel("Categoria *", { exact: true }).fill("Mobilidade");
+  const saved = page.waitForResponse(r => r.url().endsWith('/api/exercises') && r.request().method() === 'POST');
+  await page.getByRole("button", { name: "Salvar exercício", exact: true }).click();
+  const response = await saved;
+  expect(response.status()).toBe(201);
+  expect((await response.json()).muscleGroup).toBe("");
+  await expect(page.getByRole("button", { name: "Expandir exercício Mobilidade sem grupo", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Expandir exercício Mobilidade sem grupo", exact: true })).toBeVisible();
+});
+
 test("upload de MP4 salva e reproduz no player próprio sem iframe do YouTube", async ({ page }) => {
   const headers = { "X-Requested-With": "TaPago" };
   await provisionBrowserPersonal(db, page.request, base, { headers, data: {
@@ -953,7 +977,7 @@ test("upload de MP4 salva e reproduz no player próprio sem iframe do YouTube", 
   await page.goto(base + "/exercicios");
   await page.getByRole("button", { name: "Criar exercício", exact: true }).click();
   await page.getByLabel("Nome do exercício *", { exact: true }).fill("Vídeo próprio sintético");
-  await page.getByLabel("Grupo muscular *", { exact: true }).fill("Geral");
+  await page.getByLabel("Grupo muscular (opcional)", { exact: true }).fill("Geral");
   await page.getByLabel("Categoria *", { exact: true }).fill("Mobilidade");
   await page.getByRole("radio", { name: "Vídeo do exercício: Enviar vídeo", exact: true }).click();
   const chooser = page.waitForEvent("filechooser");
@@ -1285,7 +1309,7 @@ for (const width of [390, 1280]) {
     expect(Math.abs((await edit.boundingBox())!.y - before!.y)).toBeLessThan(3);
     await edit.click();
     await expect(input).toHaveValue("Exercício modal 11");
-    await page.getByLabel("Grupo muscular *", { exact: true }).fill("Dorsal");
+    await page.getByLabel("Grupo muscular (opcional)", { exact: true }).fill("Dorsal");
     await page.screenshot({ path: `test-results/exercise-edit-dialog-${width}.png`, fullPage: true, animations: "disabled" });
     await page.getByRole("button", { name: "Salvar exercício", exact: true }).click();
     await expect(input).toHaveCount(0);
@@ -1610,7 +1634,7 @@ test("prescrição completa no mobile e leitura do aluno em conta própria", asy
     .fill("Supino de teste");
   await page.getByRole("button", { name: "Listar Grupo muscular", exact: true }).click();
   await page.getByRole("button", { name: "Grupo muscular: Peitoral", exact: true }).click();
-  await expect(page.getByLabel("Grupo muscular *", { exact: true })).toHaveValue("Peitoral");
+  await expect(page.getByLabel("Grupo muscular (opcional)", { exact: true })).toHaveValue("Peitoral");
   await page.getByRole("button", { name: "Listar Categoria", exact: true }).click();
   await page.getByRole("button", { name: "Categoria: Musculação", exact: true }).click();
   await expect(page.getByLabel("Categoria *", { exact: true })).toHaveValue("Musculação");
@@ -1764,7 +1788,7 @@ test("prescrição completa no mobile e leitura do aluno em conta própria", asy
   await exerciseName.click();
   await exerciseName.pressSequentially("Exercício novo");
   await expect(exerciseName).toHaveValue("Exercício novo");
-  await page.getByLabel("Grupo muscular *", { exact: true }).fill("Pernas");
+  await page.getByLabel("Grupo muscular (opcional)", { exact: true }).fill("Pernas");
   await page.getByLabel("Categoria *", { exact: true }).fill("Força");
   await page.getByRole("button", { name: "Fechar biblioteca", exact: true }).click();
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();

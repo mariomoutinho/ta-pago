@@ -2,6 +2,10 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/src/Core.php';
 $validation=new \TaPago\Validation();
+foreach ([[],['muscleGroup'=>''],['muscleGroup'=>'   ']] as $optional) {
+    $exercise=$validation->parse('exerciseSchema',['name'=>'Exercício sem grupo','category'=>'Mobilidade',...$optional]);
+    if($exercise['muscleGroup']!=='')throw new RuntimeException('Grupo muscular deve ser opcional');
+}
 $empty=$validation->parse('workoutTemplateSchema',['name'=>'Treino para completar','exercises'=>[]]);
 if($empty['exercises']!==[])throw new RuntimeException('Contrato PHP recusou treino vazio');
 $folder=$validation->parse('workoutFolderSchema',['name'=>'Adaptação']);

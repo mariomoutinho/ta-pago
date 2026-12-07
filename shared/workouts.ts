@@ -18,7 +18,7 @@ const number = z
   .default(null);
 export const exerciseSchema = z.object({
   name,
-  muscleGroup: name,
+  muscleGroup: z.string().trim().max(160).default(""),
   category: name,
   equipment: text,
   description: text,

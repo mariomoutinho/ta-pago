@@ -121,7 +121,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.14.1",
+  "version": "12.14.2",
   "authority": "code",
   "audience": [
     "developer",
@@ -218,6 +218,8 @@ Uma rotina nova começa como rascunho, visível somente ao personal. O botão **
 No formulário, **Ativo — liberar para o aluno** muda a ação para **Salvar e liberar para o aluno**. A confirmação distingue rotina publicada, rascunho e arquivo. Os rascunhos continuam protegidos pela API; nenhuma publicação automática ocorre ao salvar.
 
 ## Upload de vídeo próprio
+
+No cadastro e na edição de exercícios, grupo muscular é opcional. O campo ausente, vazio ou composto somente de espaços é salvo como texto vazio nas APIs Express e PHP; nome e categoria continuam obrigatórios. Exercícios sem grupo permanecem na biblioteca e não exibem etiqueta vazia nem separador inicial nos detalhes. Não é necessária migração de banco.
 
 As miniaturas de vídeos diretos, inclusive uploads já cadastrados, exibem um quadro próximo de 0,1 segundo do próprio arquivo, pausado e sem controles. Se o vídeo falhar, a biblioteca usa a imagem cadastrada ou o marcador de mídia. A capa é exibida a partir do vídeo, sem gerar ou salvar uma imagem adicional no servidor. Ao abrir o player, vídeos diretos começam sem áudio; o usuário pode ativar o som pelos controles. As miniaturas do YouTube permanecem estáticas.
 
