@@ -7,6 +7,7 @@ import { activityEditSchema, activitySchema, completedWorkoutSchema, finalizeSes
 import { executionCommandSchema, type Prescription, type WorkoutData } from '../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../shared/workout-progress';
 import { transitionExecution, type ExecutionProgress } from '../shared/student-execution';
+import { methodExecution } from '../shared/training-methods';
 import { completionLoads } from '../shared/load-evolution';
 import { completionSnapshot } from '../shared/workout-sessions';
 import { calendarMonthSchema, monthRange } from '../shared/student-calendar';
@@ -18,7 +19,7 @@ const photoSelect = { id: true } as const;
 const photoLinks = (id: string) => ({ id, url: `/api/me/session-photos/${id}`, thumbnail: `/api/me/session-photos/${id}?thumbnail=1` });
 const serialize = (session: any) => ({ ...session, ...(session.prescription?.legacyStartUnknown ? { startedAt: null } : {}), activeKey: undefined, accountId: undefined, photos: session.photos?.map((p: { id: string }) => photoLinks(p.id)) });
 const ownedWorkout = (accountId: string, id: string) => ({ id, deletedAt: null, plan: { status: 'ativo', publishedAt: { not: null }, student: { accountId, linkStatus: 'active' } } });
-const signature = (item: Prescription) => createHash('sha256').update(JSON.stringify([item.series, item.sets, item.exerciseId])).digest('hex');
+const signature = (item: Prescription) => createHash('sha256').update(JSON.stringify([item.series, item.sets, item.exerciseId, ...(item.combination || item.dropSet ? [item.combination ?? null, item.dropSet ?? null] : [])])).digest('hex');
 const snapshotItems = (session: any): Prescription[] => (session.prescription as WorkoutData).exercises.map(item => ({ ...item, studentProgress: (session.progress as Progress)[item.id!] ?? null }));
 const finished = (session: any) => { const items = snapshotItems(session); return items.length > 0 && items.every(item => !item.studentProgress?.pending && exerciseFinished(prescribedSets(item), item.studentProgress?.completedSets ?? [])); };
 
@@ -157,7 +158,16 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       const loads = saved?.prescription === loadHash ? saved.loads : [];
       const hasOther = (session.prescription as unknown as WorkoutData).exercises.some(p => p.id !== item.id && !exerciseFinished(prescribedSets(p), progress[p.id!]?.completedSets ?? []));
       let value: ExecutionProgress;
-      try { value = transitionExecution(source, previous, command, now(), loads, hasOther); } catch (e) { throw new HttpError(409, (e as Error).message); }
+      const policy = methodExecution((session.prescription as unknown as WorkoutData).exercises, source, progress);
+      if (command.action === 'start' && policy && !policy.allowed) throw new HttpError(409, 'Siga a ordem da série combinada.');
+      if (command.action === 'undo' && source.combination && Object.values(progress).some(p => p.pending)) throw new HttpError(409, 'Encerre o descanso antes de desfazer.');
+      if (command.action === 'undo' && source.combination) {
+        const members = (session.prescription as unknown as WorkoutData).exercises.filter(p => p.groupId === source.groupId);
+        const counts = members.map(p => (progress[p.id!]?.completedSets ?? []).reduce((n, v) => n + v, 0));
+        const maximum = Math.max(...counts), last = members.findLastIndex((_, index) => counts[index] === maximum);
+        if (members[last]?.id !== item.id) throw new HttpError(409, 'Desfaça a última série da sequência primeiro.');
+      }
+      try { value = transitionExecution(source, previous, command, now(), loads, hasOther, policy?.restSeconds); } catch (e) { throw new HttpError(409, (e as Error).message); }
       const updated = { ...progress, [item.id]: value };
       const status = finished({ ...session, progress: updated }) ? 'AWAITING_FINALIZATION' : 'IN_PROGRESS';
       await tx.trainingSession.update({ where: { id: session.id }, data: { progress: updated, status } });

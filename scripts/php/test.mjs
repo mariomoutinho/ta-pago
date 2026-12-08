@@ -11,6 +11,7 @@ const run = (args, env=process.env) => {
   return p.stdout.trim();
 };
 run(['backend-php/tests/session-persistence.php']);
+run(['backend-php/tests/training-methods.php']);
 run(['backend-php/tests/activity-edit.php']);
 run(['backend-php/tests/catalog-contract.php']);
 run(['backend-php/tests/series-duration.php']);

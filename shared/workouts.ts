@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { dateSchema } from "./validation";
 import { validExerciseGroups } from "./workout-groups";
+import { combinationSchema, dropSetSchema, methodErrors } from './training-methods';
+export { combinationSchema, dropSetSchema, editorPreferencesSchema } from './training-methods';
 const text = z.string().trim().max(10000).default("");
 const name = z.string().trim().min(1, "Informe o nome").max(160);
 const url = z
@@ -57,6 +59,8 @@ export const prescriptionPresetSchema = z.object({ name, series: z.array(seriesR
 export type SeriesRow = z.infer<typeof seriesRowSchema>;
 export type PrescriptionPreset = z.infer<typeof prescriptionPresetSchema> & { id: string };
 export const prescriptionSchema = z.object({
+  combination: combinationSchema.nullable().optional(),
+  dropSet: dropSetSchema.nullable().optional(),
   groupId: z.string().min(1).max(100).nullable().optional(),
   clientId: z.string().min(1).max(100).optional(),
   alternativeExerciseId: z.string().min(1).nullable().default(null),
@@ -86,11 +90,11 @@ export const workoutSchema = z.object({
   name,
   subtitle: text,
   instructions: text,
-  exercises: z.array(prescriptionSchema).max(100).refine(validExerciseGroups, "Mantenha os exercícios combinados juntos, em blocos de pelo menos dois").default([]),
+  exercises: z.array(prescriptionSchema).max(100).refine(validExerciseGroups, "Mantenha os exercícios combinados juntos, em blocos de pelo menos dois").superRefine((items, ctx) => methodErrors(items).forEach(message => ctx.addIssue({ code: 'custom', message }))).default([]),
 });
 export const workoutTemplateSchema = workoutSchema.omit({ id: true }).extend({
   folderId: z.string().min(1).max(191).nullable().default(null),
-  exercises: z.array(prescriptionSchema.omit({ id: true })).max(100).refine(validExerciseGroups, "Bloco combinado inválido").default([]),
+  exercises: z.array(prescriptionSchema.omit({ id: true })).max(100).refine(validExerciseGroups, "Bloco combinado inválido").superRefine((items, ctx) => methodErrors(items).forEach(message => ctx.addIssue({ code: 'custom', message }))).default([]),
   revision: z.number().int().positive().optional(),
 });
 export const workoutFolderSchema = z.object({ name });
@@ -111,6 +115,8 @@ export function copyPreparedWorkout(template: WorkoutData): WorkoutData {
     exercises: template.exercises.map(({ id: _id, clientId: _clientId, ...item }) => ({
       ...item,
       series: item.series.map(row => ({ ...row })),
+      ...(item.combination ? { combination: { ...item.combination } } : {}),
+      ...(item.dropSet ? { dropSet: { stages: item.dropSet.stages.map(stage => ({ ...stage })) } } : {}),
     })),
   };
 }
@@ -157,7 +163,7 @@ export type ExerciseData = z.infer<typeof exerciseSchema>;
 export type Exercise = ExerciseData & { id: string; favorite?: boolean };
 export type Prescription = z.infer<typeof prescriptionSchema> & {
   studentLoads?: { prescription: string; date?: string; loads: (number | null)[] } | null;
-  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number; loadSamples?: (number | null)[][]; repetitionSamples?: (number | null)[][]; pending?: PendingSet | null; lastOperation?: string } | null;
+  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number; dropStage?: number; loadSamples?: (number | null)[][]; repetitionSamples?: (number | null)[][]; pending?: PendingSet | null; lastOperation?: string } | null;
   exercise?: Exercise;
   alternativeExercise?: Exercise | null;
 };

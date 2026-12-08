@@ -5,11 +5,13 @@ import { useState } from "react";
 import { Button, Label, Notice } from "@/components/personal/ui";
 import type { Exercise, Prescription } from "../../../shared/workouts";
 import { seriesFields, seriesValue } from "../../../shared/series";
+import { ExerciseMediaPreview } from './exercise-media-preview';
 export function ExerciseDetails({ exercise, collapsible = false, compact = false }: { exercise: Exercise; collapsible?: boolean; compact?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const visible = !collapsible || expanded;
   const [error, setError] = useState("");
   const video = exerciseVideoSource(exercise.videoUrl);
+  if (compact) return <ExerciseMediaPreview key={exercise.id} exercise={exercise} />;
   return (
     <View style={{ gap: 8, marginBottom: 12 }}>
       {!compact && <><Label size={18} bold>
@@ -84,6 +86,7 @@ export function PrescriptionView({ item, hideSeries = false, hideParameters = fa
         startRest && v.startsWith('Descanso:') && !!item.restSeconds ? <Button key={v} variant="secondary" label={`Iniciar intervalo de ${item.restSeconds} segundos`} onPress={() => startRest(item.restSeconds!, item.exercise?.name ?? 'Exercício')}>{v} ▶</Button> : <Label key={v}>{v}</Label>
       ))}
       {!!item.notes && <Notice>{item.notes}</Notice>}
+      {item.dropSet && <View style={{ gap: 5 }}><Label bold size={13}>Drop-set · etapas de cada série</Label>{item.dropSet.stages.map((stage, index) => <Label key={index} size={12}>{index + 1}. {stage.repetitions} rep · {stage.load} kg{stage.reductionPercent != null ? ` · redução ${stage.reductionPercent}%` : ''}</Label>)}</View>}
       {item.alternativeExercise && <Notice>{"Alternativa: " + item.alternativeExercise.name + ". Utilize somente como alternativa ao exercício principal, seguindo a prescrição e as orientações do personal."}</Notice>}
     </View>
   );

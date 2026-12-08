@@ -12,6 +12,127 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
+for (const theme of ['light', 'dark']) test(`métodos no editor: seleção, configuração, regras e responsividade em ${theme}`, async ({ page }) => {
+  test.setTimeout(180000);
+  page.on('pageerror', error => console.error('Editor:', error.message));
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Personal métodos', email: `methods-${theme}@example.test`, role: 'personal', password: 'senha-ficticia-12345' } });
+  const exercises = [];
+  for (const name of ['Supino Reto com Halteres', 'Supino Inclinado com Halteres', 'Crucifixo Máquina', 'Elevação Frontal']) {
+    const response = await page.request.post(base + '/api/exercises', { headers, data: { name, category: 'Musculação', muscleGroup: 'Peito' } }); expect(response.ok()).toBe(true); exercises.push(await response.json());
+  }
+  const response = await page.request.post(base + '/api/workout-templates', { headers, data: { name: 'Métodos de treino', subtitle: 'Segunda fase: A iniciação', exercises: exercises.map(exercise => ({ exerciseId: exercise.id, series: [{ sets: 3, repetitions: '8-12', load: 20, restSeconds: 60 }] })) } });
+  expect(response.ok()).toBe(true); const template = await response.json();
+  await page.goto(base + '/treinos-preparados');
+  await page.getByRole('button', { name: 'Editar treino Métodos de treino', exact: true }).click();
+  for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(page.getByRole('checkbox', { name: 'Selecionar Supino Reto com Halteres', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (width === 390) await page.screenshot({ path: `data/training-methods/methods-${theme}-mobile-collapsed.png`, fullPage: true });
+  }
+  await page.screenshot({ path: `data/training-methods/methods-${theme}-desktop-collapsed.png`, fullPage: true });
+  for (const exercise of exercises.slice(0, 2)) await page.getByRole('checkbox', { name: 'Selecionar ' + exercise.name, exact: true }).check();
+  await expect(page.getByRole('button', { name: 'Tri-set', exact: true })).toBeDisabled();
+  await page.screenshot({ path: `data/training-methods/methods-${theme}-selection.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Bi-set', exact: true }).click();
+  await page.getByLabel('Nome da combinação', { exact: true }).fill('Bi-set A');
+  await page.getByLabel('Descanso após a série combinada (s)', { exact: true }).fill('45');
+  await page.screenshot({ path: `data/training-methods/methods-${theme}-desktop-config.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Dicas de uso', exact: true }).click();
+  await page.screenshot({ path: `data/training-methods/methods-${theme}-desktop-tips.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Fechar dicas', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: `data/training-methods/methods-${theme}-mobile-config.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Salvar combinação', exact: true }).click();
+  await page.getByRole('button', { name: 'Detalhes de Supino Reto com Halteres + Supino Inclinado com Halteres', exact: true }).click();
+  await page.getByRole('button', { name: 'Regras de Bi-set A', exact: true }).click();
+  await expect(page.getByText('Descanso após a série combinada: 45 s.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: `data/training-methods/methods-${theme}-mobile-rules.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Fechar painel', exact: true }).click();
+  await page.getByText('Editar treino', { exact: true }).click();
+  for (const width of [320, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `data/training-methods/methods-${theme}-expanded-${width}.png`, fullPage: true });
+  }
+  await page.getByRole('button', { name: 'Detalhes de Supino Reto com Halteres', exact: true }).click();
+  await page.getByTestId('combined-exercise-prescription').first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `data/training-methods/methods-${theme}-desktop-prescription.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Salvar treino', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Editar treino Métodos de treino', exact: true })).toBeVisible();
+  let saved = (await (await page.request.get(base + '/api/workout-templates')).json()).find((item: { id: string }) => item.id === template.id);
+  expect(saved.exercises[0].combination).toMatchObject({ method: 'bi-set', restSeconds: 45, sets: 3 });
+  expect(saved.exercises[0].series).toEqual(template.exercises[0].series);
+  await page.getByRole('button', { name: 'Editar treino Métodos de treino', exact: true }).click();
+  await page.getByRole('button', { name: 'Ações de Crucifixo Máquina', exact: true }).click();
+  await page.getByRole('button', { name: 'Configurar drop-set', exact: true }).click();
+  await page.getByLabel('Repetições da etapa 2', { exact: true }).fill('8');
+  await page.getByLabel('Carga da etapa 2', { exact: true }).fill('15');
+  await page.getByLabel('Redução percentual da etapa 2', { exact: true }).fill('25');
+  await page.getByRole('button', { name: 'Salvar drop-set', exact: true }).click();
+  await page.getByRole('button', { name: 'Preferências do editor', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Exibir dicas automaticamente', exact: true }).check();
+  await expect(page.getByRole('checkbox', { name: 'Exibir dicas automaticamente', exact: true })).toBeChecked();
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar treino', exact: true }).click();
+  await page.reload();
+  saved = (await (await page.request.get(base + '/api/workout-templates')).json()).find((item: { id: string }) => item.id === template.id);
+  expect(saved.exercises[2].dropSet.stages[1]).toEqual({ repetitions: '8', load: 15, reductionPercent: 25 });
+  expect((await (await page.request.get(base + '/api/editor-preferences')).json()).automaticTips).toBe(true);
+});
+
+test('criação direta, tri-set, circuito, duplicação e separação preservam prescrições', async ({ page }) => {
+  test.setTimeout(180000);
+  const headers = { 'X-Requested-With': 'TaPago' };
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Métodos diretos', email: 'direct-methods@example.test', password: 'teste123', role: 'personal' } });
+  for (const name of ['Movimento método Alfa', 'Movimento método Beta', 'Movimento método Gama']) {
+    expect((await page.request.post(base + '/api/exercises', { headers, data: { name, category: 'Força' } })).ok()).toBe(true);
+  }
+  await page.request.post(base + '/api/workout-templates', { headers, data: { name: 'Métodos diretos', exercises: [] } });
+  await page.goto(base + '/treinos-preparados');
+  const edit = () => page.getByRole('button', { name: 'Editar treino Métodos diretos', exact: true }).click();
+  await edit(); await page.getByRole('button', { name: 'Criar combinação', exact: true }).click();
+  const add = async (name: string) => {
+    await page.getByRole('button', { name: 'Adicionar exercício ao grupo', exact: true }).click();
+    await page.getByLabel('Buscar exercícios...', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'Adicionar ao treino', exact: true }).click();
+    await page.getByLabel('Repetições de ' + name, { exact: true }).fill('10');
+    await page.getByLabel('Carga de ' + name, { exact: true }).fill('20');
+  };
+  await add('Movimento método Alfa'); await add('Movimento método Beta');
+  await page.getByLabel('Nome da combinação', { exact: true }).fill('Sequência técnica');
+  await page.getByRole('button', { name: 'Salvar combinação', exact: true }).click();
+  const groupName = 'Movimento método Alfa + Movimento método Beta';
+  await page.getByRole('button', { name: 'Ações de ' + groupName, exact: true }).click();
+  await page.getByRole('button', { name: 'Editar combinação', exact: true }).click();
+  await page.getByRole('radio', { name: 'Tipo de combinação: Tri-set', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Salvar combinação', exact: true })).toBeDisabled();
+  await add('Movimento método Gama');
+  await page.getByRole('button', { name: 'Salvar combinação', exact: true }).click();
+  const name = groupName + ' + Movimento método Gama';
+  await page.getByRole('button', { name: 'Ações de ' + name, exact: true }).click();
+  await page.getByRole('button', { name: 'Editar combinação', exact: true }).click();
+  await page.getByRole('radio', { name: 'Tipo de combinação: Circuito', exact: true }).click();
+  await page.getByLabel('Intervalo entre exercícios (s)', { exact: true }).fill('15');
+  await page.getByRole('button', { name: 'Salvar combinação', exact: true }).click();
+  await page.getByRole('button', { name: 'Ações de ' + name, exact: true }).click();
+  await page.getByRole('button', { name: 'Duplicar combinação', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar treino', exact: true }).click();
+  const read = async () => (await (await page.request.get(base + '/api/workout-templates')).json())[0];
+  let saved = await read(); expect(saved.exercises).toHaveLength(6);
+  expect(new Set(saved.exercises.map((item: { groupId: string }) => item.groupId)).size).toBe(2);
+  expect(saved.exercises[0].combination).toMatchObject({ method: 'circuit', internalRestSeconds: 15 });
+  await edit();
+  await page.getByRole('button', { name: 'Ações de ' + name, exact: true }).first().click();
+  await page.getByRole('button', { name: 'Separar exercícios', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar treino', exact: true }).click();
+  saved = await read(); expect(saved.exercises).toHaveLength(6);
+  expect(saved.exercises.slice(0, 3).every((item: { combination: unknown; groupId: unknown }) => !item.combination && !item.groupId)).toBe(true);
+  expect(saved.exercises.every((item: { repetitions: string; load: number }) => item.repetitions === '10' && item.load === 20)).toBe(true);
+});
+
 for (const theme of ['light', 'dark']) test(`editor mostra prescrições combinadas e salva comentários em ${theme}`, async ({ page }) => {
   await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
   const headers = { 'X-Requested-With': 'TaPago' };
@@ -28,6 +149,7 @@ for (const theme of ['light', 'dark']) test(`editor mostra prescrições combina
   const open = async () => {
     await page.getByRole('button', { name: 'Editar treino Modelo combinado', exact: true }).click();
     await page.getByRole('button', { name: 'Detalhes de Leg press horizontal + Panturrilha no leg press horizontal', exact: true }).click();
+    for (const exercise of exercises) await page.getByRole('button', { name: 'Detalhes de ' + exercise.name, exact: true }).click();
   };
   await page.goto(base + '/treinos-preparados'); await open();
   const members = page.getByTestId('combined-exercise-prescription');
@@ -2360,6 +2482,7 @@ test("handle reordena com mouse e toque prolongado sem expandir os cards", async
     const exercise = await (await page.request.post(base + "/api/exercises", { headers, data: { name: "Agachamento", muscleGroup: "Pernas", category: "Força" } })).json();
     const template = await (await page.request.post(base + "/api/workout-templates", { headers, data: { name: "Arrastar", exercises: [1, 2, 3].map(load => ({ exerciseId: exercise.id, load })) } })).json();
     await page.goto(base + "/treinos-preparados");
+    await page.getByRole('button', { name: 'Agora não', exact: true }).click();
     await page.getByRole("button", { name: "Editar treino Arrastar", exact: true }).click();
     const handles = page.getByRole("button", { name: /^Arrastar exercício / });
     await handles.nth(2).scrollIntoViewIfNeeded();
@@ -2442,7 +2565,8 @@ test("seleção em lote combina, arrasta e exclui na janela do aluno sem perder 
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
   await expect(page.getByText("Exercícios removidos deste treino.", { exact: true })).toBeVisible();
   saved = await getPlan(); expect(saved.workouts[0].exercises).toHaveLength(1); expect(saved.workouts[0].exercises[0].load).toBe(13);
-  expect((await (await page.request.get(base + "/api/exercises")).json())).toHaveLength(4);
+  const remainingExercises = await (await page.request.get(base + "/api/exercises")).json();
+  expect(remainingExercises.filter((item: { id: string }) => exercises.some(exercise => exercise.id === item.id))).toHaveLength(4);
   await page.screenshot({ path: "test-results/bulk-window-1280.png", fullPage: true });
 });
 

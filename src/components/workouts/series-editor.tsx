@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { useTheme } from "@/hooks/use-theme";
 import { api, message } from "@/features/personal/api";
-import { Button, Choices, Dialog, Field, Label, Notice } from "@/components/personal/ui";
+import { Button, Choices, Confirm, Dialog, Field, Label, Notice } from "@/components/personal/ui";
 import { seriesSchema, type Prescription, type SeriesRow } from "../../../shared/workouts";
 import { initialSeries, parseSeriesDuration, seriesFields, seriesTypes, seriesValue, type SeriesType } from "../../../shared/series";
 import { PresetPicker } from "./preset-picker";
@@ -12,6 +12,7 @@ import Bookmark from 'lucide-react-native/icons/bookmark';
 import Save from 'lucide-react-native/icons/save';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import { PrescriptionAction } from './prescription-action';
+import { totalSets } from '../../../shared/training-methods';
 type Row = { type: SeriesType; values: Record<string, string> };
 function SeriesAction({ modern, title, icon, onPress, primary = false, disabled = false }: Parameters<typeof PrescriptionAction>[0] & { modern: boolean }) {
   return modern ? <PrescriptionAction title={title} icon={icon} onPress={onPress} primary={primary} disabled={disabled} /> : <Button onPress={onPress} disabled={disabled} variant={primary ? 'primary' : 'secondary'}>{title}</Button>;
@@ -35,6 +36,7 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
   const [preset, setPreset] = useState<"save" | "load" | null>(initialSavingPreset ? "save" : null);
   const [name, setName] = useState("");
   const [returnToPicker, setReturnToPicker] = useState(false);
+  const [adaptation, setAdaptation] = useState<SeriesRow[] | null>(null);
   const operationLock = useRef(false);
   const [typePicker, setTypePicker] = useState<number | "add" | null>(null);
   const [chosenType, setChosenType] = useState<SeriesType>(rows[0].type);
@@ -61,11 +63,11 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
           <Button label={`Alterar tipo da série ${index + 1}`} variant="secondary" disabled={busy} onPress={() => { setChosenType(row.type); setTypePicker(index); }}>Tipo</Button>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: modern ? 16 : 6, alignItems: "flex-end" }}>
-          {seriesFields(row.type).map(field => <View key={field.key} style={{ flex: 1, minWidth: field.key === "notes" ? 170 : modern ? 140 : 74, gap: modern ? 8 : 4 }}>
+          {seriesFields(row.type).filter(field => !item.combination || field.key !== 'restSeconds').map(field => <View key={field.key} style={{ flex: 1, minWidth: field.key === "notes" ? 170 : modern ? 140 : 74, gap: modern ? 8 : 4 }}>
             <Label size={modern ? 13 : 11} bold>{field.label}</Label>
             <TextInput accessibilityLabel={`${field.key === "combined" ? "Série/repetições" : field.label.replace(/ \(.*\)/, "")} ${index + 1}`} value={row.values[field.key] ?? ""} placeholder={field.key === 'durationSeconds' ? 'Ex.: 30 ou 30-45' : undefined} placeholderTextColor={t.textSecondary} editable={!busy} keyboardType={field.numeric ? "decimal-pad" : "default"} multiline={field.key === "notes"}
               onChangeText={value => change(rows.map((r, i) => i === index ? { ...r, values: { ...r.values, [field.key]: value } } : r))}
-              style={{ minHeight: modern ? 46 : 40, padding: modern ? 12 : 6, fontSize: modern ? 15 : undefined, borderWidth: 1, borderRadius: modern ? 10 : 4, borderColor: t.border, color: t.text, backgroundColor: t.backgroundElement }} />
+              style={{ minHeight: modern ? 46 : 44, padding: modern ? 12 : 8, fontSize: modern ? 15 : 13, borderWidth: 1, borderRadius: modern ? 10 : 8, borderColor: t.controlBorder, color: t.text, backgroundColor: t.backgroundElement }} />
           </View>)}
           {(!modern || rows.length > 1) && <Button label={`Excluir série ${index + 1}`} variant="secondary" disabled={busy || rows.length === 1} onPress={() => change(rows.filter((_, i) => i !== index))}>×</Button>}
         </View>
@@ -81,13 +83,15 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
         <Button disabled={busy || !name.trim()} onPress={() => void run(async () => { await api("/prescription-presets", "POST", { name: name.trim(), series: parse(rows) }); setPreset(returnToPicker ? 'load' : null); setReturnToPicker(false); setName(""); setSuccess("Preset salvo."); onPresetSaved?.(); })}>Salvar preset</Button>
         {(onPresetCancel || returnToPicker) && <Button variant="secondary" disabled={busy} onPress={() => { if (onPresetCancel) onPresetCancel(); else { setPreset('load'); setReturnToPicker(false); } }}>Voltar à seleção de presets</Button>}
       </View>}
+      {item.combination && <Label size={11} muted>Intervalo interno: {item.combination.internalRestSeconds} s · Descanso após a série combinada: {item.combination.restSeconds} s. Ajuste em Editar combinação.</Label>}
       <Notice error>{error}</Notice><Notice>{success}</Notice>
       {!presetOnly && <View style={modern ? { paddingTop: 24, borderTopWidth: 1, borderTopColor: t.border } : undefined}>
-        <SeriesAction modern={modern} icon={CircleCheck} primary disabled={busy} title={busy ? "Salvando…" : saveLabel ?? (draft ? "Confirmar séries" : "Salvar prescrição")} onPress={() => void run(async () => { await save(parse(rows)); onDirty?.(false); setSuccess(draft ? "Séries confirmadas. Salve o formulário para gravar." : "Prescrição salva."); })} />
+        <SeriesAction modern={modern} icon={CircleCheck} primary disabled={busy} title={busy ? "Salvando…" : saveLabel ?? (draft ? "Confirmar séries" : "Salvar prescrição")} onPress={() => void run(async () => { const parsed = parse(rows); if (item.combination && totalSets({ series: parsed, sets: null }) !== item.combination.sets) throw new Error('A quantidade de séries deve coincidir com o grupo. Revise a prescrição ou edite a combinação.'); await save(parsed); onDirty?.(false); setSuccess(draft ? "Séries confirmadas. Salve o formulário para gravar." : "Prescrição salva."); })} />
       </View>}
     </View>
     {preset === "load" && <PresetPicker error={error} onClose={() => setPreset(null)} create={() => { setReturnToPicker(true); setPreset("save"); }} select={p => {
         const additions = p.series.length ? p.series : initialSeries({ ...item, ...(p.configuration ?? {}), series: [] });
+        if (item.combination) { setAdaptation(additions); return; }
         if (rows.length + additions.length > 50) { setError("Limite de 50 linhas por exercício."); return; }
         change([...rows, ...display(additions)]); setPreset(null);
       }} />}
@@ -95,5 +99,9 @@ export function SeriesEditor({ item, save, onDirty, draft = false, disabled = fa
       <Choices label="Tipo da série" value={chosenType} options={seriesTypes} onChange={value => setChosenType(value as SeriesType)} />
       <Button onPress={() => chooseType(chosenType)}>Confirmar tipo</Button>
     </Dialog>}
+    {adaptation && <Confirm title="Adaptar preset à combinação?" description="O preset substituirá as linhas deste exercício. Séries e intervalos seguirão a configuração do grupo; repetições e cargas do preset serão preservadas. O preset original não será alterado." onClose={() => setAdaptation(null)} onConfirm={async () => {
+      if (adaptation.length > item.combination!.sets) { setError('O preset possui mais linhas do que as séries do grupo. Revise a combinação.'); setAdaptation(null); return; }
+      change(display(adaptation.map((row, index) => ({ ...row, sets: index === 0 ? item.combination!.sets - adaptation.length + 1 : 1 })))); setAdaptation(null); setPreset(null);
+    }} />}
   </View>;
 }

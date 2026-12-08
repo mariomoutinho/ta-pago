@@ -1,0 +1,77 @@
+import { z } from 'zod';
+import type { Prescription } from './workouts';
+
+export const combinationSchema = z.object({
+  method: z.enum(['bi-set', 'tri-set', 'circuit']),
+  name: z.string().trim().min(1).max(160),
+  sets: z.number().int().min(1).max(100),
+  restSeconds: z.number().int().min(0).max(3600),
+  internalRestSeconds: z.number().int().min(0).max(3600),
+}).strict().superRefine((value, ctx) => {
+  if (value.method !== 'circuit' && value.internalRestSeconds !== 0) ctx.addIssue({ code: 'custom', path: ['internalRestSeconds'], message: 'Bi-set e tri-set não têm intervalo interno.' });
+});
+export const dropSetSchema = z.object({ stages: z.array(z.object({
+  repetitions: z.string().trim().regex(/^\d+(?:\s*[-–]\s*\d+)?$/, 'Informe as repetições da etapa.'),
+  load: z.number().finite().min(0).max(1000000),
+  reductionPercent: z.number().finite().gt(0).lt(100).nullable().optional(),
+}).strict()).min(2).max(10) }).strict().superRefine((value, ctx) => {
+  value.stages.forEach((stage, index) => {
+    if (!index) return;
+    const previous = value.stages[index - 1].load;
+    if (stage.load >= previous) ctx.addIssue({ code: 'custom', path: ['stages', index, 'load'], message: 'Cada etapa deve reduzir a carga anterior.' });
+    if (stage.reductionPercent != null && Math.abs(stage.load - previous * (1 - stage.reductionPercent / 100)) > 0.011) ctx.addIssue({ code: 'custom', path: ['stages', index, 'reductionPercent'], message: 'O percentual deve corresponder à carga reduzida.' });
+  });
+});
+export const editorPreferencesSchema = z.object({
+  automaticTips: z.boolean().default(false), contextualSummaries: z.boolean().default(true),
+  suggestions: z.boolean().default(true), successNotifications: z.boolean().default(true),
+}).strict();
+export type Combination = z.infer<typeof combinationSchema>;
+export type DropSet = z.infer<typeof dropSetSchema>;
+export const methodNames = { 'bi-set': 'Bi-set', 'tri-set': 'Tri-set', circuit: 'Circuito' } as const;
+export const totalSets = (item: Pick<Prescription, 'series' | 'sets'>) => item.series.length ? item.series.reduce((n, row) => n + row.sets, 0) : item.sets ?? 1;
+
+/** Grupos antigos permanecem sem classificação; nenhuma inferência pelo tamanho. */
+export function methodErrors(items: Prescription[]): string[] {
+  const errors: string[] = [];
+  const groups = new Map<string, Prescription[]>();
+  for (const item of items) {
+    if (item.groupId) groups.set(item.groupId, [...(groups.get(item.groupId) ?? []), item]);
+    if (item.combination && !item.groupId) errors.push('A configuração da combinação exige um grupo.');
+    if (item.dropSet && item.groupId) errors.push('Drop-set deve pertencer a um exercício individual.');
+    if (item.dropSet && totalSets(item) < 1) errors.push('Drop-set exige pelo menos uma série.');
+    if (item.combination && (!item.series.length && !item.repetitions && item.durationSeconds == null || item.series.some(row => !row.repetitions && (!row.type || row.type.startsWith('repetitions'))))) errors.push('Preencha a prescrição de todos os exercícios.');
+  }
+  for (const members of groups.values()) {
+    const config = members.find(item => item.combination)?.combination;
+    if (!config) continue;
+    if (members.some(item => JSON.stringify(item.combination) !== JSON.stringify(config))) errors.push('A configuração do grupo deve ser consistente em todos os membros.');
+    const expected = config.method === 'bi-set' ? 2 : config.method === 'tri-set' ? 3 : null;
+    if (expected ? members.length !== expected : members.length < 3) errors.push(`${methodNames[config.method]} exige ${expected ?? 'pelo menos 3'} exercícios.`);
+    if (members.some(item => totalSets(item) !== config.sets)) errors.push('Revise as séries individuais: a quantidade deve coincidir com a combinação.');
+  }
+  return [...new Set(errors)];
+}
+export function combinationRules(config: Combination, items: Prescription[]) {
+  return [
+    ...items.map((item, index) => `${index + 1}. ${item.exercise?.name ?? 'Exercício'}`),
+    config.internalRestSeconds ? `Intervalo entre exercícios: ${config.internalRestSeconds} s.` : 'Sem intervalo entre exercícios.',
+    `Descanso após a série combinada: ${config.restSeconds} s.`,
+    `Complete ${config.sets} ${config.sets === 1 ? 'série' : 'séries'}.`,
+    'Após a última série, avance sem descanso adicional automático.',
+  ];
+}
+type Progress = Record<string, { completedSets: number[]; dropStage?: number } | null | undefined>;
+const key = (item: Prescription) => item.id ?? item.clientId ?? '';
+const completed = (item: Prescription, progress: Progress) => (progress[key(item)]?.completedSets ?? []).reduce((n, count) => n + count, 0);
+/** A mesma política controla a interface e a autorização do comando no servidor. */
+export function methodExecution(items: Prescription[], item: Prescription, progress: Progress) {
+  const config = item.combination;
+  if (!config || !item.groupId) return null;
+  const members = items.filter(other => other.groupId === item.groupId);
+  const minimum = Math.min(...members.map(other => completed(other, progress)));
+  const active = members.find(other => completed(other, progress) === minimum);
+  const index = members.indexOf(item), count = completed(item, progress);
+  return { allowed: active === item && count < config.sets, nextId: key(active ?? members[0]),
+    restSeconds: index < members.length - 1 ? config.internalRestSeconds : count + 1 < config.sets ? config.restSeconds : 0 };
+}

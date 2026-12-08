@@ -953,6 +953,117 @@
     ],
     "additionalProperties": false
   },
+  "combinationSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "method": {
+        "type": "string",
+        "enum": [
+          "bi-set",
+          "tri-set",
+          "circuit"
+        ]
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "sets": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "restSeconds": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3600
+      },
+      "internalRestSeconds": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3600
+      }
+    },
+    "required": [
+      "method",
+      "name",
+      "sets",
+      "restSeconds",
+      "internalRestSeconds"
+    ],
+    "additionalProperties": false
+  },
+  "dropSetSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "stages": {
+        "minItems": 2,
+        "maxItems": 10,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "repetitions": {
+              "type": "string",
+              "pattern": "^\\d+(?:\\s*[-–]\\s*\\d+)?$"
+            },
+            "load": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "reductionPercent": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "repetitions",
+            "load"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "stages"
+    ],
+    "additionalProperties": false
+  },
+  "editorPreferencesSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "automaticTips": {
+        "default": false,
+        "type": "boolean"
+      },
+      "contextualSummaries": {
+        "default": true,
+        "type": "boolean"
+      },
+      "suggestions": {
+        "default": true,
+        "type": "boolean"
+      },
+      "successNotifications": {
+        "default": true,
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  },
   "executionCommandSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -1193,6 +1304,106 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "combination": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "method": {
+                            "type": "string",
+                            "enum": [
+                              "bi-set",
+                              "tri-set",
+                              "circuit"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "sets": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "restSeconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3600
+                          },
+                          "internalRestSeconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3600
+                          }
+                        },
+                        "required": [
+                          "method",
+                          "name",
+                          "sets",
+                          "restSeconds",
+                          "internalRestSeconds"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dropSet": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "stages": {
+                            "minItems": 2,
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "repetitions": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(?:\\s*[-–]\\s*\\d+)?$"
+                                },
+                                "load": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000
+                                },
+                                "reductionPercent": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "exclusiveMinimum": 0,
+                                      "exclusiveMaximum": 100
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "repetitions",
+                                "load"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "stages"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "groupId": {
                     "anyOf": [
                       {
@@ -1725,6 +1936,106 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "combination": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "bi-set",
+                  "tri-set",
+                  "circuit"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "sets": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "restSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600
+              },
+              "internalRestSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600
+              }
+            },
+            "required": [
+              "method",
+              "name",
+              "sets",
+              "restSeconds",
+              "internalRestSeconds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "dropSet": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "stages": {
+                "minItems": 2,
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "repetitions": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\s*[-–]\\s*\\d+)?$"
+                    },
+                    "load": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "reductionPercent": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "exclusiveMaximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "repetitions",
+                    "load"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "stages"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "groupId": {
         "anyOf": [
           {
@@ -2536,6 +2847,106 @@
         "items": {
           "type": "object",
           "properties": {
+            "combination": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "bi-set",
+                        "tri-set",
+                        "circuit"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "sets": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "restSeconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3600
+                    },
+                    "internalRestSeconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3600
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "name",
+                    "sets",
+                    "restSeconds",
+                    "internalRestSeconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dropSet": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "stages": {
+                      "minItems": 2,
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "repetitions": {
+                            "type": "string",
+                            "pattern": "^\\d+(?:\\s*[-–]\\s*\\d+)?$"
+                          },
+                          "load": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000
+                          },
+                          "reductionPercent": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "exclusiveMaximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "repetitions",
+                          "load"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "stages"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "groupId": {
               "anyOf": [
                 {
@@ -2832,6 +3243,106 @@
         "items": {
           "type": "object",
           "properties": {
+            "combination": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "bi-set",
+                        "tri-set",
+                        "circuit"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "sets": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "restSeconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3600
+                    },
+                    "internalRestSeconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3600
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "name",
+                    "sets",
+                    "restSeconds",
+                    "internalRestSeconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dropSet": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "stages": {
+                      "minItems": 2,
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "repetitions": {
+                            "type": "string",
+                            "pattern": "^\\d+(?:\\s*[-–]\\s*\\d+)?$"
+                          },
+                          "load": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000
+                          },
+                          "reductionPercent": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "exclusiveMaximum": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "repetitions",
+                          "load"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "stages"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "groupId": {
               "anyOf": [
                 {
@@ -4049,6 +4560,106 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "combination": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "method": {
+                            "type": "string",
+                            "enum": [
+                              "bi-set",
+                              "tri-set",
+                              "circuit"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "sets": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "restSeconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3600
+                          },
+                          "internalRestSeconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3600
+                          }
+                        },
+                        "required": [
+                          "method",
+                          "name",
+                          "sets",
+                          "restSeconds",
+                          "internalRestSeconds"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dropSet": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "stages": {
+                            "minItems": 2,
+                            "maxItems": 10,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "repetitions": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(?:\\s*[-–]\\s*\\d+)?$"
+                                },
+                                "load": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000
+                                },
+                                "reductionPercent": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "exclusiveMinimum": 0,
+                                      "exclusiveMaximum": 100
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "repetitions",
+                                "load"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "stages"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "groupId": {
                     "anyOf": [
                       {

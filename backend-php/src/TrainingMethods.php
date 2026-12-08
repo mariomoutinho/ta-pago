@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+namespace TaPago;
+
+/** Paridade de domínio com shared/training-methods.ts; legado sem classificação. */
+final class TrainingMethods {
+    public static function sets(array $item): int { return $item['series'] ? (int)array_sum(array_column($item['series'],'sets')) : ($item['sets']??1); }
+    public static function validate(array $items): void {
+        $groups=[];
+        foreach($items as $item){
+            $config=$item['combination']??null;$drop=$item['dropSet']??null;
+            if(!empty($item['groupId']))$groups[$item['groupId']][]=$item;
+            ensure(!$config||!empty($item['groupId']),'A configuração exige um grupo.');
+            if($config)ensure(!empty($item['series'])||!empty($item['repetitions'])||isset($item['durationSeconds']),'Preencha a prescrição de todos os exercícios.');
+            ensure(!$drop||empty($item['groupId']),'Drop-set exige exercício individual.');
+            if($drop){
+                ensure(self::sets($item)>=1,'Drop-set exige pelo menos uma série.');
+                $previous=null;
+                foreach($drop['stages'] as $stage){
+                    ensure($previous===null||$stage['load']<$previous,'Cada etapa deve reduzir a carga.');
+                    if($previous!==null&&isset($stage['reductionPercent']))ensure(abs($stage['load']-$previous*(1-$stage['reductionPercent']/100))<=0.011,'Percentual incompatível com a carga.');
+                    $previous=$stage['load'];
+                }
+            }
+        }
+        foreach($groups as $members){
+            $config=null;foreach($members as $item)if(!empty($item['combination'])){$config=$item['combination'];break;}
+            if(!$config)continue;
+            $method=$config['method'];$count=count($members);
+            ensure($method==='bi-set'?$count===2:($method==='tri-set'?$count===3:$count>=3),'Quantidade incompatível com o método.');
+            ensure($method==='circuit'||$config['internalRestSeconds']===0,'Bi-set e tri-set não têm intervalo interno.');
+            foreach($members as $item){ensure(($item['combination']??null)===$config,'Configuração inconsistente no grupo.');ensure(self::sets($item)===$config['sets'],'Revise a quantidade de séries dos membros.');}
+        }
+    }
+    public static function policy(array $items,array $item,array $progress): ?array {
+        $config=$item['combination']??null;if(!$config||empty($item['groupId']))return null;
+        $members=array_values(array_filter($items,fn($other)=>($other['groupId']??null)===$item['groupId']));
+        $counts=array_map(fn($other)=>array_sum($progress[$other['id']]['completedSets']??[]),$members);
+        $minimum=min($counts);$active=array_search($minimum,$counts,true);$index=array_search($item['id'],array_column($members,'id'),true);$count=$counts[$index];
+        return ['allowed'=>$index===$active&&$count<$config['sets'],'restSeconds'=>$index<count($members)-1?$config['internalRestSeconds']:($count+1<$config['sets']?$config['restSeconds']:0)];
+    }
+}

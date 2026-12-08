@@ -11,6 +11,19 @@
   ],
   "indexable": true,
   "sources": [
+    "shared/training-methods.ts",
+    "shared/student-execution.ts",
+    "src/components/workouts/method-configurator.tsx",
+    "src/components/workouts/method-info.tsx",
+    "src/components/workouts/editor-preferences.tsx",
+    "src/components/workouts/editor-toast.tsx",
+    "src/components/workouts/exercise-media-preview.tsx",
+    "src/components/workouts/prescription-comments.tsx",
+    "backend-php/src/TrainingMethods.php",
+    "backend-php/migrations/20261207_training_methods.sql",
+    "prisma/migrations/20261207200000_training_methods/migration.sql",
+    "tests/personal/training-methods.test.ts",
+    "tests/personal/training-methods-api.test.ts",
     "src/components/workouts/catalog-drag.web.tsx",
     "src/components/workouts/catalog-drag.tsx",
     "src/components/workouts/catalog-drag.types.ts",
@@ -130,7 +143,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.17.0",
+  "version": "12.18.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -394,7 +407,27 @@ Adicionar exercício alternativo vincula uma entrada ativa da mesma biblioteca a
 
 ## Seleção, combinação e ações em lote
 
-No editor, abrir um grupo combinado expande também as prescrições dos membros. Cada exercício pode ser recolhido individualmente. O campo multilinha Comentários da prescrição edita as observações individuais (`notes`, até 10000 caracteres), usando Field e os tokens do tema. Salvar treino grava os comentários; recolher e reabrir preserva o rascunho. A regressão de navegador em `tests/personal/browser/app.spec.ts` cobre os dois temas, larguras móvel e desktop e persistência independente dos comentários.
+No editor, abrir um grupo combinado apresenta seus membros e os resumos reais de cada prescrição. Cada membro possui expansão independente para editar séries e comentários. Expandir todos abre também as prescrições. O campo multilinha Comentários da prescrição edita as observações individuais (`notes`, até 10000 caracteres), usando Field e os tokens do tema. Salvar treino grava os comentários; recolher e reabrir preserva o rascunho. A regressão de navegador em `tests/personal/browser/app.spec.ts` cobre os dois temas, larguras móvel e desktop e persistência independente dos comentários.
+
+## Métodos de treinamento e editor compacto
+
+O editor compartilhado entre modelos e planos individuais permite configurar bi-set, tri-set e circuito pela seleção de exercícios existentes ou por Criar combinação → biblioteca. Drop-set é uma configuração própria de um exercício individual, acessível pelo menu. Os cards preservam seleção, estado parcial, alças de reordenação, ações individuais, presets, alternativas e comentários. Os metadados gerais ficam recolhidos na edição existente; criação e clonagem abrem esses campos. Visualizar treino apresenta uma prévia de leitura das alterações locais confirmadas.
+
+`combination` contém método, nome, quantidade de séries, intervalo interno e descanso após a série combinada. A mesma configuração é associada aos membros contíguos do grupo; os validadores exigem igualdade entre essas cópias e entre a quantidade total de séries dos membros. Os intervalos do grupo prevalecem na execução. Valores individuais anteriores são preservados para desfazer a combinação, mas não são apresentados como intervalos ativos do método. Grupos legados sem `combination` mantêm sua execução independente; o tamanho do grupo não determina automaticamente um método.
+
+Bi-set exige dois membros e intervalo interno zero; tri-set exige três e intervalo interno zero; circuito exige pelo menos três e aceita intervalo interno configurável. Alterar o método ou a quantidade de membros pode bloquear o salvamento até a revisão. Sincronizar séries exige confirmação, mantém todas as linhas e redistribui suas quantidades; não é permitido eliminar linhas silenciosamente. Retirar um membro pelo configurador o devolve à lista como exercício independente.
+
+`dropSet.stages` armazena de duas a dez etapas, cada uma com repetições, carga e redução percentual opcional. Cada etapa reduz a carga anterior; quando informado, o percentual deve corresponder à redução. Não pode coexistir com grupo combinado. As etapas são registradas sucessivamente na sessão existente, por `dropStage`; a contagem de séries só avança após a última etapa. O snapshot da prescrição conserva as etapas; o histórico de cargas existente continua organizado por série e não é apresentado como medição independente de cada etapa.
+
+`methodExecution` determina o membro liberado e seu intervalo a partir dos contadores confirmados da sessão. O servidor valida a sequência antes de aceitar um comando. O último exercício de cada série inicia o descanso do grupo; a última série não cria descanso adicional automático. Intervalos zero confirmam a etapa/série sem criar cronômetro. Pausa, retomada, cancelamento, desfazer, recuperação e alarmes continuam usando a infraestrutura de sessão existente. A camada PHP aplica as regras equivalentes em `TrainingMethods` e `TrainingSessions`.
+
+Presets em membros combinados exigem confirmação da adaptação: substituição das linhas, conservação de repetições/cargas e sincronização das quantidades com o grupo. Aplicação em lote também exige confirmação. O preset global permanece intacto. Linhas em quantidade superior às séries do grupo bloqueiam a adaptação. Falhas de persistência mantêm erros visíveis; confirmações de rascunho distinguem alterações locais de gravação real.
+
+Os dados novos usam colunas JSON anuláveis em `WorkoutExercise.combination`, `WorkoutExercise.dropSet` e `User.editorPreferences`. Os modelos continuam armazenados no JSON existente. Antes de publicar o novo aplicativo em uma instalação existente, aplicar a migração SQLite `20261207200000_training_methods` ou a migração MySQL `20261207_training_methods.sql`, conforme o backend utilizado, com backup e o procedimento operacional habitual. Não executar ambas no mesmo banco. Nenhuma migração foi aplicada em produção nesta tarefa.
+
+Preferências autenticadas em `/editor-preferences` persistem por conta e entre dispositivos: dicas automáticas, resumos adicionais, sugestões e notificações de sucesso. Dicas começam desabilitadas e podem ser abertas manualmente. As dicas usam painel lateral recolhível no desktop; regras usam popover ancorado e, no mobile, folha inferior com fechamento por botão, retorno, fundo e gesto na alça. Fechar essas informações não modifica a prescrição. Dados essenciais e erros bloqueantes não podem ser ocultados. Mensagens de sucesso do editor são temporárias e não deslocam a lista.
+
+Os cards internos se distribuem em duas colunas no desktop e até três em telas maiores para tri-sets; larguras menores usam disposição vertical. A reordenação adapta sua estratégia à grade e preserva mouse, toque e alternativa de teclado. Miniaturas e controles substituem os players automáticos nos detalhes compactos; o vídeo monta somente sob demanda e desmonta ao fechar. Temas e contrastes usam os tokens existentes. As capturas sintéticas são geradas em `data/training-methods`; elas não contêm dados reais de alunos.
 
 WorkoutExerciseList é a lista compartilhada pela janela principal do treino e pelo WorkoutEditor dos formulários de plano/modelo. Cada exercício ou bloco tem checkbox real na web, seleção acessível no nativo e handle de arraste. A barra de seleção permite selecionar todos, limpar seleção, combinar, separar e excluir os marcados. A exclusão exige confirmação e afeta somente as associações do treino; não remove exercícios da biblioteca.
 

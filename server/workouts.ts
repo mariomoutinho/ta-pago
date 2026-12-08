@@ -15,6 +15,7 @@ import { brazilToday } from "../shared/notifications";
 import exerciseCatalog from "../shared/exercise-catalog.json";
 import { buildLoadHistory } from '../shared/load-evolution';
 import type { Prescription, WorkoutData } from '../shared/workouts';
+import { editorPreferencesSchema } from '../shared/training-methods';
 
 export const planInclude = {
   workouts: {
@@ -34,8 +35,18 @@ export const planInclude = {
 };
 export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>) {
   const router = Router();
+  router.get('/editor-preferences', async (_req, res) => {
+    if (res.locals.user.role === 'student') throw new HttpError(403, 'Área profissional');
+    const user = await db.user.findUniqueOrThrow({ where: { id: res.locals.user.id } });
+    res.json(editorPreferencesSchema.parse(user.editorPreferences ?? {}));
+  });
+  router.put('/editor-preferences', async (req, res) => {
+    if (res.locals.user.role === 'student') throw new HttpError(403, 'Área profissional');
+    const data = editorPreferencesSchema.parse(req.body);
+    await db.user.update({ where: { id: res.locals.user.id }, data: { editorPreferences: data } }); res.json(data);
+  });
   const loadPrescription = (item: { series: unknown; load: number | null }) => createHash('sha256').update(JSON.stringify([item.series,item.load])).digest('hex');
-  const progressPrescription=(item:{series:unknown;sets:number|null;exerciseId:string})=>createHash('sha256').update(JSON.stringify([item.series,item.sets,item.exerciseId])).digest('hex');
+  const progressPrescription=(item:{series:unknown;sets:number|null;exerciseId:string;combination?:unknown;dropSet?:unknown})=>createHash('sha256').update(JSON.stringify([item.series,item.sets,item.exerciseId,...(item.combination||item.dropSet?[item.combination??null,item.dropSet??null]:[])])).digest('hex');
   router.put('/me/workout-exercises/:id/loads', async (req,res) => {
     if(res.locals.user.role!=='student')throw new HttpError(403,'Acesso do aluno');
     const data=studentLoadsSchema.parse(req.body);
@@ -346,11 +357,11 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
           if (prescriptionId)
             await tx.workoutExercise.update({
               where: { id: prescriptionId },
-              data: { ...fields, groupId: fields.groupId ?? null, orderIndex: position },
+              data: { ...fields, combination: fields.combination ?? DbNull, dropSet: fields.dropSet ?? DbNull, groupId: fields.groupId ?? null, orderIndex: position },
             });
           else
             await tx.workoutExercise.create({
-              data: { ...fields, groupId: fields.groupId ?? null, orderIndex: position, workoutId: workout.id },
+              data: { ...fields, combination: fields.combination ?? DbNull, dropSet: fields.dropSet ?? DbNull, groupId: fields.groupId ?? null, orderIndex: position, workoutId: workout.id },
             });
         }
       }

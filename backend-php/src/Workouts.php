@@ -109,6 +109,7 @@ trait Workouts {
     }
     private function prescriptions(array $items,?array $previous=null): void {
         $this->groups($items);
+        TrainingMethods::validate($items);
         $ids=[];
         foreach ($items as $item) {
             $key=$item['id']??$item['clientId']??null;
@@ -185,7 +186,9 @@ trait Workouts {
         $this->status=201; return array_intersect_key($f,array_flip(['id','comment','photo','groupId','completionId','createdAt']));
     }
     private function progressPrescription(array $item): string {
-        return hash('sha256',json_encode([$item['series'],$item['sets'],$item['exerciseId']],JSON_THROW_ON_ERROR));
+        $source=[$item['series'],$item['sets'],$item['exerciseId']];
+        if(!empty($item['combination'])||!empty($item['dropSet']))$source=[...$source,$item['combination']??null,$item['dropSet']??null];
+        return hash('sha256',json_encode($source,JSON_THROW_ON_ERROR));
     }
     private function validProgress(array $item): bool {
         return ($item['studentProgress']['date']??null)===(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d') && ($item['studentProgress']['prescription']??null)===$this->progressPrescription($item);

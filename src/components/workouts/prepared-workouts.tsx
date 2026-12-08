@@ -37,8 +37,8 @@ function PreparedWorkoutForm({ template, done, cancel, clone = false, folderId =
   const [pending, setPending] = useState(false);
   const [focused, setFocused] = useState(false);
   const [discard, setDiscard] = useState(false);
-  return <Card style={focused ? { padding: 0, borderWidth: 0, backgroundColor: 'transparent' } : undefined}>
-    {!focused && <Label size={20} bold>{clone ? "Clonar treino" : template ? "Editar treino" : "Criar treino"}</Label>}
+  return <Card style={{ padding: 0, borderWidth: 0, backgroundColor: 'transparent' }}>
+    {!focused && <Label size={24} bold>{clone ? "Clonar treino" : template ? "Editar treino" : "Criar treino"}</Label>}
     <SaveForm hideActions={focused} label="Salvar treino" cancel={() => setDiscard(true)} save={async options => {
       if (pending && !options?.composition) throw new Error("Confirme ou cancele a prescrição aberta antes de salvar.");
       const parsed = workoutTemplateSchema.safeParse({ ...data, revision, folderId: template?.folderId ?? folderId });
@@ -46,7 +46,7 @@ function PreparedWorkoutForm({ template, done, cancel, clone = false, folderId =
       await api(template && !clone ? `/workout-templates/${template.id}` : "/workout-templates", template && !clone ? "PUT" : "POST", parsed.data);
       done();
     }}>
-      <WorkoutEditor screenChanged={setFocused} workout={data} change={setData} pending={setPending} persistOrder={template && !clone && canPersistExerciseOrder(template.exercises, data.exercises) ? async items => {
+      <WorkoutEditor initialMetadataOpen={clone || !template} screenChanged={setFocused} workout={data} change={setData} pending={setPending} persistOrder={template && !clone && canPersistExerciseOrder(template.exercises, data.exercises) ? async items => {
         const result = await api<{ revision: number }>("/workout-templates/" + template.id + "/order", "PUT", { revision, ids: items.map(prescriptionKey) });
         setRevision(result.revision);
       } : undefined} />
@@ -137,9 +137,9 @@ export function PreparedWorkouts({ select, folderId, openFolder, closeFolder }: 
       <Label size={12} muted>Biblioteca / Catálogo de treinos / {currentFolder?.name ?? "Pasta"}</Label>
       <StudioAction label="Voltar ao catálogo" onPress={() => navigate(null)} style={{ alignSelf: "flex-start" }}>← Voltar ao catálogo</StudioAction>
     </View>}
-    {select ? <View style={{ gap: 12 }}><Label size={22} bold>{currentFolder?.name ?? "Catálogo de treinos"}</Label><Label muted>Selecione um treino para copiar para o plano deste aluno. Você poderá ajustar a cópia antes de salvar.</Label></View> : <PageHeader title={currentFolder?.name ?? "Catálogo de treinos"}
+    {!editing && (select ? <View style={{ gap: 12 }}><Label size={22} bold>{currentFolder?.name ?? "Catálogo de treinos"}</Label><Label muted>Selecione um treino para copiar para o plano deste aluno. Você poderá ajustar a cópia antes de salvar.</Label></View> : <PageHeader title={currentFolder?.name ?? "Catálogo de treinos"}
       description="Organize, edite e gerencie seus treinos em pastas."
-      note="Alterar um modelo não muda as prescrições já copiadas." />}
+      note="Alterar um modelo não muda as prescrições já copiadas." />)}
     {!!currentFolder && <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}><Folder size={24} color={t.accent} /><Label muted>{count(currentFolder.id)} {count(currentFolder.id) === 1 ? "modelo" : "modelos"}</Label></View>}
     {!!success && <View accessibilityLiveRegion="polite"><Label size={13} muted>{success}</Label></View>}
     <Notice error>{error}</Notice>

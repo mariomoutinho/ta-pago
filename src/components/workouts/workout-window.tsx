@@ -16,6 +16,7 @@ import { ProfessionalExerciseSummary } from './professional-exercise-summary';
 import { StudentPageHeader } from '@/components/student/page-header';
 import { WorkoutGuidance } from './workout-guidance';
 import { StudentExerciseList } from './student-exercise-list';
+import { EditorToast } from './editor-toast';
 
 export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExercises, addToGroup, student }: {
   student?: { revision: number; editable: boolean; reload: () => Promise<void> };
@@ -50,8 +51,8 @@ export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExerc
     <View style={{ gap: 12 }}>
       {student && <StudentPageHeader compact title={current.name} back={close} backLabel="Voltar à rotina" />}
       {!student && !!current.subtitle && <Label bold>{current.subtitle}</Label>}
-      {student ? <WorkoutGuidance instructions={[current.subtitle, current.instructions].filter(Boolean).join('\n\n')} /> : !!current.instructions && <Notice>{current.instructions}</Notice>}
-      <Notice error>{error}</Notice><Notice>{success}</Notice>
+      <WorkoutGuidance instructions={[current.subtitle, current.instructions].filter(Boolean).join('\n\n')} />
+      <Notice error>{error}</Notice>{!student && <EditorToast message={success} />}
       {progress.notice}
       {!current.exercises.length && <Notice>Este treino ainda não possui exercícios. Adicione exercícios pela biblioteca.</Notice>}
       {student ? !progress.hideExercises && <StudentExerciseList items={current.exercises} completion={progress.completion} finished={progress.finished} pendingId={progress.pendingId} rest={progress.inline} undo={progress.undo} details={item => <StudentPrescription item={item} {...student} repetitions={progress.repetitions} completedSets={progress.counts(item)} progressBusy={progress.busy} savingChange={saving => { const key = exerciseKey(item); if(saving)savingLoads.current.add(key); else savingLoads.current.delete(key); setLoadsBusy(savingLoads.current.size>0); }} />} /> : <View style={editing ? { display: "none" } : undefined}><WorkoutExerciseList items={current.exercises} disabled={busy || hasDirty || !!editing} change={saveExercises ? change : undefined} editItem={saveExercises ? setEditing : undefined} addToGroup={addToGroup} normalActions={(edit || add) && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

@@ -1,6 +1,12 @@
 {
   "User": {
     "fields": {
+      "editorPreferences": {
+        "type": "Json",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "id": {
         "type": "String",
         "nullable": false,
@@ -1449,6 +1455,18 @@
   },
   "WorkoutExercise": {
     "fields": {
+      "combination": {
+        "type": "Json",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
+      "dropSet": {
+        "type": "Json",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "id": {
         "type": "String",
         "nullable": false,

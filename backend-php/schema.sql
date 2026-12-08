@@ -1,5 +1,6 @@
 -- Gerado por scripts/php/generate.ts; MySQL 8 / MariaDB 10.4+.
 CREATE TABLE `User` (
+  `editorPreferences` JSON NULL,
   `id` VARCHAR(191) NOT NULL PRIMARY KEY,
   `name` LONGTEXT NOT NULL,
   `email` VARCHAR(254) NOT NULL,
@@ -241,6 +242,8 @@ CREATE TABLE `Exercise` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `WorkoutExercise` (
+  `combination` JSON NULL,
+  `dropSet` JSON NULL,
   `id` VARCHAR(191) NOT NULL PRIMARY KEY,
   `workoutId` VARCHAR(191) NOT NULL,
   `exerciseId` VARCHAR(191) NOT NULL,

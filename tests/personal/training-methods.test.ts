@@ -1,0 +1,73 @@
+import { expect, it } from 'vitest';
+import { combinationSchema, combinationRules, dropSetSchema, methodErrors, methodExecution, type Combination } from '../../shared/training-methods';
+import { copyPreparedWorkout, prescriptionSchema, workoutTemplateSchema, type Prescription } from '../../shared/workouts';
+import { transitionExecution, type ExecutionProgress } from '../../shared/student-execution';
+import { separateExercises } from '../../shared/workout-groups';
+
+const config = (method: Combination['method'] = 'bi-set'): Combination => ({ method, name: 'Combinação A', sets: 3, internalRestSeconds: method === 'circuit' ? 15 : 0, restSeconds: 60 });
+const member = (id: string, combination = config()): Prescription => ({ ...prescriptionSchema.parse({ exerciseId: id, groupId: 'group', combination, series: [{ sets: 3, repetitions: '8-12', load: 20, restSeconds: 90 }] }), id });
+const progress = (): ExecutionProgress => ({ prescription: '', date: '2026-12-07', completedSets: [0], version: 0 });
+
+it.each([['bi-set', 2], ['tri-set', 3], ['circuit', 4]] as const)('executa %s na ordem, com intervalo e descanso de grupo', (method, count) => {
+  const items = Array.from({ length: count }, (_, i) => member(String(i), config(method)));
+  const values: Record<string, ExecutionProgress> = Object.fromEntries(items.map(item => [item.id!, progress()]));
+  expect(methodErrors(items)).toEqual([]);
+  let rests = 0;
+  for (let series = 0; series < 3; series++) for (let index = 0; index < count; index++) {
+    const item = items[index], policy = methodExecution(items, item, values)!;
+    expect(policy.allowed).toBe(true);
+    if (index + 1 < count) expect(methodExecution(items, items[index + 1], values)?.allowed).toBe(false);
+    const previous = values[item.id!];
+    let next = transitionExecution(item, previous, { action: 'start', version: previous.version, revision: 1, operationId: `start-${series}-${index}` }, 1000, [], true, policy.restSeconds);
+    if (next.pending) {
+      rests++;
+      expect(next.pending.durationMs).toBe((index === count - 1 ? 60 : 15) * 1000);
+      const paused = transitionExecution(item, next, { action: 'pause', version: next.version, revision: 1, operationId: `pause-${series}-${index}`, pendingId: next.pending.id }, 2000, [], true);
+      expect(paused.pending?.pausedMs).toBeGreaterThan(0);
+      next = transitionExecution(item, paused, { action: 'finish', version: paused.version, revision: 1, operationId: `finish-${series}-${index}`, pendingId: paused.pending!.id }, 90000, [], true);
+    }
+    expect(next.completedSets).toEqual([series + 1]); values[item.id!] = next;
+  }
+  expect(rests).toBe(method === 'circuit' ? (count - 1) * 3 + 2 : 2);
+  expect(items.every(item => !methodExecution(items, item, values)?.allowed)).toBe(true);
+});
+it('recusa quantidades, séries e intervalos incompatíveis sem classificar grupos legados', () => {
+  expect(combinationSchema.safeParse({ ...config(), internalRestSeconds: 10 }).success).toBe(false);
+  expect(combinationSchema.safeParse({ ...config(), sets: -1 }).success).toBe(false);
+  expect(methodErrors([member('a')])).not.toEqual([]);
+  expect(methodErrors([member('a'), { ...member('b'), combination: null }])).not.toEqual([]);
+  expect(methodErrors([member('a'), { ...member('b'), series: [{ sets: 2, repetitions: '10', load: null, restSeconds: 60 }] }])).not.toEqual([]);
+  expect(workoutTemplateSchema.safeParse({ name: 'Inválido', exercises: [member('a'), member('b'), member('c')] }).success).toBe(false);
+  const legacy = [member('a'), member('b')].map(item => ({ ...item, combination: undefined }));
+  expect(methodErrors(legacy)).toEqual([]); expect(methodExecution(legacy, legacy[0], {})).toBeNull();
+});
+it('drop-set só confirma a série depois das etapas, é idempotente e pode desfazer a etapa', () => {
+  const dropSet = dropSetSchema.parse({ stages: [{ repetitions: '10', load: 20 }, { repetitions: '8', load: 15, reductionPercent: 25 }, { repetitions: '6', load: 10 }] });
+  const item = { ...member('drop'), groupId: null, combination: null, dropSet };
+  expect(methodErrors([{ ...item, sets: 0, series: [] }])).toContain('Drop-set exige pelo menos uma série.');
+  let value = progress();
+  for (let stage = 0; stage < 3; stage++) {
+    const command = { action: 'start' as const, revision: 1, version: value.version, operationId: `stage-${stage}` };
+    value = transitionExecution(item, value, command, 1000, [], false);
+    expect(transitionExecution(item, value, command, 1000, [], false)).toEqual(value);
+    if (stage < 2) { expect(value.completedSets).toEqual([0]); expect(value.pending).toBeNull(); }
+  }
+  expect(value.pending).not.toBeNull();
+  value = transitionExecution(item, value, { action: 'finish', revision: 1, version: value.version, operationId: 'finish-drop', pendingId: value.pending!.id }, 100000, [], false);
+  expect(value.completedSets).toEqual([1]); expect(value.dropStage).toBe(0);
+  value = transitionExecution(item, value, { action: 'start', revision: 1, version: value.version, operationId: 'stage-next' }, 100000, [], false);
+  value = transitionExecution(item, value, { action: 'undo', revision: 1, version: value.version, operationId: 'undo-stage' }, 100000, [], false);
+  expect(value.dropStage).toBe(0); expect(value.completedSets).toEqual([1]);
+  expect(dropSetSchema.safeParse({ stages: [{ repetitions: '10', load: 20 }, { repetitions: '10', load: 25 }] }).success).toBe(false);
+  expect(dropSetSchema.safeParse({ stages: [{ repetitions: '10', load: 20 }, { repetitions: '10', load: 10, reductionPercent: 25 }] }).success).toBe(false);
+});
+it('copiar e desfazer preservam prescrição; regras usam os valores atuais', () => {
+  const items = [member('a'), member('b')];
+  const source = { name: 'A', instructions: '', subtitle: '', exercises: items };
+  const copy = copyPreparedWorkout(source); copy.exercises[0].combination!.restSeconds = 45;
+  expect(source.exercises[0].combination!.restSeconds).toBe(60);
+  const independent = separateExercises(items, new Set(['group:group']));
+  expect(independent[0].combination).toBeNull(); expect(independent[0].series).toEqual(items[0].series);
+  expect(combinationRules({ ...config(), sets: 4, restSeconds: 45 }, items).join(' ')).toContain('45 s');
+  expect(combinationRules({ ...config(), sets: 4 }, items).join(' ')).toContain('4 séries');
+});

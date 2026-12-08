@@ -9,7 +9,9 @@ export const DOC_EXTRACTOR = 'document-json-v2';
 export const CODE_EXTRACTOR = 'typescript-ast-v2';
 export const CHUNKING = 'atomic-source-v1';
 export const fail = (message) => { throw new Error(message); };
-export const serialize = (value) => JSON.stringify(value, null, 2) + '\n';
+// Um espaço mantém os catálogos legíveis abaixo do limite de arquivo do GitHub.
+// A representação canônica usada nos hashes é independente desta formatação.
+export const serialize = (value) => JSON.stringify(value, null, 1) + '\n';
 export const canonical = (value) => JSON.stringify(value, (_, item) => item && !Array.isArray(item) && typeof item === 'object' ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : item);
 export const hash = (value) => createHash('sha256').update(typeof value === 'string' ? value : canonical(value)).digest('hex');
 export const byId = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

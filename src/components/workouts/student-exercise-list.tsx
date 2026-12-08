@@ -8,6 +8,7 @@ import { exerciseBlocks, exerciseKey } from '../../../shared/workout-groups';
 import { initialSeries } from '../../../shared/series';
 import type { Prescription } from '../../../shared/workouts';
 import { ExerciseExpansion } from './exercise-expansion';
+import { methodNames } from '../../../shared/training-methods';
 
 export function StudentExerciseList({ items, completion, finished, pendingId, rest, details, undo }: {
   items: Prescription[]; completion: (item: Prescription) => ReactNode; finished: (item: Prescription) => boolean;
@@ -28,8 +29,9 @@ export function StudentExerciseList({ items, completion, finished, pendingId, re
           <View>{block.items.map(item => <View key={exerciseKey(item)}>{completion(item)}</View>)}</View>
           <Pressable accessibilityRole="button" accessibilityLabel={`${showRest || open ? 'Recolher' : 'Expandir'} ${name}`} aria-expanded={showRest || open} onPress={() => { if (active) setHiddenRest(showRest ? pendingId! : null); else toggle(block.id); }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><ChevronDown size={18} color={done ? '#fff' : t.textSecondary} style={{ transform: [{ rotate: showRest || open ? '180deg' : '0deg' }] }} /></Pressable>
         </View>
+        {block.items[0].combination && <Label size={11} muted>{methodNames[block.items[0].combination.method]} · {block.items[0].combination.sets} séries · Descanso: {block.items[0].combination.restSeconds} s · {block.items[0].combination.internalRestSeconds ? `Intervalo interno: ${block.items[0].combination.internalRestSeconds} s` : 'Sem intervalo entre exercícios'}</Label>}
         {showRest && active && rest(active)}
-        <ExerciseExpansion open={open}>{block.groupId && <Label size={12} muted>Grupo combinado · prescrições individuais</Label>}{block.items.map(item => <View key={exerciseKey(item)} style={{ gap: 8 }}>{block.groupId && <Label bold>{item.exercise?.name}</Label>}{details(item)}{undo(item)}</View>)}</ExerciseExpansion>
+        <ExerciseExpansion open={open}>{block.items[0].combination && <Label size={12} bold>{methodNames[block.items[0].combination.method]} - {block.items[0].combination.sets} séries - Descanso: {block.items[0].combination.restSeconds} s - Intervalo interno: {block.items[0].combination.internalRestSeconds} s</Label>}{block.groupId && !block.items[0].combination && <Label size={12} muted>Grupo combinado · prescrições individuais</Label>}{block.items.map(item => <View key={exerciseKey(item)} style={{ gap: 8 }}>{block.groupId && <Label bold>{item.exercise?.name}</Label>}{details(item)}{undo(item)}</View>)}</ExerciseExpansion>
       </View>;
     })}
   </View>;

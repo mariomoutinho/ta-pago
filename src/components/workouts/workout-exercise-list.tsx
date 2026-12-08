@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { Badge, Button, Card, Confirm, Label, s } from "@/components/personal/ui";
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Badge, Button, Card, Confirm, Label, Notice, s } from "@/components/personal/ui";
 import { useTheme } from "@/hooks/use-theme";
-import type { Prescription } from "../../../shared/workouts";
+import type { Prescription, SeriesRow } from "../../../shared/workouts";
 import { combineExercises, detachExercise, detachSelectedExercises, exerciseBlocks, exerciseKey, insertExerciseInGroup, removeExercises, reorderGroupExercises, separateExercises } from "../../../shared/workout-groups";
 import { WorkoutScreen } from "./workout-screen";
 import { ExerciseCheckbox } from "./exercise-checkbox";
@@ -12,10 +12,19 @@ import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import { studioWebProps } from '@/components/studio/controls';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import { ExerciseThumbnail } from './exercise-library';
+import { MethodConfigurator, DropSetConfigurator } from './method-configurator';
+import { methodErrors, methodNames, type Combination } from '../../../shared/training-methods';
+import { prescriptionSummary } from '../../../shared/prescription-summary';
+import { MethodRulesButton } from './method-info';
+import { EditorPreferences, useEditorPreferences } from './editor-preferences';
+import Layers from 'lucide-react-native/icons/layers';
+import { PresetPicker } from './preset-picker';
+import { initialSeries } from '../../../shared/series';
 export type WorkoutChange = "order" | "combine" | "separate" | "delete" | "duplicate" | "membership" | "edit";
 let sequence = 0;
 const nextOccurrenceKey = () => "local-" + Date.now() + "-" + ++sequence;
-export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey }: {
+export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey, editingChange }: {
+  editingChange?: (value: boolean) => void;
   compact?: boolean; highlightKey?: string;
   summary?: (item: Prescription) => ReactNode;
   collapseKey?: number;
@@ -33,9 +42,17 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
   details: (item: Prescription, index: number) => ReactNode;
 }) {
   const t = useTheme();
+  const { width } = useWindowDimensions();
+  const preferences = useEditorPreferences(!!change);
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [configuring, setConfiguring] = useState<{ members: Prescription[]; method?: Combination['method'] } | null>(null);
+  const [dropItem, setDropItem] = useState<Prescription | null>(null);
+  const [bulkPreset, setBulkPreset] = useState(false), [presetRows, setPresetRows] = useState<SeriesRow[] | null>(null), [presetError, setPresetError] = useState('');
+  const configuringActive = !!configuring || !!dropItem;
+  useEffect(() => { editingChange?.(configuringActive); }, [configuringActive, editingChange]);
   const blocks = exerciseBlocks(items), ids = blocks.map(block => block.id);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  useEffect(() => { if (collapseKey === 0) setExpanded(new Set()); }, [collapseKey]);
+  useEffect(() => { if (collapseKey === 0) queueMicrotask(() => setExpanded(new Set())); }, [collapseKey]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [organizing, setOrganizing] = useState(false);
   const [menu, setMenu] = useState<{ block?: string; item?: string } | null>(null);
@@ -51,7 +68,6 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     if (next.has(key)) next.delete(key);
     else {
       next.add(key);
-      blocks.find(block => block.id === key && block.groupId)?.items.forEach(item => next.add(exerciseKey(item)));
     }
     return next;
   });
@@ -69,10 +85,28 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     const groupId = nextOccurrenceKey();
     void apply(combineExercises(items, new Set(selectedItems.map(exerciseKey)), groupId), "combine").catch(() => {});
   }
+  async function saveCombination(members: Prescription[]) {
+    if (!configuring) return;
+    const sourceKeys = new Set(configuring.members.map(exerciseKey));
+    const retained = new Set(members.map(exerciseKey));
+    const removed = configuring.members.filter(item => !retained.has(exerciseKey(item))).map(item => ({ ...item, groupId: null, combination: null }));
+    const first = configuring.members[0];
+    const origin = first ? items.findIndex(item => exerciseKey(item) === exerciseKey(first)) : -1;
+    const position = origin < 0 ? -1 : items.slice(0, origin).filter(item => !sourceKeys.has(exerciseKey(item))).length;
+    const next = items.filter(item => !sourceKeys.has(exerciseKey(item)));
+    next.splice(position < 0 ? next.length : position, 0, ...members, ...removed);
+    await apply(next, 'combine'); setConfiguring(null);
+  }
   function duplicate(item: Prescription) {
-    const copy = { ...item, id: undefined, clientId: nextOccurrenceKey(), series: item.series.map(row => ({ ...row })) };
-    const next = [...items]; next.splice(items.indexOf(item) + 1, 0, copy);
+    const copy = { ...item, id: undefined, clientId: nextOccurrenceKey(), ...(item.combination ? { groupId: null, combination: null } : {}), series: item.series.map(row => ({ ...row })) };
+    const position = item.combination ? items.findLastIndex(member => member.groupId === item.groupId) : items.indexOf(item);
+    const next = [...items]; next.splice(position + 1, 0, copy);
     void apply(next, "duplicate").catch(() => {});
+  }
+  function chooseDestination(item: Prescription, groupId: string) {
+    const members = items.filter(member => member.groupId === groupId);
+    if (members[0]?.combination) { setDestination(null); setConfiguring({ members: [...members, item] }); }
+    else void apply(insertExerciseInGroup(items, item, groupId), 'membership').catch(() => {});
   }
   const menuBlock = blocks.find(block => block.id === menu?.block);
   const menuItem = items.find(item => exerciseKey(item) === menu?.item);
@@ -81,37 +115,44 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
   const itemHeader = (item: Prescription, handle?: ReactNode) => <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
     {change && handle}
     {change && <ExerciseCheckbox label={"Selecionar " + item.exercise?.name} checked={selected.has(exerciseKey(item))} disabled={disabled} toggle={() => toggleSelection([exerciseKey(item)])} />}
-    <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + item.exercise?.name} aria-expanded={expanded.has(exerciseKey(item))} onPress={() => toggle(exerciseKey(item))} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}><Label bold>{item.exercise?.name ?? "Exercício indisponível"}</Label></Pressable>
+    {item.exercise && <ExerciseThumbnail exercise={item.exercise} size={36} />}
+    <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + item.exercise?.name} aria-expanded={expanded.has(exerciseKey(item))} onPress={() => toggle(exerciseKey(item))} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}><Text numberOfLines={2} style={{ fontSize: 13, fontWeight: '700', color: t.text }}>{item.exercise?.name ?? "Exercício indisponível"}</Text></Pressable>
     {change && <Button label={"Ações de " + item.exercise?.name} disabled={disabled} variant="secondary" onPress={() => openItemMenu(exerciseKey(item))}>⋯</Button>}
+    <Pressable accessibilityRole="button" accessibilityLabel={(expanded.has(exerciseKey(item)) ? 'Recolher' : 'Expandir') + ' prescrição de ' + item.exercise?.name} aria-expanded={expanded.has(exerciseKey(item))} onPress={() => toggle(exerciseKey(item))} style={{ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><ChevronDown color={t.accent} size={18} style={{ transform: [{ rotate: expanded.has(exerciseKey(item)) ? '180deg' : '0deg' }] }} /></Pressable>
   </View>;
   return <View style={{ gap: 10 }}>
-    <View style={[{ gap: 10 }, destination && { display: "none" }]}>
-    {selectedItems.length === 0 ? normalActions : change && <Card style={{ padding: 12, marginBottom: 0, backgroundColor: t.accentSoft }}>
+    <View style={[{ gap: 8 }, (destination || configuring || dropItem) && { display: "none" }]}>
+    {selectedItems.length === 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>{normalActions}{change && !compact && <><Button disabled={disabled} variant="secondary" onPress={() => setConfiguring({ members: [] })}>Criar combinação</Button>{!ids.length && <Button label="Preferências do editor" variant="secondary" onPress={() => setPreferencesOpen(true)}>⚙</Button>}</>}</View> : change && <Card style={{ padding: 12, marginBottom: 0, backgroundColor: t.accentSoft }}>
       <Label bold>{selectedItems.length} exercício(s) selecionado(s)</Label>
       <View style={[s.row, { gap: 8, marginTop: 8 }]}>
-        <Button label="Combinar selecionados" disabled={disabled || selectedItems.length < 2} onPress={combineSelection}>Combinar</Button>
+        <Button label="Combinar selecionados" disabled={disabled || selectedItems.length < 2 || selectedItems.some(item => !!item.combination || !!item.dropSet)} onPress={combineSelection}>Combinar</Button>
+        {(['bi-set', 'tri-set', 'circuit'] as const).map(method => <Button key={method} variant="secondary" disabled={disabled || selectedItems.some(item => !!item.groupId || !!item.dropSet) || (method === 'bi-set' ? selectedItems.length !== 2 : method === 'tri-set' ? selectedItems.length !== 3 : selectedItems.length < 3)} onPress={() => setConfiguring({ members: selectedItems, method })}>{methodNames[method]}</Button>)}
         <Button label="Excluir selecionados" disabled={disabled} variant="danger" onPress={() => setRemove(new Set(selectedItems.map(exerciseKey)))}>Excluir</Button>
         {selectedItems.some(item => item.groupId) && <Button disabled={disabled} variant="secondary" onPress={() => void apply(detachSelectedExercises(items, new Set(selectedItems.map(exerciseKey))), "separate").catch(() => {})}>Separar selecionados</Button>}
         <Button disabled={disabled} variant="secondary" onPress={() => setSelected(new Set())}>Limpar seleção</Button>
+        <Button disabled={disabled || selectedItems.some(item => !!item.dropSet)} variant="secondary" onPress={() => setBulkPreset(true)}>Aplicar preset aos selecionados</Button>
       </View>
     </Card>}
     {compact && !!ids.length && <Button variant="secondary" onPress={() => setOrganizing(value => !value)}>{organizing ? "Concluir organização" : "Organizar exercícios"}</Button>}
     {!!ids.length && (!compact || organizing) && <View style={s.row}>
       {change && <View style={{ flexDirection: "row", alignItems: "center" }}><ExerciseCheckbox label="Selecionar todos os exercícios" checked={allSelected} mixed={selectedItems.length > 0 && !allSelected} disabled={disabled} toggle={() => setSelected(allSelected ? new Set() : new Set(items.map(exerciseKey)))} /><Label>Selecionar todos</Label></View>}
       <Button variant="secondary" onPress={() => setExpanded(all ? new Set() : new Set([...ids, ...items.map(exerciseKey)]))}>{all ? "Recolher todos" : "Expandir todos"}</Button>
+      {change && !compact && <Button label="Preferências do editor" variant="secondary" onPress={() => setPreferencesOpen(true)}>⚙</Button>}
     </View>}
     <SortableExercises ids={ids} labels={Object.fromEntries(blocks.map(block => [block.id, title(block)]))} disabled={disabled || !change} reorder={(from, to) => void reorder(from, to).catch(() => {})}>{(key, handle) => {
       const block = blocks.find(block => block.id === key)!;
       const name = title(block), open = expanded.has(key), index = ids.indexOf(key);
       const keys = block.items.map(exerciseKey), checked = keys.every(key => selected.has(key));
       const done = !!finished && block.items.every(finished);
-      return <View testID={compact && keys.includes(highlightKey ?? '') ? 'composition-new-exercise' : undefined}><Card style={{ padding: compact ? 6 : 10, marginBottom: 8, borderRadius: 10, backgroundColor: done ? t.primaryAction : keys.includes(highlightKey ?? '') ? t.accentSoft : t.background, borderColor: keys.some(key => selected.has(key)) || keys.includes(highlightKey ?? '') ? t.accent : t.border }}>
+      const config = block.items[0].combination;
+      const glowing = !!block.groupId && (open || checked);
+      return <View testID={compact && keys.includes(highlightKey ?? '') ? 'composition-new-exercise' : undefined}><Card style={{ padding: compact ? 6 : 8, marginBottom: 4, borderRadius: 12, backgroundColor: done ? t.primaryAction : keys.includes(highlightKey ?? '') ? t.accentSoft : t.background, borderColor: block.groupId || keys.some(key => selected.has(key)) || keys.includes(highlightKey ?? '') ? t.accent : t.border, ...(glowing ? { boxShadow: `inset 0 6px 24px ${t.accentSoft}` } : {}) }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
           {change && handle}
-          {change && (!compact || organizing) && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}
-          {compact && block.items[0].exercise && <View style={{ width: 40, height: 40, overflow: 'hidden', borderRadius: 8, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><ExerciseThumbnail exercise={block.items[0].exercise} size={40} /></View>}
+          {change && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}
+          {<View style={{ width: width < 430 ? 24 : 36, height: 36, overflow: 'hidden', borderRadius: 8, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{block.groupId ? <Layers size={20} color={t.accent} /> : block.items[0].exercise && <ExerciseThumbnail exercise={block.items[0].exercise} size={width < 430 ? 24 : 36} />}</View>}
           <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + name} aria-expanded={open} onPress={() => toggle(key)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}>
-            {block.items.map(item => <View key={exerciseKey(item)}><Text style={{ color: done ? '#fff' : t.text, fontWeight: '700', fontSize: compact ? 12 : 14, lineHeight: compact ? 18 : 21 }}>{item.exercise?.name ?? "Exercício indisponível"}</Text>{compact && <Badge>{item.exercise?.muscleGroup || 'Exercício'}{block.groupId ? ' · Combinado' : ''}</Badge>}</View>)}
+            {block.groupId ? <Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: 15 }}>{config?.name ?? 'Combinação legada'}</Text> : block.items.map(item => <View key={exerciseKey(item)}><Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: compact ? 12 : 14, lineHeight: compact ? 18 : 21 }}>{item.exercise?.name ?? "Exercício indisponível"}</Text></View>)}
           </Pressable>
           {completion&&<View>{block.items.map(item=><View key={exerciseKey(item)}>{completion(item)}</View>)}</View>}
           {change && compact && !organizing ? <Pressable accessibilityRole="button" accessibilityLabel={"Remover do treino: " + name} disabled={disabled} onPress={() => setRemove(new Set(keys))} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Trash2 size={16} color={t.danger} /></Pressable> : change && <Pressable accessibilityRole="button" accessibilityLabel={"Ações de " + name} disabled={disabled} onPress={() => block.groupId ? setMenu({ block: key }) : openItemMenu(keys[0])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Label size={22}>⋯</Label></Pressable>}
@@ -122,19 +163,27 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
             </View>
           </Pressable>
         </View>
-        {summary && block.items.map(item => <View key={exerciseKey(item)}>
+        {block.groupId ? <Label size={11} muted>{block.items.map(item => item.exercise?.name ?? 'Exercício').join(' + ')}</Label> : !summary && block.items.map(item => <Label key={exerciseKey(item)} size={11} muted>{item.dropSet ? 'Drop-set · ' : ''}{prescriptionSummary(item).columns.filter(Boolean).join(' · ')}</Label>)}
+        {!!block.groupId && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          {config ? <><Badge>{methodNames[config.method]} · {block.items.length} exercícios · {config.sets} séries</Badge><Badge>Descanso: {config.restSeconds} s</Badge><Badge>{config.internalRestSeconds ? `Intervalo: ${config.internalRestSeconds} s` : 'Sem intervalo'}</Badge></> : <Label size={11} muted>Grupo legado · prescrições individuais preservadas</Label>}
+          <MethodRulesButton items={block.items} />
+        </View>}
+        {summary && !block.groupId && block.items.map(item => <View key={exerciseKey(item)}>
           {block.groupId && <Label size={12} bold>{item.exercise?.name}</Label>}
           {summary(item)}
         </View>)}
         {inline && block.items.map(item => <View key={exerciseKey(item)}>{inline(item)}</View>)}
         <ExerciseExpansion open={open} unmountOnClose={unmountCollapsed}>
           {block.groupId ? <>
-            <Label muted>Grupo combinado · prescrições individuais</Label>
-            {change && addToGroup && <Button disabled={disabled} variant="secondary" onPress={() => { setSelected(new Set()); addToGroup(block.groupId!); }}>Adicionar novo exercício ao grupo</Button>}
-            <SortableExercises ids={keys} labels={Object.fromEntries(block.items.map(item => [exerciseKey(item), item.exercise?.name ?? "Exercício"]))} disabled={disabled || !change} reorder={(from, to) => void apply(reorderGroupExercises(items, block.groupId!, from, to), "order").catch(() => {})}>{(memberKey, memberHandle) => {
+            {(!config || preferences.preferences.contextualSummaries) && <Label size={12} muted>{config ? block.items.map((_, index) => `Exercício ${index + 1}`).join(config.internalRestSeconds ? ` → ${config.internalRestSeconds} s → ` : ' → ') + ` → Descanso: ${config.restSeconds} s` : 'Grupo combinado · prescrições individuais'}</Label>}
+            {change && addToGroup && <Button disabled={disabled} variant="secondary" onPress={() => { setSelected(new Set()); if (config) setConfiguring({ members: block.items }); else addToGroup(block.groupId!); }}>Adicionar novo exercício ao grupo</Button>}
+            {!!config && !!methodErrors(block.items).length && <Notice error>{methodErrors(block.items).join('\n')}</Notice>}
+            <SortableExercises columns={!compact && width >= 1280 ? (width >= 1800 && block.items.length === 3 ? 3 : 2) : 1} ids={keys} labels={Object.fromEntries(block.items.map(item => [exerciseKey(item), item.exercise?.name ?? "Exercício"]))} disabled={disabled || !change} reorder={(from, to) => void apply(reorderGroupExercises(items, block.groupId!, from, to), "order").catch(() => {})}>{(memberKey, memberHandle) => {
               const member = block.items.find(item => exerciseKey(item) === memberKey)!;
-              return <View testID="combined-exercise-prescription" style={{ marginTop: 10, padding: 8, borderWidth: 1, borderRadius: 10, borderColor: t.border }}>
+              return <View testID="combined-exercise-prescription" style={{ marginTop: 6, padding: 8, borderWidth: 1, borderRadius: 10, borderColor: t.border, backgroundColor: t.backgroundElement }}>
+                <Label size={11} muted>{String(block.items.indexOf(member) + 1).padStart(2, '0')}</Label>
                 {itemHeader(member, memberHandle)}
+                <Label size={11} muted>{prescriptionSummary(member).columns.slice(0, member.combination ? 2 : 3).filter(Boolean).join(' · ')}</Label>
                 <ExerciseExpansion open={expanded.has(memberKey)} unmountOnClose={unmountCollapsed}>{details(member, items.indexOf(member))}</ExerciseExpansion>
               </View>;
             }}</SortableExercises>
@@ -151,25 +200,39 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     {(menuBlock || menuItem) && <ActionMenu title={menuBlock ? "Ações do bloco" : "Ações do exercício"} onClose={() => setMenu(null)}>
       <View style={{ gap: 12 }}>
         {menuBlock && <>
+          <Button disabled={disabled} variant="secondary" onPress={() => { setConfiguring({ members: menuBlock.items }); setMenu(null); }}>Editar combinação</Button>
+          <Button disabled={disabled || items.length + menuBlock.items.length > 100} variant="secondary" onPress={() => { const groupId = nextOccurrenceKey(); const copies = menuBlock.items.map(item => ({ ...item, id: undefined, clientId: nextOccurrenceKey(), groupId, series: item.series.map(row => ({ ...row })) })); const next = [...items]; next.splice(items.indexOf(menuBlock.items.at(-1)!) + 1, 0, ...copies); void apply(next, 'duplicate').catch(() => {}); }}>Duplicar combinação</Button>
           <Button disabled={disabled} variant="secondary" onPress={() => void apply(separateExercises(items, new Set([menuBlock.id])), "separate").catch(() => {})}>Separar exercícios</Button>
           <Button disabled={disabled} variant="secondary" onPress={() => { setDestination({ groupId: menuBlock.groupId! }); setMenu(null); }}>Adicionar exercício existente ao grupo</Button>
-          {addToGroup && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); setSelected(new Set()); addToGroup(menuBlock.groupId!); }}>Adicionar novo exercício ao grupo</Button>}
+          {addToGroup && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); setSelected(new Set()); if (menuBlock.items[0].combination) setConfiguring({ members: menuBlock.items }); else addToGroup(menuBlock.groupId!); }}>Adicionar novo exercício ao grupo</Button>}
           <Button disabled={disabled} variant="danger" onPress={() => { setRemove(new Set(menuBlock.items.map(exerciseKey))); setMenu(null); }}>Excluir bloco</Button>
         </>}
         {menuItem && <>
+          {!menuItem.groupId && <Button disabled={disabled} variant="secondary" onPress={() => { setDropItem(menuItem); setMenu(null); }}>Configurar drop-set</Button>}
           {editItem && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); editItem(exerciseKey(menuItem)); }}>Editar exercício</Button>}
-          <Button disabled={disabled || items.length >= 100} variant="secondary" onPress={() => duplicate(menuItem)}>Duplicar exercício</Button>
+          <Button disabled={disabled || items.length >= 100} variant="secondary" onPress={() => duplicate(menuItem)}>{menuItem.combination ? 'Duplicar como exercício individual' : 'Duplicar exercício'}</Button>
           <Button disabled={disabled} variant="secondary" onPress={() => { setSelected(current => new Set([...current, exerciseKey(menuItem)])); setMenu(null); }}>Combinar com outros exercícios</Button>
-          {menuItem.groupId ? <Button disabled={disabled} variant="secondary" onPress={() => void apply(detachExercise(items, exerciseKey(menuItem)), "membership").catch(() => {})}>Remover do grupo</Button> : blocks.some(block => block.groupId) && <Button disabled={disabled} variant="secondary" onPress={() => { setDestination({ itemKey: exerciseKey(menuItem) }); setMenu(null); }}>Adicionar ao grupo</Button>}
+          {menuItem.groupId ? <Button disabled={disabled} variant="secondary" onPress={() => { if (menuItem.combination) { setConfiguring({ members: items.filter(item => item.groupId === menuItem.groupId) }); setMenu(null); } else void apply(detachExercise(items, exerciseKey(menuItem)), "membership").catch(() => {}); }}>Remover do grupo</Button> : blocks.some(block => block.groupId) && <Button disabled={disabled || !!menuItem.dropSet} variant="secondary" onPress={() => { setDestination({ itemKey: exerciseKey(menuItem) }); setMenu(null); }}>Adicionar ao grupo</Button>}
+          {!!menuItem.groupId && <View style={s.row}>{[-1, 1].map(step => { const members = items.filter(item => item.groupId === menuItem.groupId), index = members.indexOf(menuItem); return <Button key={step} disabled={disabled || index + step < 0 || index + step >= members.length} variant="secondary" onPress={() => void apply(reorderGroupExercises(items, menuItem.groupId!, index, index + step), 'order').catch(() => {})}>{step < 0 ? 'Subir no grupo' : 'Descer no grupo'}</Button>; })}</View>}
           {itemMenu && ["Trocar exercício", "Adicionar preset", "Salvar como preset", "Adicionar exercício alternativo"].map(action => <Button key={action} disabled={disabled} variant="secondary" onPress={() => { setMenu(null); setSelected(new Set()); itemMenu(exerciseKey(menuItem), action); }}>{action}</Button>)}
           <Button disabled={disabled} variant="danger" onPress={() => { setRemove(new Set([exerciseKey(menuItem)])); setMenu(null); }}>Excluir</Button>
         </>}
       </View>
     </ActionMenu>}
     {destination && <WorkoutScreen title="Adicionar ao grupo" backLabel="Voltar ao treino" back={() => setDestination(null)}><View style={{ gap: 8 }}>
-      {destination.itemKey ? blocks.filter(block => block.groupId).map(block => <Button key={block.id} disabled={disabled} variant="secondary" onPress={() => void apply(insertExerciseInGroup(items, items.find(item => exerciseKey(item) === destination.itemKey)!, block.groupId!), "membership").catch(() => {})}>{title(block)}</Button>) : items.filter(item => item.groupId !== destination.groupId).map(item => <Button key={exerciseKey(item)} disabled={disabled} variant="secondary" onPress={() => void apply(insertExerciseInGroup(items, item, destination.groupId!), "membership").catch(() => {})}>{item.exercise?.name}</Button>)}
+      {destination.itemKey ? blocks.filter(block => block.groupId).map(block => <Button key={block.id} disabled={disabled} variant="secondary" onPress={() => chooseDestination(items.find(item => exerciseKey(item) === destination.itemKey)!, block.groupId!)}>{title(block)}</Button>) : items.filter(item => item.groupId !== destination.groupId && (!items.find(member => member.groupId === destination.groupId)?.combination || !item.groupId && !item.dropSet)).map(item => <Button key={exerciseKey(item)} disabled={disabled} variant="secondary" onPress={() => chooseDestination(item, destination.groupId!)}>{item.exercise?.name}</Button>)}
       {!destination.itemKey && !items.some(item => item.groupId !== destination.groupId) && <Label>Todos os exercícios deste treino já estão no grupo. Use a biblioteca para adicionar um novo.</Label>}
     </View></WorkoutScreen>}
+    {configuring && <MethodConfigurator members={configuring.members} initialMethod={configuring.method} save={saveCombination} cancel={() => setConfiguring(null)} automaticTips={preferences.preferences.automaticTips} suggestions={preferences.preferences.suggestions} disableAutomaticTips={() => preferences.save({ ...preferences.preferences, automaticTips: false })} />}
+    {dropItem && <DropSetConfigurator item={dropItem} cancel={() => setDropItem(null)} save={async item => { await apply(items.map(old => exerciseKey(old) === exerciseKey(item) ? item : old), 'edit'); setDropItem(null); }} />}
+    {preferencesOpen && <EditorPreferences state={preferences} close={() => setPreferencesOpen(false)} />}
+    {bulkPreset && <PresetPicker error={presetError} onClose={() => setBulkPreset(false)} create={() => { setBulkPreset(false); const item = selectedItems[0]; if (item) itemMenu?.(exerciseKey(item), 'Salvar como preset'); }} select={preset => { const item = selectedItems[0]; setPresetRows(preset.series.length ? preset.series : initialSeries({ ...item, ...(preset.configuration ?? {}), series: [] })); }} />}
+    {presetRows && <Confirm title="Aplicar preset aos selecionados?" description="As linhas dos exercícios selecionados serão substituídas. Nos grupos, a quantidade de séries e os intervalos continuam definidos pela combinação. O preset global será preservado." onClose={() => setPresetRows(null)} onConfirm={async () => {
+      if (selectedItems.some(item => item.combination && presetRows.length > item.combination.sets)) { setPresetError('O preset tem mais linhas que as séries da combinação. Revise o grupo.'); setPresetRows(null); return; }
+      const keys = new Set(selectedItems.map(exerciseKey));
+      await apply(items.map(item => keys.has(exerciseKey(item)) ? { ...item, series: presetRows.map((row, index) => ({ ...row, ...(item.combination ? { sets: index === 0 ? item.combination.sets - presetRows.length + 1 : 1 } : {}) })) } : item), 'edit');
+      setPresetRows(null); setBulkPreset(false);
+    }} />}
     {remove && <Confirm title="Excluir exercícios selecionados?" description={"Remover deste treino: " + removeItems.map(item => item.exercise?.name ?? "Exercício").join(", ") + ". Os exercícios da biblioteca serão preservados."} onClose={() => setRemove(null)} onConfirm={async () => { await apply(removeExercises(items, remove), "delete"); }} />}
   </View>;
 }

@@ -1,10 +1,21 @@
 import test from 'node:test';
+import { canonical, hash } from '../knowledge/common.mjs';
+
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, collect, buildManifest, serialize, incrementalPlan, validateManifest } from './lib.mjs';
+
+test('serialização compacta preserva coleções, Unicode e hashes canônicos', () => {
+  const value = { documents: [{ id: 'estável', evidence: { line: 10, text: 'Prescrição\nSéries' } }], code_entities: [], symbol_relations: [] };
+  const encoded = serialize(value);
+  assert.equal(encoded, JSON.stringify(value, null, 1) + '\n');
+  assert.deepEqual(JSON.parse(encoded), value);
+  assert.equal(canonical(JSON.parse(encoded)), canonical(value));
+  assert.equal(hash(JSON.parse(encoded)), hash(value));
+});
 
 const schema = readFileSync(join(ROOT, 'knowledge/document.schema.json'), 'utf8');
 function metadata(id, extra = {}) {

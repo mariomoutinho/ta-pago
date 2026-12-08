@@ -42,6 +42,11 @@ final class App {
         if (preg_match('~^/public/enrollment/([^/]+)$~D',$path,$m)) return $this->publicEnrollment($method,$m[1],$body);
         if (preg_match('~^/public/student-access/([^/]+)$~D',$path,$m)) return $this->studentAccess($method,$m[1],$body);
         ensure($this->user!==null,'Entre na sua conta para continuar',401);
+        if($path==='/editor-preferences'&&in_array($method,['GET','PUT'],true)){
+            $this->personal();$account=$this->db->required('User','id=?',[$this->user['id']]);
+            $preferences=$this->validation->parse('editorPreferencesSchema',$method==='PUT'?$body:($account['editorPreferences']??[]));
+            if($method==='PUT')$this->db->update('User',$this->user['id'],['editorPreferences'=>$preferences]);return $preferences;
+        }
         if ($path==='/auth/password' && $method==='PUT') return $this->changePassword($body);
         if(str_starts_with($path,'/social/'))return $this->socialRoute($method,$path,$body);
         [$sessionHandled,$sessionResult]=$this->trainingRoute($method,$path,$body);

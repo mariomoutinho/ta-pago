@@ -1,4 +1,4 @@
-type GroupItem = { id?: string; clientId?: string; groupId?: string | null };
+type GroupItem = { id?: string; clientId?: string; groupId?: string | null; combination?: unknown };
 export const exerciseKey = (item: GroupItem) => item.id ?? item.clientId!;
 
 export function canPersistExerciseOrder(previous: GroupItem[] | undefined, next: GroupItem[]) {
@@ -41,13 +41,13 @@ export function combineExercises<T extends GroupItem>(items: T[], selected: Set<
 }
 
 export function separateExercises<T extends GroupItem>(items: T[], selected: Set<string>): T[] {
-  return exerciseBlocks(items).flatMap(block => selected.has(block.id) ? block.items.map(item => ({ ...item, groupId: null })) : block.items);
+  return exerciseBlocks(items).flatMap(block => selected.has(block.id) ? block.items.map(item => ({ ...item, groupId: null, ...(item.combination !== undefined ? { combination: null } : {}) })) : block.items);
 }
 
 /** Remover um membro de um par também desfaz o bloco que ficou com um único item. */
 export function removeExercises<T extends GroupItem>(items: T[], keys: Set<string>): T[] {
   const remaining = items.filter(item => !keys.has(exerciseKey(item)));
-  return exerciseBlocks(remaining).flatMap(block => block.groupId && block.items.length === 1 ? block.items.map(item => ({ ...item, groupId: null })) : block.items);
+  return exerciseBlocks(remaining).flatMap(block => block.groupId && block.items.length === 1 ? block.items.map(item => ({ ...item, groupId: null, ...(item.combination !== undefined ? { combination: null } : {}) })) : block.items);
 }
 
 export function reorderGroupExercises<T extends GroupItem>(items: T[], groupId: string, from: number, to: number): T[] {
@@ -63,10 +63,10 @@ export function detachExercise<T extends GroupItem>(items: T[], key: string): T[
   const item = items.find(item => exerciseKey(item) === key);
   if (!item?.groupId) return items;
   const members = items.filter(member => member.groupId === item.groupId);
-  if (members.length === 2) return items.map(member => member.groupId === item.groupId ? { ...member, groupId: null } : member);
+  if (members.length === 2) return items.map(member => member.groupId === item.groupId ? { ...member, groupId: null, ...(member.combination !== undefined ? { combination: null } : {}) } : member);
   const next = removeExercises(items, new Set([key]));
   const end = next.map(member => member.groupId).lastIndexOf(item.groupId);
-  next.splice(end + 1, 0, { ...item, groupId: null });
+  next.splice(end + 1, 0, { ...item, groupId: null, ...(item.combination !== undefined ? { combination: null } : {}) });
   return next;
 }
 
@@ -74,9 +74,9 @@ export function detachSelectedExercises<T extends GroupItem>(items: T[], keys: S
   return exerciseBlocks(items).flatMap(block => {
     const chosen = block.items.filter(item => keys.has(exerciseKey(item)));
     if (!block.groupId || chosen.length === 0) return block.items;
-    if (chosen.length === block.items.length) return block.items.map(item => ({ ...item, groupId: null }));
+    if (chosen.length === block.items.length) return block.items.map(item => ({ ...item, groupId: null, ...(item.combination !== undefined ? { combination: null } : {}) }));
     const remaining = block.items.filter(item => !keys.has(exerciseKey(item)));
-    return [...remaining.map(item => ({ ...item, groupId: remaining.length > 1 ? block.groupId : null })), ...chosen.map(item => ({ ...item, groupId: null }))];
+    return [...remaining.map(item => ({ ...item, groupId: remaining.length > 1 ? block.groupId : null, ...(remaining.length === 1 && item.combination !== undefined ? { combination: null } : {}) })), ...chosen.map(item => ({ ...item, groupId: null, ...(item.combination !== undefined ? { combination: null } : {}) }))];
   });
 }
 
