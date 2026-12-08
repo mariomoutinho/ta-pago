@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -34,6 +34,10 @@ O destino configurado e conferido pelo conector é tapago.coletivopindorama.com.
 O atualizador preparado verifica destinos fixos e hashes, cria backup privado dos arquivos/configuração e snapshot consistente comprimido do banco, e admite somente as colunas aditivas de métodos, marcação e etapa ainda ausentes. Preserva arquivos desconhecidos, armazenamento, contas e sessões. Publica assets primeiro e HTML por último, verifica hashes finais e remove o próprio arquivo.
 
 Após a rejeição inicial do agendamento e HTTP 403 na alternativa manual, o usuário autorizou explicitamente a tarefa temporária a cada minuto. O atualizador CLI com proteção de execução única publicou a revisão cfacdf9 em produção: 76 arquivos verificados, 14 alterados e uma coluna aditiva migrada. O backup privado current-cfacdf9-20261208-150504-051a9a34 teve a integridade conferida. Configuração, contas e sessões foram preservadas. O atualizador e os dois auxiliares desta publicação foram removidos, e o conector confirmou a exclusão da tarefa temporária. A listagem posterior não contém seu identificador. As rotas / e /entrar retornaram HTTP 200, com HTML, JavaScript e CSS idênticos ao manifesto do pacote. /api/health retornou HTTP 200 e status ok, incluindo consulta ao banco.
+
+## Atualização do site — barra inferior e validação do exercício
+
+Em 2026-12-08, foi publicada a revisão b6c028b, incluindo a barra inferior somente com ícones e a mensagem específica para categoria ausente no cadastro de exercício. O pacote passou nos oito testes de publicação. O atualizador verificou 76 arquivos, alterou dois e não precisou migrar colunas. O backup privado current-b6c028b-20261208-182005-53bc483d foi validado; configuração, contas e sessões foram preservadas. O auxiliar se removeu e a exclusão da tarefa temporária foi confirmada por listagem posterior. HTML, JavaScript e CSS públicos conferiram com os hashes do pacote; /api/health respondeu HTTP 200 com status ok. Este deploy atualiza o site; não gera novo binário Capacitor.
 
 ## Aplicativo
 
