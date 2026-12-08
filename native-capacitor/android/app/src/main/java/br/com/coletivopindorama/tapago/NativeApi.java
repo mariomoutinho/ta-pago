@@ -52,6 +52,17 @@ final class NativeApi {
             return ExerciseVideoDownload.copy(connection, context.getCacheDir());
         } finally { deadline.cancel(false); connection.disconnect(); }
     }
+    ExerciseVideoRanges exerciseVideoRanges(String path) {
+        ExerciseVideoDownload.path(path);
+        return new ExerciseVideoRanges(()->{
+            HttpURLConnection connection=(HttpURLConnection)new URL(NavigationPolicy.ORIGIN+path).openConnection();
+            try{
+                connection.setConnectTimeout(5000);connection.setReadTimeout(8000);connection.setRequestProperty("Accept-Encoding","identity");
+                if(authenticate(connection).isEmpty())throw new IOException("Entre na sua conta");
+                return connection;
+            }catch(Exception failure){connection.disconnect();throw new IOException("Miniatura indisponível",failure);}
+        });
+    }
     JSONObject uploadVideo(android.net.Uri uri) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(NavigationPolicy.ORIGIN + "/api/exercise-videos").openConnection();
         ScheduledFuture<?> deadline = DEADLINES.schedule(connection::disconnect, 180, TimeUnit.SECONDS);

@@ -1,5 +1,10 @@
 export type ExerciseVideoSource = { kind: "youtube" | "file"; url: string };
 
+/** Retorna somente o caminho de um vídeo privado na origem esperada. */
+export function exerciseVideoPrivatePath(value: string, origin: string): string | null {
+  try { const url = new URL(value); return url.origin === origin && !url.username && !url.password && !url.search && !url.hash && /^\/api\/exercise-videos\/[a-f0-9]{64}\/[a-f0-9]{32}\.mp4$/.test(url.pathname) ? url.pathname : null; } catch { return null; }
+}
+
 /** Identifica o site que incorpora o player, inclusive em WebViews. */
 export function exerciseVideoPlaybackUrl(source: ExerciseVideoSource, origin: string): string {
   if (source.kind !== 'youtube') return source.url;

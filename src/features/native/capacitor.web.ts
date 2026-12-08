@@ -15,7 +15,7 @@ export function nativeMediaUrl(value: string) {
 export function nativeRequest(action: string, data: Record<string, unknown> = {}) {
   const request = platform.request({ ...data, action });
   // Mantém o limite da ponte antiga; seletores aguardam a decisão da pessoa.
-  const timeout = /^(alarm|push)/.test(action) ? 30000 : action === 'uploadVideo' ? 190000 : action === 'playExerciseVideo' ? 100000 : 0;
+  const timeout = /^(alarm|push)/.test(action) ? 30000 : action === 'uploadVideo' ? 190000 : action === 'playExerciseVideo' ? 100000 : action === 'exerciseVideoThumbnail' ? 45000 : 0;
   if (!timeout) return request;
   let timer: ReturnType<typeof setTimeout>;
   return Promise.race([

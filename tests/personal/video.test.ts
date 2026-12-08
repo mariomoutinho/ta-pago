@@ -1,8 +1,13 @@
 import { expect, it } from "vitest";
 import request from "supertest";
-import { exerciseVideoSource, exerciseVideoThumbnail, exerciseVideoPlaybackUrl, exerciseVideoWatchUrl, exerciseVideoNavigationAllowed } from "../../src/features/personal/exercise-video";
+import { exerciseVideoSource, exerciseVideoThumbnail, exerciseVideoPlaybackUrl, exerciseVideoWatchUrl, exerciseVideoNavigationAllowed, exerciseVideoPrivatePath } from "../../src/features/personal/exercise-video";
 import { createApp } from "../../server/app";
 import { createDb } from "../../server/db";
+it('restringe vídeos privados à origem e caminho esperados sem credenciais ou query',()=>{
+  const path='/api/exercise-videos/'+'a'.repeat(64)+'/'+'b'.repeat(32)+'.mp4',origin='https://localhost';
+  expect(exerciseVideoPrivatePath(origin+path,origin)).toBe(path);
+  for(const value of ['https://evil.test'+path,'https://u:p@localhost'+path,origin+path+'?token=test',origin+path+'#x',origin+'/api/auth/status'])expect(exerciseVideoPrivatePath(value,origin)).toBeNull();
+});
 it.each([
   "https://www.youtube.com/watch?v=M7lc1UVf-VE&feature=shared",
   "https://youtu.be/M7lc1UVf-VE?si=ignored",

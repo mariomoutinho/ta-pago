@@ -18,11 +18,29 @@ public class TaPagoPlatformPlugin extends Plugin {
     private android.app.Dialog videoDialog;
     private volatile String videoRequest = "";
     private volatile boolean videoCancelled;
+    private final java.util.concurrent.ExecutorService thumbnailWorker=Executors.newSingleThreadExecutor();
+    private final android.util.LruCache<String,String> thumbnails=new android.util.LruCache<>(32);
+    private String thumbnailSession="";
     @PluginMethod public void request(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             try {
                 MainActivity activity = (MainActivity) getActivity();
                 String action = call.getString("action", "");
+                if(action.equals("exerciseVideoThumbnail")){
+                    String path=ExerciseVideoDownload.path(call.getString("path",""));
+                    thumbnailWorker.execute(()->{
+                        try{
+                            SessionVault vault=new SessionVault(getContext());String session=vault.read();
+                            if(session.isEmpty())throw new IllegalStateException();
+                            String scope=android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(session.getBytes(StandardCharsets.UTF_8)),android.util.Base64.NO_WRAP);
+                            if(!scope.equals(thumbnailSession)){thumbnails.evictAll();thumbnailSession=scope;}
+                            String image=thumbnails.get(path);
+                            if(image==null)image=ExerciseVideoThumbnail.create(new NativeApi(getContext()).exerciseVideoRanges(path));
+                            if(destroyed||!session.equals(vault.read()))throw new IllegalStateException();
+                            thumbnails.put(path,image);call.resolve(new JSObject().put("image",image));
+                        }catch(Exception failure){call.reject("Não foi possível gerar a miniatura do vídeo.");}
+                    });return;
+                }
                 if (action.equals("cancelExerciseVideo")) {
                     if (videoRequest.equals(call.getString("requestId", ""))) videoCancelled = true;
                     call.resolve(); return;
@@ -136,5 +154,5 @@ public class TaPagoPlatformPlugin extends Plugin {
             if (editor.commit()) call.resolve(); else call.reject("Não foi possível preservar o treino neste aparelho.");
         }
     }
-    @Override protected void handleOnDestroy() { destroyed = true; if (videoDialog != null) videoDialog.dismiss(); worker.shutdownNow(); }
+    @Override protected void handleOnDestroy() { destroyed = true; if (videoDialog != null) videoDialog.dismiss(); worker.shutdownNow();thumbnailWorker.shutdownNow();thumbnails.evictAll(); }
 }

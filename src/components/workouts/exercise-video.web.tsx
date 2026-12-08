@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { Linking, View } from "react-native";
-import { Button, Notice } from "@/components/personal/ui";
+import { useState } from "react";
+import { Linking, Pressable, View } from "react-native";
+import Play from 'lucide-react-native/icons/play';
+import { Button, Label, Notice } from "@/components/personal/ui";
 import { exerciseVideoPlaybackUrl, exerciseVideoWatchUrl, type ExerciseVideoSource } from "@/features/personal/exercise-video";
-import { isCapacitorAndroid, nativeMediaUrl, nativeRequest } from '@/features/native/capacitor';
+import { nativeMediaUrl } from '@/features/native/capacitor';
+import { useNativeExerciseVideo } from '@/hooks/use-native-exercise-video';
+import { useTheme } from '@/hooks/use-theme';
+import { NativeVideoThumbnail } from './native-video-thumbnail';
+
+function keepSilent(video:HTMLVideoElement){if(!video.muted)video.muted=true;if(video.volume!==0)video.volume=0;}
 export function ExerciseVideo({
   source,
   title,
@@ -16,12 +22,16 @@ export function ExerciseVideo({
 }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [nativeBusy, setNativeBusy] = useState(false), [nativeError, setNativeError] = useState('');
-  const pendingNative = useRef<string | null>(null);
-  useEffect(()=>()=>{if(pendingNative.current)void nativeRequest('cancelExerciseVideo',{requestId:pendingNative.current}).catch(()=>{});},[]);
+  const native = useNativeExerciseVideo(source.kind === 'file' ? source.url : ''), t=useTheme();
   const mediaUrl = nativeMediaUrl(source.url);
-  const nativePath = source.kind === 'file' && isCapacitorAndroid() ? (()=>{try { const url = new URL(mediaUrl); return url.origin === window.location.origin && /^\/api\/exercise-videos\/[a-f0-9]{64}\/[a-f0-9]{32}\.mp4$/.test(url.pathname) ? url.pathname : null; } catch { return null; }})() : null;
   const playbackUrl = exerciseVideoPlaybackUrl(source, typeof window === 'undefined' ? '' : window.location.origin);
+  if(native.path){
+    if(preview)return <NativeVideoThumbnail path={native.path} title={title} onError={onPreviewError}/>;
+    return <View style={{gap:8}}><Pressable accessibilityRole="button" accessibilityLabel={'Reproduzir vídeo de '+title} disabled={native.busy} onPress={()=>void native.play()} style={{width:'100%',aspectRatio:16/9,borderRadius:10,overflow:'hidden',alignItems:'center',justifyContent:'center',backgroundColor:t.backgroundSelected}}>
+      <NativeVideoThumbnail path={native.path} title={title}/><View pointerEvents="none" style={{position:'absolute',padding:16,borderRadius:30,backgroundColor:t.background}}><Play size={26} color={t.accent}/></View>
+      {native.busy&&<View style={{position:'absolute',bottom:8,padding:8,borderRadius:8,backgroundColor:t.background}}><Label>Carregando vídeo…</Label></View>}
+    </Pressable><Notice error>{native.error}</Notice></View>;
+  }
   return (
     <View style={preview ? { width: "100%", height: "100%" } : { gap: 8 }}>
       {source.kind === "youtube" ? (
@@ -50,10 +60,15 @@ export function ExerciseVideo({
           src={mediaUrl}
           controls={!preview}
           muted
+          data-silent-exercise="true"
+          disablePictureInPicture
+          onVolumeChange={event=>keepSilent(event.currentTarget)}
+          onPlay={event=>keepSilent(event.currentTarget)}
           tabIndex={preview ? -1 : undefined}
           playsInline
           preload="metadata"
           onLoadedMetadata={event => {
+            keepSilent(event.currentTarget);
             if (preview) {
               const video = event.currentTarget;
               video.currentTime = Math.min(0.1, video.duration / 2 || 0);
@@ -71,16 +86,7 @@ export function ExerciseVideo({
           }}
         />
       )}
-      {nativePath && !preview && <View style={{ gap: 8 }}>
-        <Button variant="secondary" disabled={nativeBusy} onPress={async()=>{
-          setNativeBusy(true); setNativeError('');
-          const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`; pendingNative.current = requestId;
-          try { await nativeRequest('playExerciseVideo', { path: nativePath, requestId }); }
-          catch (error) { setNativeError(error instanceof Error ? error.message : 'Não foi possível carregar o vídeo no Android.'); }
-          finally { pendingNative.current = null; setNativeBusy(false); }
-        }}>{nativeBusy ? 'Carregando vídeo no Android…' : 'Reproduzir pelo Android'}</Button>
-        <Notice error>{nativeError}</Notice>
-      </View>}
+      {source.kind==='file'&&!preview&&<style>{'video[data-silent-exercise]::-webkit-media-controls-mute-button,video[data-silent-exercise]::-webkit-media-controls-volume-slider{display:none!important}'}</style>}
       {source.kind === 'file' && failed && !preview && <Button variant="secondary" onPress={()=>{setFailed(false);setAttempt(value=>value+1);}}>Tentar carregar novamente</Button>}
       {source.kind === 'youtube' && !preview && <View style={{ gap: 8 }}>
         <Button variant="secondary" onPress={() => { setFailed(false); setAttempt(value => value + 1); }}>Recarregar vídeo</Button>

@@ -37,6 +37,7 @@ export function ExerciseVideo({
       : privateVideo
         ? `<video ${preview ? "" : "controls"} muted playsinline preload="metadata"></video><script>fetch(${JSON.stringify(source.url).replace(/</g, "\\u003c")},{headers:{Authorization:${JSON.stringify(`Bearer ${session ?? ""}`)}}}).then(function(r){if(!r.ok)throw Error('video');return r.blob()}).then(function(blob){document.querySelector('video').src=URL.createObjectURL(blob)}).catch(function(){window.ReactNativeWebView.postMessage('video-error')})</script>`
         : `<video src="${escaped}" ${preview ? "" : "controls"} muted playsinline preload="metadata"></video>`;
+  const silentScript = `<script>var silent=document.querySelector('video');if(silent){var mute=function(){if(!silent.muted)silent.muted=true;if(silent.volume!==0)silent.volume=0};mute();silent.addEventListener('volumechange',mute);silent.addEventListener('play',mute)}</script><style>video::-webkit-media-controls-mute-button,video::-webkit-media-controls-volume-slider{display:none!important}</style>`;
   const previewScript = preview ? `<script>var video=document.querySelector('video');if(video){video.addEventListener('loadedmetadata',function(){video.currentTime=Math.min(0.1,video.duration/2||0)});video.addEventListener('error',function(){window.ReactNativeWebView.postMessage('video-error')})}</script>` : "";
   const fail = () => { setFailed(true); onPreviewError?.(); };
   return (
@@ -56,7 +57,7 @@ export function ExerciseVideo({
           key={attempt}
           accessibilityLabel={`${preview ? "Miniatura" : "Vídeo"}: ${title}`}
           source={{
-            html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${previewScript}</body></html>`,
+            html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${silentScript}${previewScript}</body></html>`,
             baseUrl: `${origin}/`,
           }}
           originWhitelist={["*"]}

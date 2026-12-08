@@ -1223,6 +1223,8 @@ test("upload de MP4 salva e reproduz no player próprio sem iframe do YouTube", 
   expect(await video.evaluate((element: HTMLVideoElement) => element.muted)).toBe(true);
   await video.evaluate(async (element: HTMLVideoElement) => { await element.play(); });
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0.2);
+  await video.evaluate((element: HTMLVideoElement) => { element.muted=false;element.volume=1; });
+  await expect.poll(()=>video.evaluate((element:HTMLVideoElement)=>element.muted&&element.volume===0)).toBe(true);
   await page.reload();
   await expect.poll(() => thumbnail.evaluate((element: HTMLVideoElement) => element.readyState >= 2 && element.currentTime > 0 && element.paused)).toBe(true);
   await page.getByRole("button", { name: "Expandir exercício Vídeo próprio sintético", exact: true }).click();

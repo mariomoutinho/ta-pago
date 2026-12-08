@@ -24,6 +24,7 @@ public class CapacitorDeliveryTest extends Instrumentation {
                 case "api": api(); break;
                 case "alarmPersistence": alarmPersistence(); break;
                 case "exerciseVideo": exerciseVideo(); break;
+                case "exerciseThumbnail": exerciseThumbnail(); break;
                 default: throw new IllegalArgumentException("Teste desconhecido");
             }
             result.putString("passed", "true"); finish(Activity.RESULT_OK, result);
@@ -78,6 +79,24 @@ public class CapacitorDeliveryTest extends Instrumentation {
         check(CookieManager.getInstance().getCookie(NavigationPolicy.ORIGIN).contains(SYNTHETIC_TOKEN), "Cookie antigo foi apagado");
     }
     private void smoke() throws Exception { smoke((MainActivity) launch()); }
+    private void exerciseThumbnail() throws Exception {
+        byte[] fixture;
+        try(var input=getContext().getAssets().open("exercise.mp4")){fixture=input.readAllBytes();}
+        // Exercita o decodificador Android sem iniciar a WebView nem acessar contas reais.
+        ExerciseVideoRanges ranges=new ExerciseVideoRanges(()->new java.net.HttpURLConnection(new java.net.URL("https://fixture.invalid/video")){
+            private int start,end;
+            @Override public int getResponseCode(){String[] range=getRequestProperty("Range").substring(6).split("-");start=Integer.parseInt(range[0]);end=Math.min(Integer.parseInt(range[1]),fixture.length-1);return 206;}
+            @Override public String getHeaderField(String name){return name.equalsIgnoreCase("Content-Range")?"bytes "+start+"-"+end+"/"+fixture.length:null;}
+            @Override public java.io.InputStream getInputStream(){return new java.io.ByteArrayInputStream(fixture,start,end-start+1);}
+            @Override public void connect(){} @Override public void disconnect(){} @Override public boolean usingProxy(){return false;}
+        });
+        String image=ExerciseVideoThumbnail.create(ranges);
+        check(image.startsWith("data:image/jpeg;base64,"),"Miniatura JPEG não gerada");
+        byte[] jpeg=android.util.Base64.decode(image.substring(image.indexOf(',')+1),android.util.Base64.DEFAULT);
+        android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length);
+        check(bitmap!=null&&bitmap.getWidth()>0&&bitmap.getWidth()<=240&&bitmap.getHeight()>0&&bitmap.getHeight()<=180,"Dimensões inválidas da miniatura");
+        bitmap.recycle();
+    }
     private void exerciseVideo() throws Exception {
         MainActivity activity=(MainActivity)launch();
         java.io.File file=java.io.File.createTempFile("exercise-video-test-", ".mp4",activity.getCacheDir());

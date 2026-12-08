@@ -22,6 +22,10 @@
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoDownload.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoPlayer.java",
     "src/components/workouts/exercise-video.web.tsx",
+    "src/components/workouts/native-video-thumbnail.tsx",
+    "src/hooks/use-native-exercise-video.ts",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoRanges.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoThumbnail.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/LegacyStorage.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/WorkoutTimerService.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/RestAlarmInteraction.java",
@@ -31,7 +35,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -212,6 +216,14 @@ O APK de testes 1.2.4 adiciona Reproduzir pelo Android na janela de vídeos MP4 
 O player oferece reprodução, pausa, avanço, controle de som e fechamento. Inicia sem áudio e sem disputar foco de áudio. Erros distinguem sessão expirada, vídeo indisponível para a conta, resposta inválida, download incompleto e falha de decodificação. A recomendação de formato é MP4 com H.264/AAC; o contêiner MP4 sozinho não garante compatibilidade de codecs com todo aparelho. Não há transcodificação automática ou modificação dos arquivos enviados.
 
 O roteiro `node scripts/capacitor/test-android.mjs --exercise-video` usa um MP4 sintético no emulador para verificar reprodução, pausa, avanço e remoção do temporário ao fechar. Os testes Java validam limites, acesso negado, redirecionamentos e arquivos incompletos. Esse roteiro não confirma a reprodução de um arquivo particular do usuário, nem substitui teste em aparelho físico.
+
+## Reprodução direta e miniaturas no APK 1.2.5
+
+O usuário confirmou que o vídeo enviado reproduz pelo Android e falha no player HTML da janela. A versão 1.2.5 usa diretamente o player Android ao tocar em Vídeo no treino do aluno e nos vídeos privados do editor. O player permanece sem áudio, sem botão para habilitá-lo e sem solicitar foco de áudio. No navegador, vídeos enviados também mantêm volume zero e os controles de som ficam ocultos; o fluxo YouTube é separado.
+
+As miniaturas dos vídeos privados são extraídas pelo MediaMetadataRetriever do Android, com leitura autenticada de blocos de 128 KB, limite de requisições e cache de quatro blocos por extração. Somente caminhos privados válidos do servidor configurado são aceitos. A imagem é reduzida para até 240 × 180 pixels e retornada em JPEG, sem expor a sessão. O cache de 32 miniaturas em memória é isolado por sessão; uma troca de sessão invalida as imagens. A interface solicita a miniatura quando o componente entra próximo da área visível. O treino do aluno passa a usar essa miniatura também quando não existe imagem cadastrada.
+
+O ensaio `exerciseThumbnail` da instrumentação usa um MP4 sintético e o decodificador Android sem iniciar a WebView ou acessar uma conta real. Isso verifica a extração por leitura parcial, mas não constitui teste do arquivo particular do usuário. A compatibilidade de codecs continua dependendo do aparelho. O APK mantém pacote e assinatura para atualização por cima da versão de testes existente.
 
 ## Referências oficiais
 

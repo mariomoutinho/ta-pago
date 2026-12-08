@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -24,6 +24,12 @@
 ---
 
 # Alternativa nativa para vídeos de exercícios no Android
+
+Atualização 1.2.5: o usuário confirmou no aparelho que Reproduzir pelo Android funciona e o player HTML apresenta erro. O fluxo padrão foi alterado para abrir diretamente o player Android, sem habilitação de áudio. O navegador também bloqueia o som dos arquivos enviados. Foram acrescentadas miniaturas nativas JPEG, extraídas com leitura parcial autenticada, limites de tamanho/requisições e cache em memória isolado por sessão. A prévia do aluno usa o vídeo como miniatura quando não há imagem cadastrada. Esta confirmação do usuário se refere à reprodução nativa da versão anterior; não deve ser descrita como teste físico da nova versão.
+
+Arquivos adicionais: src/hooks/use-native-exercise-video.ts, src/components/workouts/native-video-thumbnail.tsx, exercise-media-preview.tsx, ExerciseVideoRanges.java e ExerciseVideoThumbnail.java. A instrumentação exerciseThumbnail testa a extração real pelo Android com fixture sintética, sem abrir a WebView. Os testes Java cobrem leitura parcial, cache, EOF, encerramento, respostas inválidas e bloqueio de redirecionamento. O teste de navegador tenta reativar áudio e verifica a restauração de volume zero.
+
+Validação 1.2.5: 19 testes Java e 18 testes unitários de vídeo aprovados; TypeScript, ESLint, build web, compilação debug/release e lint Android aprovados. O teste de upload/reprodução silenciosa no Chrome passou. A instrumentação exerciseThumbnail retornou passed=true no emulador Android 17/API 37, comprovando geração de JPEG de até 240 × 180 pixels pela leitura parcial da fixture. Não foi executado ensaio físico da versão 1.2.5 nem consulta do arquivo privado relatado. O APK local de atualização é data/capacitor-release/ta-pago-testes-1.2.5.apk.
 
 O usuário relatou que vídeos enviados funcionam no desktop, mas não em Tá Pago · testes, citando um exercício de mobilidade. O problema é no aplicativo; o desktop não constitui reprodução da falha. A sessão de teste aberta estava em localhost, sem o exercício informado, e não havia sessão autenticada no site publicado. A consulta privada foi autorizada pelo usuário, mas não obteve o arquivo. A integração Hostinger retornou ferramenta indisponível. Portanto, a causa específica e o codec do arquivo continuam desconhecidos.
 
