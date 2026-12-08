@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -45,4 +45,6 @@ Passaram seis cenários de navegador: janela e marcação individual persistente
 
 ## Publicação
 
-Pendente até a conferência do pacote e do recibo de deploy.
+O commit 1928dd0c6d314cd5661ad0bab69cd2aaa20f0b35 foi enviado normalmente à branch feat/capacitor-mobile-platform. Deploy aplicado em 2026-12-08 no site https://tapago.coletivopindorama.com.br. O recibo confirmou 76 arquivos verificados, 13 alterados e uma coluna migrada. Backup current-1928dd0-20261208-114903-1d52b1c5 com integridade conferida; configuração, contas e sessões preservadas. O atualizador temporário foi removido e seu cron excluído, mantendo somente o cron original de notificações.
+
+A conferência externa validou 49 arquivos públicos por hash ou equivalência de pixels dos PNGs reprocessados pelo servidor. As rotas /, /perfil, /entrar e /api/health retornaram 200; a API de sessão recusou acesso sem autenticação com 401 e o endereço do atualizador retornou 403. A listagem confirmou sua ausência. Os fluxos autenticados foram testados somente com dados sintéticos locais; nenhuma rotina real foi alterada.
