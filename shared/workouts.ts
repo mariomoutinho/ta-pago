@@ -59,6 +59,7 @@ export const prescriptionPresetSchema = z.object({ name, series: z.array(seriesR
 export type SeriesRow = z.infer<typeof seriesRowSchema>;
 export type PrescriptionPreset = z.infer<typeof prescriptionPresetSchema> & { id: string };
 export const prescriptionSchema = z.object({
+  groupCompletionMode: z.enum(['individual', 'together']).nullable().optional(),
   combination: combinationSchema.nullable().optional(),
   dropSet: dropSetSchema.nullable().optional(),
   groupId: z.string().min(1).max(100).nullable().optional(),

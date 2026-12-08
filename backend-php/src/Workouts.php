@@ -188,6 +188,7 @@ trait Workouts {
     private function progressPrescription(array $item): string {
         $source=[$item['series'],$item['sets'],$item['exerciseId']];
         if(!empty($item['combination'])||!empty($item['dropSet']))$source=[...$source,$item['combination']??null,$item['dropSet']??null];
+        if(!empty($item['groupCompletionMode']))$source[]=$item['groupCompletionMode'];
         return hash('sha256',json_encode($source,JSON_THROW_ON_ERROR));
     }
     private function validProgress(array $item): bool {
@@ -374,7 +375,7 @@ trait Workouts {
             $keep=array_column($items,'id');
             foreach ($oldWorkouts[$saved['id']]['exercises']??[] as $e) if (!in_array($e['id'],$keep,true)) $this->db->update('WorkoutExercise',$e['id'],['deletedAt'=>now()]);
             foreach ($items as $position=>$e) {
-                unset($e['clientId']); $e['orderIndex']=$position; $e['groupId']=$e['groupId']??null;
+                unset($e['clientId']); $e['orderIndex']=$position; $e['groupId']=$e['groupId']??null; $e['groupCompletionMode']=$e['groupCompletionMode']??null;
                 if (isset($e['id'])) $this->db->update('WorkoutExercise',$e['id'],$e);
                 else $this->db->create('WorkoutExercise',[...$e,'workoutId'=>$saved['id']]);
             }

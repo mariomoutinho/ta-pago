@@ -113,6 +113,11 @@
     "src/features/personal/exercise-video.ts",
     "src/components/workouts/exercise-video.web.tsx",
     "src/components/workouts/exercise-video.tsx",
+    "src/components/workouts/group-completion-dialog.tsx",
+    "src/components/workouts/student-exercise-list.tsx",
+    "tests/personal/browser/group-completion.spec.ts",
+    "prisma/migrations/20261208050000_group_completion_mode/migration.sql",
+    "backend-php/migrations/20261208_group_completion_mode.sql",
     "shared/workouts.ts",
     "shared/programs.ts",
     "server/programs.ts",
@@ -143,7 +148,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.20.0",
+  "version": "12.21.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -417,7 +422,7 @@ O editor compartilhado entre modelos e planos individuais permite configurar bi-
 
 `combination` contém método, nome, quantidade de séries, intervalo interno e descanso após a série combinada. A mesma configuração é associada aos membros contíguos do grupo; os validadores exigem igualdade entre essas cópias e entre a quantidade total de séries dos membros. Os intervalos do grupo prevalecem na execução. Valores individuais anteriores são preservados para desfazer a combinação, mas não são apresentados como intervalos ativos do método. Grupos existentes sem `combination` também executam os membros em sequência, sem intervalo interno: o descanso de cada rodada vem da linha correspondente do último exercício. Nenhuma classificação de método ou alteração de prescrição é gravada automaticamente.
 
-Na ficha do aluno, bi-set, tri-set e grupos sem intervalo interno mostram um único marcador de séries para o conjunto. Um toque registra os membros pendentes da rodada na ordem, usando os comandos autenticados, versionados e idempotentes existentes. O descanso começa somente após o último membro; a última rodada não acrescenta descanso. Falhas interrompem os registros e preservam os comandos pendentes; a retomada continua nos membros ainda não confirmados, sem repetir o primeiro exercício. Circuitos com intervalo interno mantêm registros individuais. Os descansos individuais ficam ocultos nos detalhes de membros combinados, e o resumo do grupo informa o intervalo uma única vez. O grupo sem nome configurado usa os nomes dos exercícios separados por ` + `, no lugar de nomenclatura de legado.
+Na ficha do aluno, quando não há escolha explícita de marcação, bi-set, tri-set e grupos sem intervalo interno mostram um único marcador de séries para o conjunto. Um toque registra os membros pendentes da rodada na ordem, usando os comandos autenticados, versionados e idempotentes existentes. O descanso começa somente após o último membro; a última rodada não acrescenta descanso. Falhas interrompem os registros e preservam os comandos pendentes; a retomada continua nos membros ainda não confirmados, sem repetir o primeiro exercício. Circuitos com intervalo interno mantêm registros individuais. Os descansos individuais ficam ocultos nos detalhes de membros combinados, e o resumo do grupo informa o intervalo uma única vez. O grupo sem nome configurado usa os nomes dos exercícios separados por ` + `, no lugar de nomenclatura de legado.
 
 Bi-set exige dois membros e intervalo interno zero; tri-set exige três e intervalo interno zero; circuito exige pelo menos três e aceita intervalo interno configurável. Alterar o método ou a quantidade de membros pode bloquear o salvamento até a revisão. Sincronizar séries exige confirmação, mantém todas as linhas e redistribui suas quantidades; não é permitido eliminar linhas silenciosamente. Retirar um membro pelo configurador o devolve à lista como exercício independente.
 
@@ -494,6 +499,10 @@ O formulário de prescrição segue o visual Studio: cabeçalho com ícone e ori
 Na página profissional de treinos do aluno, Todas as rotinas aparece junto de Perfil do aluno e Treinos quando uma rotina está selecionada. A ação remove a seleção da rotina e do treino na URL.
 
 ## Séries e descanso no cartão recolhido
+
+Ao combinar exercícios selecionados, uma janela pergunta Como o aluno deve marcar a combinação?. Cada exercício individualmente mostra um marcador junto ao nome de cada participante, inclusive quando todos os intervalos são zero. Grupo como um exercício mantém um marcador que registra os participantes da rodada, apropriado para bi-set. A confirmação exige uma escolha; cancelar não altera o grupo. Configurar marcação no menu do bloco permite rever a opção em combinações existentes, sem converter um grupo simples em bi-set/circuito nem sincronizar suas prescrições. O configurador de métodos também apresenta a escolha. É necessário salvar o formulário quando a alteração é feita em um rascunho.
+
+groupCompletionMode é opcional e nullable, com valores individual/together, repetidos de forma consistente nos membros. Os intervalos e a marcação são configurações distintas; marcação conjunta exige intervalo interno zero. Na ausência de escolha explícita, grupos existentes mantêm o comportamento anterior. Modelos, cópias e aplicações em planos preservam a opção. Separar um grupo limpa essa configuração; adicionar um membro herda a opção do grupo. Sessões em andamento conservam a prescrição congelada, e uma nova execução usa a configuração salva. As migrações SQLite 20261208050000_group_completion_mode e MySQL 20261208_group_completion_mode.sql acrescentam apenas uma coluna nullable, sem reescrever prescrições ou conclusões existentes.
 
 Ao finalizar um exercício na visão do aluno, o intervalo da última linha prescrita também é usado antes da primeira série do próximo exercício pendente. O exercício concluído mantém check e destaque; a contagem aparece no próximo cartão e bloqueia novos registros até terminar, inclusive após recarga. Intervalo zero ou ausente libera imediatamente; a conclusão do treino inteiro não acrescenta descanso. A correção da última série cancela seu intervalo.
 

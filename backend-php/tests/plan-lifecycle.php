@@ -35,4 +35,18 @@ foreach(['a','b'] as $owner){
  verifyPlan(count($db->rows('WorkoutFeedback','workoutId=?',[$w['id']]))===1,'Feedback preservado');
  verifyPlan($db->required('WorkoutPlan','id=?',[$plan['id']])['status']==='excluido','Exclusão lógica');
 }
-echo $checks." verificações PHP de exclusão/arquivamento aprovadas (professor e admin).\n";
+$beforeMigration=$db->query('SELECT * FROM WorkoutExercise ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+$db->pdo->exec('ALTER TABLE WorkoutExercise DROP COLUMN groupCompletionMode');
+$db->pdo->exec(file_get_contents(dirname(__DIR__).'/migrations/20261208_group_completion_mode.sql'));
+$sortColumns=static function(array $rows):array{return array_map(static function(array $row):array{ksort($row);return $row;},$rows);};
+verifyPlan($sortColumns($db->query('SELECT * FROM WorkoutExercise ORDER BY id')->fetchAll(PDO::FETCH_ASSOC))===$sortColumns($beforeMigration),'Migração preserva prescrições existentes com marcação nula');
+$mobility=[];for($i=0;$i<4;$i++)$mobility[]=['exerciseId'=>$exercise['id'],'groupId'=>'mobility','groupCompletionMode'=>'individual','series'=>[['sets'=>1,'repetitions'=>'10','load'=>null,'restSeconds'=>0]]];
+$mobilityPlan=planCall('b','POST','/students/'.$student['id'].'/workout-plans',['title'=>'Mobilidade','objective'=>'Mobilidade','difficulty'=>'Iniciante','startsAt'=>'2026-01-01','status'=>'ativo','workouts'=>[['name'=>'Mobilidade','exercises'=>$mobility]]],201);
+foreach($mobilityPlan['workouts'][0]['exercises'] as $member)verifyPlan($member['groupCompletionMode']==='individual','Marcação individual persistida');
+$workout=$mobilityPlan['workouts'][0];$session=planCall('p','POST','/me/workouts/'.$workout['id'].'/start',['requestId'=>'mobility-individual-session']);
+$first=planCall('p','POST','/me/workout-exercises/'.$workout['exercises'][0]['id'].'/execution',['sessionId'=>$session['id'],'revision'=>$mobilityPlan['revision'],'version'=>0,'action'=>'start','operationId'=>'mobility-first']);
+verifyPlan($first['progress']['completedSets']===[1]&&$first['progress']['pending']===null,'Marcar um exercício sem descanso');
+$stored=$db->required('TrainingSession','id=?',[$session['id']]);verifyPlan(count($stored['progress'])===1,'Não marcar os demais exercícios');
+$oldColumns=$db->query('SHOW COLUMNS FROM WorkoutExercise')->fetchAll(PDO::FETCH_COLUMN);
+verifyPlan(in_array('groupCompletionMode',$oldColumns,true),'Coluna opcional criada');
+echo $checks." verificações PHP de rotinas e marcação aprovadas.\n";

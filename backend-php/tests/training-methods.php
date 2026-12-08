@@ -6,6 +6,9 @@ use TaPago\TrainingMethods;
 $config=['method'=>'bi-set','name'=>'A','sets'=>3,'restSeconds'=>60,'internalRestSeconds'=>0];
 $items=array_map(fn($id)=>['id'=>$id,'groupId'=>'pair','series'=>[['sets'=>3,'repetitions'=>'10']],'combination'=>$config],['a','b']);
 TrainingMethods::validate($items);
+$individual=array_map(fn($item)=>array_merge($item,['combination'=>null,'groupCompletionMode'=>'individual']),$items);
+TrainingMethods::validate($individual);
+try{TrainingMethods::validate([$individual[0],array_merge($individual[1],['groupCompletionMode'=>'together'])]);throw new RuntimeException('Marcação inconsistente aceita');}catch(TaPago\HttpError){}
 $progress=[];$rests=0;
 for($series=0;$series<3;$series++)foreach($items as $index=>$item){
     $policy=TrainingMethods::policy($items,$item,$progress);

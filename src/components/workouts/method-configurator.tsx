@@ -3,7 +3,8 @@ import { View, useWindowDimensions } from 'react-native';
 import { Button, Card, Choices, Confirm, Field, Label, Notice } from '@/components/personal/ui';
 import { message } from '@/features/personal/api';
 import type { Prescription } from '../../../shared/workouts';
-import { combinationSchema, combinationRules, dropSetSchema, methodErrors, methodNames, totalSets, type Combination } from '../../../shared/training-methods';
+import { combinationSchema, combinationRules, dropSetSchema, groupCompletionMode, methodErrors, methodNames, totalSets, type Combination, type GroupCompletionMode } from '../../../shared/training-methods';
+import { GroupCompletionChoices } from './group-completion-dialog';
 import { initialSeries } from '../../../shared/series';
 import { exerciseKey } from '../../../shared/workout-groups';
 import { WorkoutScreen } from './workout-screen';
@@ -27,9 +28,10 @@ export function MethodConfigurator({ members: source, initialMethod, save, cance
   const [rest, setRest] = useState(String(existing?.restSeconds ?? source.at(-1)?.restSeconds ?? 60)), [internal, setInternal] = useState(String(existing?.internalRestSeconds ?? 0));
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [adapt, setAdapt] = useState(false);
   const [help, setHelp] = useState<string | null>(null);
+  const [completionMode, setCompletionMode] = useState<GroupCompletionMode>(() => groupCompletionMode(source));
   const config = { method, name: name.trim() || methodNames[method], sets: Number(sets), restSeconds: Number(rest), internalRestSeconds: method === 'circuit' ? Number(internal) : 0 };
   const [groupId] = useState(() => source[0]?.groupId ?? `method-${Date.now()}-${++sequence}`);
-  const configured = members.map(item => ({ ...item, groupId, combination: config }));
+  const configured = members.map(item => ({ ...item, groupId, combination: config, groupCompletionMode: completionMode }));
   const parsed = combinationSchema.safeParse(config);
   const errors = [...(!parsed.success ? parsed.error.issues.map(issue => issue.message) : []), ...configured.flatMap(item => { const result = prescriptionSchema.safeParse(item); return result.success ? [] : result.error.issues.map(issue => issue.message); }), ...methodErrors(configured)];
   if (library) return <WorkoutScreen title="Adicionar exercício ao grupo" backLabel="Voltar à combinação" back={() => setLibrary(false)}><ExerciseLibrary select={exercise => {
@@ -40,6 +42,7 @@ export function MethodConfigurator({ members: source, initialMethod, save, cance
       <Label muted size={13}>Agrupe exercícios e defina a sequência e os intervalos.</Label>
       <Choices label="Tipo de combinação" value={method} options={Object.entries(methodNames).map(([value, label]) => ({ value, label }))} onChange={value => setMethod(value as Combination['method'])} />
       <Field label="Nome da combinação" value={name} placeholder={methodNames[method]} onChangeText={setName} maxLength={160} />
+      <Label bold>Marcação no treino do aluno</Label><GroupCompletionChoices value={completionMode} change={setCompletionMode} disabled={busy} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Field label="Número de séries" value={sets} keyboardType="number-pad" onChangeText={setSets} trailingAction={<IconButton label="Sobre as séries combinadas" tooltip="Cada série percorre todos os exercícios do grupo." onPress={() => setHelp('Cada série percorre todos os exercícios na ordem exibida. A quantidade de séries deve coincidir entre os participantes.')}><Info size={16} color={t.accent} /></IconButton>} />
         <Field label="Descanso após a série combinada (s)" value={rest} keyboardType="number-pad" onChangeText={setRest} trailingAction={<IconButton label="Sobre o descanso combinado" tooltip="Descanso entre séries completas do grupo." onPress={() => setHelp('O cronômetro inicia após o último exercício de cada série combinada. Após a última série não há descanso adicional automático.')}><Info size={16} color={t.accent} /></IconButton>} />

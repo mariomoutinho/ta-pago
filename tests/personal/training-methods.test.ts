@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { combinationSchema, combinationRules, combinationTitle, combinationRestSeconds, combinationRound, dropSetSchema, methodErrors, methodExecution, type Combination } from '../../shared/training-methods';
+import { combinationSchema, combinationRules, combinationTitle, combinationRestSeconds, combinationRound, dropSetSchema, groupCompletionMode, methodErrors, methodExecution, type Combination } from '../../shared/training-methods';
 import { copyPreparedWorkout, prescriptionSchema, workoutTemplateSchema, type Prescription } from '../../shared/workouts';
 import { transitionExecution, type ExecutionProgress } from '../../shared/student-execution';
 import { separateExercises } from '../../shared/workout-groups';
@@ -7,6 +7,16 @@ import { separateExercises } from '../../shared/workout-groups';
 const config = (method: Combination['method'] = 'bi-set'): Combination => ({ method, name: 'Combinação A', sets: 3, internalRestSeconds: method === 'circuit' ? 15 : 0, restSeconds: 60 });
 const member = (id: string, combination = config()): Prescription => ({ ...prescriptionSchema.parse({ exerciseId: id, groupId: 'group', combination, series: [{ sets: 3, repetitions: '8-12', load: 20, restSeconds: 90 }] }), id });
 const progress = (): ExecutionProgress => ({ prescription: '', date: '2026-12-07', completedSets: [0], version: 0 });
+it('a marcação individual independe do descanso e preserva a compatibilidade dos grupos existentes',()=>{
+  const members=Array.from({length:4},(_,i)=>({...member(String(i)),combination:null,groupCompletionMode:'individual' as const,series:[{sets:1,repetitions:'10',load:null,restSeconds:0}]}));
+  expect(groupCompletionMode(members)).toBe('individual');expect(methodErrors(members)).toEqual([]);
+  expect(groupCompletionMode(members.map(item=>({...item,groupCompletionMode:null})))).toBe('together');
+  expect(groupCompletionMode([member('a',config('circuit'))])).toBe('individual');
+  expect(methodErrors(members.map((item,i)=>({...item,groupCompletionMode:i?'individual':'together'})))).not.toEqual([]);
+  expect(methodErrors([{...member('a',config('circuit')),groupCompletionMode:'together'}, {...member('b',config('circuit')),groupCompletionMode:'together'}, {...member('c',config('circuit')),groupCompletionMode:'together'}])).not.toEqual([]);
+  const copy=copyPreparedWorkout({name:'Mobilidade',subtitle:'',instructions:'',exercises:members});expect(copy.exercises.every(item=>item.groupCompletionMode==='individual')).toBe(true);
+  const separated=separateExercises(members,new Set(['group:group']));expect(separated.every(item=>item.groupCompletionMode===null)).toBe(true);
+});
 
 it.each([['bi-set', 2], ['tri-set', 3], ['circuit', 4]] as const)('executa %s na ordem, com intervalo e descanso de grupo', (method, count) => {
   const items = Array.from({ length: count }, (_, i) => member(String(i), config(method)));

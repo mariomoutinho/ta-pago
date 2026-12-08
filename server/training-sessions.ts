@@ -19,7 +19,7 @@ const photoSelect = { id: true } as const;
 const photoLinks = (id: string) => ({ id, url: `/api/me/session-photos/${id}`, thumbnail: `/api/me/session-photos/${id}?thumbnail=1` });
 const serialize = (session: any) => ({ ...session, ...(session.prescription?.legacyStartUnknown ? { startedAt: null } : {}), activeKey: undefined, accountId: undefined, photos: session.photos?.map((p: { id: string }) => photoLinks(p.id)) });
 const ownedWorkout = (accountId: string, id: string) => ({ id, deletedAt: null, plan: { status: 'ativo', publishedAt: { not: null }, student: { accountId, linkStatus: 'active' } } });
-const signature = (item: Prescription) => createHash('sha256').update(JSON.stringify([item.series, item.sets, item.exerciseId, ...(item.combination || item.dropSet ? [item.combination ?? null, item.dropSet ?? null] : [])])).digest('hex');
+const signature = (item: Prescription) => createHash('sha256').update(JSON.stringify([item.series, item.sets, item.exerciseId, ...(item.combination || item.dropSet ? [item.combination ?? null, item.dropSet ?? null] : []), ...(item.groupCompletionMode ? [item.groupCompletionMode] : [])])).digest('hex');
 const snapshotItems = (session: any): Prescription[] => (session.prescription as WorkoutData).exercises.map(item => ({ ...item, studentProgress: (session.progress as Progress)[item.id!] ?? null }));
 const finished = (session: any) => { const items = snapshotItems(session); return items.length > 0 && items.every(item => !item.studentProgress?.pending && exerciseFinished(prescribedSets(item), item.studentProgress?.completedSets ?? [])); };
 

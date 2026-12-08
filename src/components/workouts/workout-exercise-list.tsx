@@ -13,7 +13,8 @@ import { studioWebProps } from '@/components/studio/controls';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import { ExerciseThumbnail } from './exercise-library';
 import { MethodConfigurator, DropSetConfigurator } from './method-configurator';
-import { combinationTitle, methodErrors, methodNames, type Combination } from '../../../shared/training-methods';
+import { combinationTitle, groupCompletionMode, methodErrors, methodNames, type Combination } from '../../../shared/training-methods';
+import { GroupCompletionDialog } from './group-completion-dialog';
 import { prescriptionSummary } from '../../../shared/prescription-summary';
 import { MethodRulesButton } from './method-info';
 import { EditorPreferences, useEditorPreferences } from './editor-preferences';
@@ -58,6 +59,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
   const [menu, setMenu] = useState<{ block?: string; item?: string } | null>(null);
   const [destination, setDestination] = useState<{ groupId?: string; itemKey?: string } | null>(null);
   const [remove, setRemove] = useState<Set<string> | null>(null);
+  const [marking, setMarking] = useState<{ keys: Set<string>; groupId?: string } | null>(null);
   const chosen = blocks.filter(block => selected.has(block.id));
   const selectedItems = items.filter(item => selected.has(exerciseKey(item)) || chosen.some(block => block.items.includes(item)));
   const all = ids.length > 0 && ids.every(id => expanded.has(id));
@@ -82,14 +84,13 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     await apply(next.flatMap(block => block.items), "order");
   }
   function combineSelection() {
-    const groupId = nextOccurrenceKey();
-    void apply(combineExercises(items, new Set(selectedItems.map(exerciseKey)), groupId), "combine").catch(() => {});
+    setMarking({ keys: new Set(selectedItems.map(exerciseKey)) });
   }
   async function saveCombination(members: Prescription[]) {
     if (!configuring) return;
     const sourceKeys = new Set(configuring.members.map(exerciseKey));
     const retained = new Set(members.map(exerciseKey));
-    const removed = configuring.members.filter(item => !retained.has(exerciseKey(item))).map(item => ({ ...item, groupId: null, combination: null }));
+    const removed = configuring.members.filter(item => !retained.has(exerciseKey(item))).map(item => ({ ...item, groupId: null, combination: null, groupCompletionMode: null }));
     const first = configuring.members[0];
     const origin = first ? items.findIndex(item => exerciseKey(item) === exerciseKey(first)) : -1;
     const position = origin < 0 ? -1 : items.slice(0, origin).filter(item => !sourceKeys.has(exerciseKey(item))).length;
@@ -98,7 +99,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     await apply(next, 'combine'); setConfiguring(null);
   }
   function duplicate(item: Prescription) {
-    const copy = { ...item, id: undefined, clientId: nextOccurrenceKey(), ...(item.combination ? { groupId: null, combination: null } : {}), series: item.series.map(row => ({ ...row })) };
+    const copy = { ...item, id: undefined, clientId: nextOccurrenceKey(), ...(item.combination ? { groupId: null, combination: null, groupCompletionMode: null } : {}), series: item.series.map(row => ({ ...row })) };
     const position = item.combination ? items.findLastIndex(member => member.groupId === item.groupId) : items.indexOf(item);
     const next = [...items]; next.splice(position + 1, 0, copy);
     void apply(next, "duplicate").catch(() => {});
@@ -165,6 +166,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
         </View>
         {block.groupId ? <Label size={11} muted>{block.items.map(item => item.exercise?.name ?? 'Exercício').join(' + ')}</Label> : !summary && block.items.map(item => <Label key={exerciseKey(item)} size={11} muted>{item.dropSet ? 'Drop-set · ' : ''}{prescriptionSummary(item).columns.filter(Boolean).join(' · ')}</Label>)}
         {!!block.groupId && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          <Badge>{groupCompletionMode(block.items) === 'individual' ? 'Marcação individual' : 'Marcação conjunta'}</Badge>
           {config ? <><Badge>{methodNames[config.method]} · {block.items.length} exercícios · {config.sets} séries</Badge><Badge>Descanso: {config.restSeconds} s</Badge><Badge>{config.internalRestSeconds ? `Intervalo: ${config.internalRestSeconds} s` : 'Sem intervalo'}</Badge></> : <Label size={11} muted>Exercícios em sequência</Label>}
           <MethodRulesButton items={block.items} />
         </View>}
@@ -200,6 +202,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     {(menuBlock || menuItem) && <ActionMenu title={menuBlock ? "Ações do bloco" : "Ações do exercício"} onClose={() => setMenu(null)}>
       <View style={{ gap: 12 }}>
         {menuBlock && <>
+          <Button disabled={disabled} variant="secondary" onPress={() => { setMarking({ keys: new Set(menuBlock.items.map(exerciseKey)), groupId: menuBlock.groupId! }); setMenu(null); }}>Configurar marcação</Button>
           <Button disabled={disabled} variant="secondary" onPress={() => { setConfiguring({ members: menuBlock.items }); setMenu(null); }}>Editar combinação</Button>
           <Button disabled={disabled || items.length + menuBlock.items.length > 100} variant="secondary" onPress={() => { const groupId = nextOccurrenceKey(); const copies = menuBlock.items.map(item => ({ ...item, id: undefined, clientId: nextOccurrenceKey(), groupId, series: item.series.map(row => ({ ...row })) })); const next = [...items]; next.splice(items.indexOf(menuBlock.items.at(-1)!) + 1, 0, ...copies); void apply(next, 'duplicate').catch(() => {}); }}>Duplicar combinação</Button>
           <Button disabled={disabled} variant="secondary" onPress={() => void apply(separateExercises(items, new Set([menuBlock.id])), "separate").catch(() => {})}>Separar exercícios</Button>
@@ -232,6 +235,11 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
       const keys = new Set(selectedItems.map(exerciseKey));
       await apply(items.map(item => keys.has(exerciseKey(item)) ? { ...item, series: presetRows.map((row, index) => ({ ...row, ...(item.combination ? { sets: index === 0 ? item.combination.sets - presetRows.length + 1 : 1 } : {}) })) } : item), 'edit');
       setPresetRows(null); setBulkPreset(false);
+    }} />}
+    {marking && <GroupCompletionDialog initial={marking.groupId ? groupCompletionMode(items.filter(item => item.groupId === marking.groupId)) : undefined} close={() => setMarking(null)} save={async mode => {
+      const next = marking.groupId ? items.map(item => item.groupId === marking.groupId ? { ...item, groupCompletionMode: mode } : item) : combineExercises(items, marking.keys, nextOccurrenceKey(), mode);
+      const issues = methodErrors(next); if (issues.length) throw new Error(issues.join('\n'));
+      await apply(next, marking.groupId ? 'edit' : 'combine');
     }} />}
     {remove && <Confirm title="Excluir exercícios selecionados?" description={"Remover deste treino: " + removeItems.map(item => item.exercise?.name ?? "Exercício").join(", ") + ". Os exercícios da biblioteca serão preservados."} onClose={() => setRemove(null)} onConfirm={async () => { await apply(removeExercises(items, remove), "delete"); }} />}
   </View>;

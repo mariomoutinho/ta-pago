@@ -1455,6 +1455,12 @@
   },
   "WorkoutExercise": {
     "fields": {
+      "groupCompletionMode": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "combination": {
         "type": "Json",
         "nullable": true,

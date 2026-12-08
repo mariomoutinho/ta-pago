@@ -575,6 +575,7 @@ for (const theme of ['light', 'dark']) test(`painel de composição desktop pres
   await panel.getByRole('checkbox', { name: 'Selecionar Crucifixo máquina', exact: true }).click();
   await panel.getByRole('checkbox', { name: 'Selecionar Elevação lateral', exact: true }).click();
   await panel.getByRole('button', { name: 'Combinar selecionados', exact: true }).click();
+  await page.getByRole('radio', { name: 'Grupo como um exercício', exact: true }).click(); await page.getByRole('button', { name: 'Confirmar marcação', exact: true }).click();
   await page.screenshot({ path: `data/composition-${theme}-groups.png`, animations: 'disabled' });
   await panel.getByRole('button', { name: 'Ações de Tríceps na polia', exact: true }).click();
   await page.getByRole('button', { name: 'Salvar como preset', exact: true }).click();
@@ -2576,11 +2577,14 @@ test("seleção em lote combina, arrasta e exclui na janela do aluno sem perder 
   await expect(page.getByText("2 exercício(s) selecionado(s)", { exact: true })).toBeVisible();
   await page.route("**/api/workout-plans/" + plan.id, route => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Falha simulada ao combinar" }) }));
   await page.getByRole("button", { name: "Combinar selecionados", exact: true }).click();
-  await expect(page.getByText("Falha simulada ao combinar", { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Grupo como um exercício', exact: true }).click(); await page.getByRole('button', { name: 'Confirmar marcação', exact: true }).click();
+  await expect(page.getByTestId('dialog-panel').getByText("Falha simulada ao combinar", { exact: true })).toBeVisible();
+  await page.getByTestId('dialog-panel').getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(page.getByRole("button", { name: /^Detalhes de / })).toHaveCount(4);
   await expect(select("Supino bloco")).toBeChecked();
   await page.unroute("**/api/workout-plans/" + plan.id);
   await page.getByRole("button", { name: "Combinar selecionados", exact: true }).click();
+  await page.getByRole('radio', { name: 'Grupo como um exercício', exact: true }).click(); await page.getByRole('button', { name: 'Confirmar marcação', exact: true }).click();
   await expect(page.getByText("Exercícios combinados.", { exact: true })).toBeVisible();
   const getPlan = async () => (await (await page.request.get(base + "/api/students/" + student.id + "/workout-plans")).json())[0];
   let saved = await getPlan();
@@ -2632,6 +2636,7 @@ test("modelo permite combinar, separar e salvar seleções sem gravar grupos inc
   await edit();
   await page.getByRole("checkbox", { name: "Selecionar todos os exercícios", exact: true }).check();
   await page.getByRole("button", { name: "Combinar selecionados", exact: true }).click();
+  await page.getByRole('radio', { name: 'Grupo como um exercício', exact: true }).click(); await page.getByRole('button', { name: 'Confirmar marcação', exact: true }).click();
   await expect(page.getByRole("button", { name: /^Detalhes de / })).toHaveCount(1);
   await page.getByRole("button", { name: "Salvar treino", exact: true }).click();
   await expect(page.getByText("Treino salvo.", { exact: true })).toBeVisible();

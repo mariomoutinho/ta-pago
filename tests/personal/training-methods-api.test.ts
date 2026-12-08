@@ -26,6 +26,21 @@ beforeAll(async () => {
 }, 60000);
 afterAll(async () => { await db.$disconnect(); rmSync(directory, { recursive: true, force: true }); });
 const prescription = (exerciseId: string) => ({ exerciseId, series: [{ sets: 2, repetitions: '10', load: 20, restSeconds: 90 }] });
+it('persiste marcação individual sem descanso nos quatro exercícios e registra somente o membro clicado',async()=>{
+  const members=Array.from({length:4},(_,i)=>({...prescription(exercises[i%exercises.length].id),groupId:'mobility',groupCompletionMode:'individual',series:[{sets:1,repetitions:'10',load:null,restSeconds:0}]}));
+  const body={title:'Mobilidade individual',objective:'Mobilidade',difficulty:'Iniciante',startsAt:'2026-12-01',status:'ativo',workouts:[{name:'Mobilidade',exercises:members}]};
+  const created=await teacher.post(`/api/students/${studentId}/workout-plans`).set(headers).send(body);expect(created.status,JSON.stringify(created.body)).toBe(201);
+  const workout=created.body.workouts[0];expect(workout.exercises.every((item:any)=>item.groupCompletionMode==='individual')).toBe(true);
+  const session=(await pupil.post(`/api/me/workouts/${workout.id}/start`).set(headers).send({requestId:'individual-mobility-start'})).body;
+  const result=await pupil.post(`/api/me/workout-exercises/${workout.exercises[0].id}/execution`).set(headers).send({sessionId:session.id,revision:created.body.revision,action:'start',version:0,operationId:'individual-mobility-first'});
+  expect(result.status).toBe(200);expect(result.body.progress.completedSets).toEqual([1]);expect(result.body.progress.pending).toBeNull();
+  const state=(await pupil.get(`/api/me/workouts/${workout.id}/execution`)).body;expect(state.session.prescription.exercises.every((item:any)=>item.groupCompletionMode==='individual')).toBe(true);
+  expect(state.progress[workout.exercises[1].id]?.completedSets??[0]).toEqual([0]);
+  for(const item of workout.exercises.slice(1)){const marked=await pupil.post(`/api/me/workout-exercises/${item.id}/execution`).set(headers).send({sessionId:session.id,revision:created.body.revision,action:'start',version:0,operationId:'individual-'+item.id});expect(marked.status).toBe(200);expect(marked.body.progress.pending).toBeNull();}
+  expect((await pupil.post(`/api/me/training-sessions/${session.id}/finalize`).set(headers).send({})).status).toBe(200);
+  const invalid=await teacher.post('/api/workout-templates').set(headers).send({name:'Inconsistente',exercises:members.map((item,i)=>({...item,groupCompletionMode:i?'individual':'together'}))});expect(invalid.status).toBe(400);
+  const template=await teacher.post('/api/workout-templates').set(headers).send({name:'Mobilidade modelo',exercises:members});expect(template.status).toBe(201);expect(template.body.exercises.every((item:any)=>item.groupCompletionMode==='individual')).toBe(true);
+});
 
 it('valida métodos no backend, preserva cópias e isola preferências por usuário', async () => {
   const combination = { method: 'bi-set', name: 'Bi-set A', sets: 2, restSeconds: 60, internalRestSeconds: 0 };

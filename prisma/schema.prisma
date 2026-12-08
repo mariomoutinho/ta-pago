@@ -300,6 +300,7 @@ model Exercise {
   @@index([ownerId,status])
 }
 model WorkoutExercise {
+  groupCompletionMode String?
   combination Json?
   dropSet Json?
   id String @id @default(cuid())

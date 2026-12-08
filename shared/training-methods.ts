@@ -39,11 +39,14 @@ export function methodErrors(items: Prescription[]): string[] {
   for (const item of items) {
     if (item.groupId) groups.set(item.groupId, [...(groups.get(item.groupId) ?? []), item]);
     if (item.combination && !item.groupId) errors.push('A configuração da combinação exige um grupo.');
+    if (item.groupCompletionMode && !item.groupId) errors.push('A marcação da combinação exige um grupo.');
     if (item.dropSet && item.groupId) errors.push('Drop-set deve pertencer a um exercício individual.');
     if (item.dropSet && totalSets(item) < 1) errors.push('Drop-set exige pelo menos uma série.');
     if (item.combination && (!item.series.length && !item.repetitions && item.durationSeconds == null || item.series.some(row => !row.repetitions && (!row.type || row.type.startsWith('repetitions'))))) errors.push('Preencha a prescrição de todos os exercícios.');
   }
   for (const members of groups.values()) {
+    if (members.some(item => (item.groupCompletionMode ?? null) !== (members[0].groupCompletionMode ?? null))) errors.push('A marcação deve ser a mesma em todos os exercícios do grupo.');
+    if (members[0].groupCompletionMode === 'together' && members.some(item => !!item.combination?.internalRestSeconds)) errors.push('A marcação conjunta exige intervalo zero entre os exercícios.');
     const config = members.find(item => item.combination)?.combination;
     if (!config) continue;
     if (members.some(item => JSON.stringify(item.combination) !== JSON.stringify(config))) errors.push('A configuração do grupo deve ser consistente em todos os membros.');
@@ -66,6 +69,11 @@ type Progress = Record<string, { completedSets: number[]; dropStage?: number } |
 const key = (item: Prescription) => item.id ?? item.clientId ?? '';
 const completed = (item: Prescription, progress: Progress) => (progress[key(item)]?.completedSets ?? []).reduce((n, count) => n + count, 0);
 export const combinationTitle = (items: Prescription[]) => items.map(item => item.exercise?.name ?? 'Exercício indisponível').join(' + ');
+export type GroupCompletionMode = 'individual' | 'together';
+/** A escolha explícita independe do descanso; grupos antigos mantêm o comportamento anterior. */
+export function groupCompletionMode(items: Prescription[]): GroupCompletionMode {
+  return items[0]?.groupCompletionMode ?? (items[0]?.combination?.internalRestSeconds ? 'individual' : 'together');
+}
 export function combinationRestSeconds(items: Prescription[], round = 0) {
   const last = items[items.length - 1];
   if (!last) return 0;

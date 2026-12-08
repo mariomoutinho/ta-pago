@@ -8,7 +8,7 @@ import { exerciseBlocks, exerciseKey } from '../../../shared/workout-groups';
 import { initialSeries } from '../../../shared/series';
 import type { Prescription } from '../../../shared/workouts';
 import { ExerciseExpansion } from './exercise-expansion';
-import { combinationRestSeconds, combinationTitle, methodNames } from '../../../shared/training-methods';
+import { combinationRestSeconds, combinationTitle, groupCompletionMode, methodNames } from '../../../shared/training-methods';
 
 export function StudentExerciseList({ items, completion, groupCompletion, finished, pendingId, rest, details, undo }: {
   items: Prescription[]; completion: (item: Prescription) => ReactNode; finished: (item: Prescription) => boolean;
@@ -25,16 +25,16 @@ export function StudentExerciseList({ items, completion, groupCompletion, finish
       const active = block.items.find(item => item.id === pendingId), showRest = !!active && hiddenRest !== pendingId;
       const open = expanded.has(block.id), done = block.items.every(finished), name = combinationTitle(block.items);
       const config = block.items[0].combination;
-      const sharedCounter = !!block.groupId && !config?.internalRestSeconds;
+      const sharedCounter = !!block.groupId && groupCompletionMode(block.items) === 'together';
       return <View key={block.id} testID="student-execution-exercise" style={{ borderWidth: 1, borderColor: t.border, borderRadius: 10, padding: 8, gap: 0, backgroundColor: done ? t.primaryAction : t.background }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Detalhes de ${name}`} aria-expanded={open} onPress={() => toggle(block.id)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', gap: 2 }}><Text style={{ fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, color: done ? t.onPrimary : t.text, fontWeight: '700' }}>{name}</Text>{showRest && active && <Label size={11} muted>{initialSeries(active).map(row => `${row.sets} séries · ${row.repetitions} repetições`).join(' / ')}</Label>}</Pressable>
-          <View>{sharedCounter ? groupCompletion(block.items) : block.items.map(item => <View key={exerciseKey(item)}>{completion(item)}</View>)}</View>
+          <View>{sharedCounter ? groupCompletion(block.items) : !block.groupId && completion(block.items[0])}</View>
           <Pressable accessibilityRole="button" accessibilityLabel={`${showRest || open ? 'Recolher' : 'Expandir'} ${name}`} aria-expanded={showRest || open} onPress={() => { if (active) setHiddenRest(showRest ? pendingId! : null); else toggle(block.id); }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><ChevronDown size={18} color={done ? '#fff' : t.textSecondary} style={{ transform: [{ rotate: showRest || open ? '180deg' : '0deg' }] }} /></Pressable>
         </View>
         {block.groupId && <Label size={11} muted>{config ? `${methodNames[config.method]} · ${config.sets} séries · ` : ''}Descanso após {block.items.length === 2 ? 'os dois exercícios' : 'a sequência'}: {combinationRestSeconds(block.items)} s · {config?.internalRestSeconds ? `Intervalo interno: ${config.internalRestSeconds} s` : 'Sem intervalo entre exercícios'}</Label>}
         {showRest && active && rest(active)}
-        <ExerciseExpansion open={open}>{block.items.map(item => <View key={exerciseKey(item)} style={{ gap: 8 }}>{block.groupId && <Label bold>{item.exercise?.name}</Label>}{details(item)}{undo(item)}</View>)}</ExerciseExpansion>
+        {block.groupId && !sharedCounter ? <View style={{ gap: 8, paddingTop: 8 }}>{block.items.map(item => <View key={exerciseKey(item)} style={{ gap: 8 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ flex: 1 }}><Label bold size={13}>{item.exercise?.name}</Label></View>{completion(item)}</View><ExerciseExpansion open={open}>{details(item)}{undo(item)}</ExerciseExpansion></View>)}</View> : <ExerciseExpansion open={open}>{block.items.map(item => <View key={exerciseKey(item)} style={{ gap: 8 }}>{block.groupId && <Label bold>{item.exercise?.name}</Label>}{details(item)}{undo(item)}</View>)}</ExerciseExpansion>}
       </View>;
     })}
   </View>;

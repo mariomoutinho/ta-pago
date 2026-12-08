@@ -1304,6 +1304,20 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "groupCompletionMode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "individual",
+                          "together"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "combination": {
                     "anyOf": [
                       {
@@ -1936,6 +1950,20 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "groupCompletionMode": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "individual",
+              "together"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "combination": {
         "anyOf": [
           {
@@ -2847,6 +2875,20 @@
         "items": {
           "type": "object",
           "properties": {
+            "groupCompletionMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "individual",
+                    "together"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "combination": {
               "anyOf": [
                 {
@@ -3243,6 +3285,20 @@
         "items": {
           "type": "object",
           "properties": {
+            "groupCompletionMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "individual",
+                    "together"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "combination": {
               "anyOf": [
                 {
@@ -4460,6 +4516,20 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "groupCompletionMode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "individual",
+                          "together"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "combination": {
                     "anyOf": [
                       {

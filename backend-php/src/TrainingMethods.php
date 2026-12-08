@@ -11,6 +11,7 @@ final class TrainingMethods {
             $config=$item['combination']??null;$drop=$item['dropSet']??null;
             if(!empty($item['groupId']))$groups[$item['groupId']][]=$item;
             ensure(!$config||!empty($item['groupId']),'A configuração exige um grupo.');
+            ensure(empty($item['groupCompletionMode'])||!empty($item['groupId']),'A marcação exige um grupo.');
             if($config)ensure(!empty($item['series'])||!empty($item['repetitions'])||isset($item['durationSeconds']),'Preencha a prescrição de todos os exercícios.');
             ensure(!$drop||empty($item['groupId']),'Drop-set exige exercício individual.');
             if($drop){
@@ -24,6 +25,8 @@ final class TrainingMethods {
             }
         }
         foreach($groups as $members){
+            foreach($members as $item)ensure(($item['groupCompletionMode']??null)===($members[0]['groupCompletionMode']??null),'A marcação deve ser a mesma em todos os exercícios do grupo.');
+            if(($members[0]['groupCompletionMode']??null)==='together')foreach($members as $item)ensure(empty($item['combination']['internalRestSeconds']),'A marcação conjunta exige intervalo zero entre os exercícios.');
             $config=null;foreach($members as $item)if(!empty($item['combination'])){$config=$item['combination'];break;}
             if(!$config)continue;
             $method=$config['method'];$count=count($members);
