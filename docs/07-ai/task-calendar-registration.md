@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -45,7 +45,9 @@ Não há alteração de banco nem de contrato da API. A conclusão retroativa ut
 
 ## Publicação
 
-A extensão de categorias opcionais e personalizadas inclui Musculação no registro livre, preserva o nome da atividade ao trocar a categoria e reaproveita categorias recentes da própria conta. Os contratos compartilhados e o contrato PHP gerado foram atualizados sem migração de banco. Passaram os 285 testes das 46 suítes Express, 196 verificações PHP/MySQL e 12 cenários de navegador nos dois temas, incluindo edição e fotografias. Typecheck do aplicativo e servidor, lint dos componentes, sintaxe dos 46 arquivos PHP, build de produção, validação dos 76 arquivos e oito testes de empacotamento passaram. As suítes auxiliares docs:test e code:test continuam com as falhas conhecidas de links simbólicos e proveniência no Windows. As evidências de publicação abaixo se referem à entrega anterior até a atualização do recibo desta extensão.
+A extensão de categorias opcionais e personalizadas inclui Musculação no registro livre, preserva o nome da atividade ao trocar a categoria e reaproveita categorias recentes da própria conta. Os contratos compartilhados e o contrato PHP gerado foram atualizados sem migração de banco. Passaram os 285 testes das 46 suítes Express, 196 verificações PHP/MySQL e 12 cenários de navegador nos dois temas, incluindo edição e fotografias. Typecheck do aplicativo e servidor, lint dos componentes, sintaxe dos 46 arquivos PHP, build de produção, validação dos 76 arquivos e oito testes de empacotamento passaram. As suítes auxiliares docs:test e code:test continuam com as falhas conhecidas de links simbólicos e proveniência no Windows.
+
+A revisão `75eae4cd70cfc70d62b0de402d242dcba45d50e5` foi enviada à branch atual e publicada no mesmo subdomínio. O atualizador verificou 76 arquivos e substituiu dez, com backup privado verificado em `deploy-backups/current-75eae4c-20261208-034203-1867aa9f`, sem migração. Configuração, contas e sessões foram preservadas. O auxiliar foi removido e seu cron temporário excluído. A conferência HTTPS validou os 49 arquivos públicos, as quatro rotas com resposta 200, a exigência de sessão com 401 e o bloqueio público do auxiliar com 403. Os recibos abaixo descrevem a entrega anterior do formulário de rotina.
 
 Push e deploy no subdomínio existente seguiram a autorização persistente da sessão. A revisão `87ea1fd2daba11e92edc5c196c60e0fe916a16d7` foi enviada à branch atual e publicada em `https://tapago.coletivopindorama.com.br`.
 
