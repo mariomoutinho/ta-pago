@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -78,3 +78,15 @@ docs:validate passou com 80 documentos. code:inventory e knowledge:build produzi
 Capturas reais com dados sintéticos ficam em data/preparation-before-light.png, preparation-before-dark.png, preparation-expanded-light.png, preparation-expanded-dark.png, preparation-partial-light.png, preparation-partial-dark.png, preparation-complete-light.png, preparation-complete-dark.png, preparation-light-320.png, preparation-dark-320.png, preparation-light-1280.png, preparation-dark-1280.png, preparation-teacher-circuit.png, preparation-teacher-reopened.png, preparation-teacher-sections.png e preparation-circuit-student.png. Estão fora do catálogo de conhecimento e não usam registros reais de alunos.
 
 Sem execução física Android/iOS, tela bloqueada ou alarmes reais nesta tarefa. A política atual de conflito entre prescrição e sessão foi preservada; não há edição automática de snapshots em andamento. Transferência entre seções usa o menu Mover para etapa, enquanto o arraste permanece dentro da seção. Intervalos tipados continuam com valor comum entre participantes; não foi criado um editor de intervalos distintos por participante. Drop-set conserva as etapas e controles anteriores. A publicação automática em produção foi vedada pelo pedido anexado e não será executada nesta entrega.
+
+## Correção após revisão do usuário
+
+O usuário rejeitou o indicador verde, a perda do preenchimento laranja e a obrigatoriedade de marcar separadamente os integrantes do bi-set. Essa orientação substitui a regra anterior de controle exclusivamente individual no treino principal.
+
+SetCounter e os cards concluídos voltaram a primaryAction/onPrimary, com preenchimento laranja e marca branca. Os indicadores da preparação usam accent/accentSoft. Treino principal passa a exibir título/divisor mesmo sem preparação; grupos têm borda laranja, ícone e indicação da política de marcação.
+
+combinedExecutionControl aplica a configuração together do treino principal somente com intervalo interno zero. O contador do cabeçalho registra a série dos participantes pendentes com um toque; seus controles internos são indicadores de consulta. Preparação, aquecimento, opção individual e circuitos com intervalo positivo mantêm marcações separadas. Grupos antigos sem escolha explícita mantêm o padrão conjunto anterior. Não há reclassificação automática de etapas antigas por nome/categoria.
+
+Os comandos continuam individuais no protocolo existente e são enviados sequencialmente com bloqueio do grupo. Uma falha interrompe a sequência, preservando o progresso confirmado e o comando idempotente para retentativa. Não há novo cronômetro ou gravação de banco independente. Os testes foram ajustados para distinguir o modo conjunto do modo individual escolhido explicitamente; um cenário novo reproduz falha no segundo participante, retenta e confere ausência de duplicação.
+
+Validação desta correção: 12 testes de domínio aprovados; nove cenários de navegador aprovados nos dois temas, incluindo marcação conjunta, descanso único, falha parcial, modo individual explícito e preparação. Typecheck do aplicativo/servidor, lint das cinco fontes alteradas, build web, docs:validate, inventário e catálogos passaram. Os testes documentais continuam com 32/34 e os do extrator com 17/20 pelas mesmas falhas de Windows/proveniência anteriores. Não houve alteração do backend, banco ou registros existentes. Capturas conferidas: data/biset-restored-light.png, data/biset-restored-dark.png e data/biset-restored-retry.png. Esta correção será enviada por push normal; produção não foi atualizada automaticamente.

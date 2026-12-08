@@ -11,14 +11,14 @@ let server: Server, sequence = 0;
 test.beforeAll(async () => { writeFileSync(path.join(folder,'test.db'),''); execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'}); process.env.PERSONAL_APP_ORIGINS=base; server=createTestApp(db).listen(3227,'127.0.0.1'); });
 test.afterAll(async () => { await new Promise<void>(resolve=>server.close(()=>resolve())); await db.$disconnect(); rmSync(folder,{recursive:true,force:true}); });
 
-async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false) {
+async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false, together = false) {
   const suffix=++sequence;
   await provisionBrowserPersonal(db,teacher.request,base,{headers,data:{name:'Professor carrossel',email:`carousel-owner-${suffix}@example.test`,password:'teste123',role:'personal'}});
   const student=(await(await teacher.request.post(base+'/api/students',{headers,data:{name:'Aluno carrossel',startDate:'2026-01-01'}})).json());
   const registration=await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno carrossel',email:`carousel-pupil-${suffix}@example.test`,password:'teste123',role:'student'}});expect(registration.status()).toBe(201);const account=(await registration.json()).user;
   await db.student.update({where:{id:student.id},data:{accountId:account.id,linkStatus:'active'}});
   const exercises=[];for(let i=1;i<=count;i++) exercises.push(await(await teacher.request.post(base+'/api/exercises',{headers,data:{name:`Exercício ${i}`,category:timed||mobility?'Mobilidade':'Musculação',videoUrl:'https://www.youtube.com/watch?v=aqz-KE-bpKQ'}})).json());
-  const response=await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina carrossel',objective:'Treino',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{name:'Treino carrossel',exercises:exercises.map(exercise=>({exerciseId:exercise.id,...(count>1?{groupId:'carousel',groupCompletionMode:'together'}:{}),...(method?{groupCompletionMode:internal?'individual':'together',combination:{method,name:'Combinação',sets,internalRestSeconds:internal,restSeconds:120}}:{}),series:[{type:timed?'time-incline':mobility?'repetitions-time':'repetitions-load',sets,repetitions:timed?'':'8-12',load:timed||mobility?null:20,restSeconds:count>1?0:60,...(timed?{durationSeconds:1}:{})}]}))}]}});
+  const response=await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina carrossel',objective:'Treino',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{name:'Treino carrossel',exercises:exercises.map(exercise=>({exerciseId:exercise.id,...(count>1?{groupId:'carousel',groupCompletionMode:together?'together':'individual'}:{}),...(method?{groupCompletionMode:together?'together':'individual',combination:{method,name:'Combinação',sets,internalRestSeconds:internal,restSeconds:120}}:{}),series:[{type:timed?'time-incline':mobility?'repetitions-time':'repetitions-load',sets,repetitions:timed?'':'8-12',load:timed||mobility?null:20,restSeconds:count>1?0:60,...(timed?{durationSeconds:1}:{})}]}))}]}});
   expect(response.status(),await response.text()).toBe(201);const plan=await response.json(),workout=plan.workouts[0];
   await page.goto(base+'/treinos');const later=page.getByRole('button',{name:'Agora não',exact:true});await later.waitFor({state:'visible',timeout:2000}).catch(()=>{});if(await later.isVisible())await later.click();
   await page.getByRole('link',{name:'Abrir rotina Rotina carrossel',exact:true}).click();await page.getByRole('button',{name:'Treino carrossel',exact:true}).click();
@@ -27,6 +27,27 @@ async function fixture(page: Page, teacher: BrowserContext, count: number, metho
 }
 const counter=(page:Page,n:number,remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício ${n}: ${remaining} restantes`,exact:true});
 const position=(page:Page,n:number,total:number)=>page.getByText(`Exercício ${n} de ${total}`,{exact:true});
+
+test('marcação conjunta do bi-set recupera falha parcial sem duplicar e preserva o laranja', async ({page,browser}) => {
+  test.setTimeout(90000); page.setDefaultTimeout(12000); const teacher = await browser.newContext();
+  try {
+    await page.setViewportSize({width:390,height:844});
+    const {workout,state} = await fixture(page,teacher,2,'bi-set',2,0,false,false,true);
+    let fail = true;
+    await page.route(`**/api/me/workout-exercises/${workout.exercises[1].id}/execution`, route => { if (fail) { fail=false; return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Falha sintética no segundo participante'})}); } return route.continue(); });
+    await page.getByRole('button',{name:'Registrar série de Exercício 1 + Exercício 2: 2 restantes',exact:true}).click();
+    await expect(page.getByText('Falha sintética no segundo participante',{exact:true})).toBeVisible();
+    let saved = await state(); expect(saved.progress[workout.exercises[0].id].completedSets).toEqual([1]); expect(saved.progress[workout.exercises[1].id]?.completedSets ?? [0]).toEqual([0]);
+    await page.getByRole('button',{name:'Atualizar treino',exact:true}).click(); await expect(page.getByRole('timer')).toHaveCount(1);
+    await page.getByRole('button',{name:'Pular',exact:true}).click();
+    await page.getByRole('button',{name:'Registrar série de Exercício 1 + Exercício 2: 1 restantes',exact:true}).click();
+    await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled(); await expect(page.getByRole('timer')).toHaveCount(0);
+    saved=await state(); expect(workout.exercises.every((item:any)=>saved.progress[item.id].completedSets[0]===2)).toBe(true);
+    await page.getByRole('button',{name:'Rever séries realizadas',exact:true}).click();
+    await page.getByTestId('student-execution-exercise').evaluate(element=>element.scrollIntoView({block:'center'}));
+    await page.screenshot({path:'data/biset-restored-retry.png',fullPage:true});
+  } finally { await teacher.close(); }
+});
 
 for(const theme of ['light','dark']) test(`carrossel bi-set compacto, dados, ajuda, desfazer e descanso em ${theme}`,async({page,browser})=>{
   test.setTimeout(120000);page.setDefaultTimeout(12000);const teacher=await browser.newContext();try{

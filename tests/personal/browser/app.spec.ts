@@ -12,7 +12,7 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
-for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`bi-set do aluno tem marcadores individuais e um descanso em ${theme}`, async ({ page, browser }) => {
+for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`bi-set do aluno registra o par com um toque e um descanso em ${theme}`, async ({ page, browser }) => {
   test.setTimeout(120000);
   const headers = { 'X-Requested-With': 'TaPago' }, teacher = await browser.newContext();
   await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
@@ -32,15 +32,21 @@ for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`
     await page.getByRole('link', { name: 'Abrir rotina Programa Bi-set', exact: true }).click();
     await page.getByRole('button', { name: 'Treino do par', exact: true }).click();
     const card=page.getByTestId('student-execution-exercise'), name='Supino do par + Remada do par';
-    const counter=(which:number,n:number)=>page.getByRole('button',{name:`Registrar s\u00e9rie de ${which===1?'Supino do par':'Remada do par'}: ${n} restantes`,exact:true});
+    const counter=(n:number)=>page.getByRole('button',{name:`Registrar s\u00e9rie de ${name}: ${n} restantes`,exact:true});
     await expect(card.getByText(name,{exact:true})).toBeVisible();
     await card.getByRole('button',{name:'Detalhes de '+name,exact:true}).click();
     await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
-    await counter(1,2).click();await expect(page.getByRole('timer')).toHaveCount(0);
-    await expect(counter(2,2)).toBeEnabled();await counter(2,2).click();await expect(page.getByRole('timer')).toHaveCount(1);
+    await expect(page.getByText('Treino principal',{exact:true})).toBeVisible();
+    await expect(card.getByRole('button',{name:/^Registrar série de /})).toHaveCount(1);
+    await counter(2).click();await expect(page.getByRole('timer')).toHaveCount(1);
     const execution=await(await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();expect(execution.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(execution.progress[workout.exercises[1].id].pending.next).toEqual([1]);
-    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1,1)).toBeEnabled();await counter(1,1).click();await counter(2,1).click();
+    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1)).toBeEnabled();await counter(1).click();
     await expect(page.getByRole('timer')).toHaveCount(0);await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
+    await page.getByRole('button',{name:'Rever séries realizadas',exact:true}).click();
+    await expect(card.getByRole('button',{name:name+': concluído',exact:true})).toBeVisible();
+    expect(await card.locator(':scope > div').first().evaluate(element=>getComputedStyle(element).backgroundColor)).toBe('rgb(198, 61, 8)');
+    await card.evaluate(element=>element.scrollIntoView({block:'center'}));
+    await page.screenshot({path:`data/biset-restored-${theme}.png`,fullPage:true});
   } finally { await teacher.close(); }
 });
 

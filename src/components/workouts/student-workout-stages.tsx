@@ -58,7 +58,7 @@ export function StudentWorkoutStages(props: Props) {
               {config && <Label size={11} muted>{config.internalRestSeconds ? `Intervalo: ${config.internalRestSeconds} s` : 'Sem intervalo entre exercícios'}{config.restSeconds ? ` · Entre séries: ${config.restSeconds} s` : ''}</Label>}
               {max > 1 && <Label size={11} muted>Série {Math.min(current + 1, max)} de {max} · {progress} de {block.items.length} exercícios concluídos nesta série</Label>}
               <View accessibilityLabel="Progresso dos exercícios da preparação" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 5 }}>
-                {block.items.map((item, index) => <View key={exerciseKey(item)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: exerciseKey(item) === activeId ? t.accent : t.controlBorder, backgroundColor: completed[index] > current || finished(item) ? t.successSoft : exerciseKey(item) === activeId ? t.accentSoft : t.background, alignItems: 'center', justifyContent: 'center' }}>{completed[index] > current || finished(item) ? <Check size={14} color={t.success} /> : <Label size={11}>{index + 1}</Label>}</View>{index < block.items.length - 1 && <View style={{ flex: 1, height: 1, backgroundColor: t.controlBorder }} />}</View>)}
+                {block.items.map((item, index) => <View key={exerciseKey(item)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: exerciseKey(item) === activeId ? t.accent : t.controlBorder, backgroundColor: completed[index] > current || finished(item) ? t.accentSoft : exerciseKey(item) === activeId ? t.accentSoft : t.background, alignItems: 'center', justifyContent: 'center' }}>{completed[index] > current || finished(item) ? <Check size={14} color={t.accent} /> : <Label size={11}>{index + 1}</Label>}</View>{index < block.items.length - 1 && <View style={{ flex: 1, height: 1, backgroundColor: t.controlBorder }} />}</View>)}
               </View>
               {block.items.map((item, index) => {
                 const id = exerciseKey(item), active = id === activeId, row = initialSeries(item)[0];
@@ -77,6 +77,6 @@ export function StudentWorkoutStages(props: Props) {
         </View>
       </ExerciseExpansion>
     </View>}
-    {!!main.length && <View style={{ gap: 12 }}>{!!prep.length && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dumbbell size={20} color={t.accent} /><Label bold size={17}>Treino principal</Label><View style={{ flex: 1, height: 1, backgroundColor: t.border }} /></View>}<StudentExerciseList {...props} items={main} /></View>}
+    {!!main.length && <View style={{ gap: 12 }}>{<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dumbbell size={20} color={t.accent} /><Label bold size={17}>Treino principal</Label><View style={{ flex: 1, height: 1, backgroundColor: t.border }} /></View>}<StudentExerciseList {...props} items={main} /></View>}
   </View>;
 }

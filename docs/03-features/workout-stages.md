@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "teacher", "student", "reviewer"],
   "sensitivity": "internal",
@@ -43,13 +43,15 @@ Bi-set exige dois participantes; tri-set, três; circuito, pelo menos três. Ess
 
 Métodos tipados usam as regras de shared/training-methods.ts e a implementação PHP equivalente. Bi-set e tri-set têm intervalo interno zero; circuito usa internalRestSeconds entre participantes e restSeconds entre séries completas. Não há descanso adicional automático ao final da última série combinada. Combinação livre percorre os participantes ainda pendentes de cada série, com os intervalos explícitos da configuração. Grupos antigos sem configuração conservam a política anterior: ordem individual e descanso após a sequência quando houver outra série. Zero é preservado e não cria cronômetro nem alarme.
 
-groupCompletionMode antigo permanece compatível como metadado de organização; não autoriza conclusão coletiva. A restrição que impedia um grupo antigo together de receber intervalo positivo foi removida, pois a execução atual confirma cada participante. Toda marcação envia um comando individual, versionado e idempotente, associado à sessão e ao exercício. O cabeçalho não envia comandos em lote.
+No treino principal, groupCompletionMode determina a marcação. Grupo como um exercício (together) com intervalo interno zero apresenta um único controle no cabeçalho; um toque percorre os participantes pendentes da série e inicia somente o descanso final. A confirmação usa os comandos individuais versionados e idempotentes existentes, em sequência, com bloqueio durante a operação. Em falha parcial, preserva o que foi confirmado e mantém o comando pendente para reenvio; não repete os participantes já registrados. A escolha individual mantém controles separados. Preparação/aquecimento e circuitos com intervalo interno positivo usam marcação individual. Bi-set sem escolha explícita conserva o padrão conjunto compatível dos grupos antigos.
 
 Mobilidade do tipo repetitions-time pode ser prescrita somente por tempo, com duração positiva e repetições vazias. Os demais tipos que exigem repetições mantêm essa exigência. O frontend e o PHP validam essa regra.
 
 ## Bloco do aluno
 
 StudentWorkoutStages separa os itens por stage, exibindo Preparação / Aquecimento somente quando há itens explícitos nessa etapa. O bloco usa chama, borda e halo discretos com tokens do tema, subtítulo, lista compacta e indicador de progresso por combinação. Cada linha possui posição, nome, repetições/tempo, vídeo real quando disponível e controle individual. Estado concluído e espera de intervalo vêm do progresso confirmado da sessão. Grupos diferentes têm indicadores distintos.
+
+Treino principal apresenta seu título e divisor mesmo quando não existe preparação. Combinações têm borda laranja, ícone de grupo e indicação da política de marcação, distinguindo-as dos exercícios avulsos. A conclusão dos cards e contadores volta a usar primaryAction/onPrimary em laranja; o progresso da preparação usa accent/accentSoft, sem o indicador verde introduzido na revisão anterior. Etapas antigas sem classificação explícita continuam no principal, sem inferência por nome ou categoria.
 
 Iniciar preparação chama o mecanismo existente de início ou retomada, sem registrar séries automaticamente, e abre o primeiro pendente. A visão expandida reutiliza StudentPrescription e ExerciseCombinationCarousel; retornar à lista não remove o progresso. Lista, carrossel e resumo consomem os mesmos registros de useStudentProgress. O bloco pode ser recolhido após conclusão e reaberto para consultar ou desfazer. Desfazer usa as regras anteriores do servidor, conservando os demais registros e atualizando a conclusão da etapa. A preparação não bloqueia obrigatoriamente o treino principal.
 

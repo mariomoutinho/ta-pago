@@ -74,6 +74,11 @@ export type GroupCompletionMode = 'individual' | 'together';
 export function groupCompletionMode(items: Prescription[]): GroupCompletionMode {
   return items[0]?.groupCompletionMode ?? (items[0]?.combination?.internalRestSeconds ? 'individual' : 'together');
 }
+/** A preparação é sempre individual; a marcação conjunta respeita a escolha e intervalo zero. */
+export function combinedExecutionControl(items: Prescription[]) {
+  return items.length > 1 && !!items[0].groupId && items.every(item => (item.stage ?? 'main') === 'main')
+    && groupCompletionMode(items) === 'together' && !items.some(item => item.combination?.internalRestSeconds);
+}
 export function combinationRestSeconds(items: Prescription[], round = 0) {
   const last = items[items.length - 1];
   if (!last) return 0;

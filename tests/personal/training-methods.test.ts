@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { combinationSchema, combinationRules, combinationTitle, combinationRestSeconds, combinationRound, dropSetSchema, groupCompletionMode, methodErrors, methodExecution, type Combination } from '../../shared/training-methods';
+import { combinationSchema, combinationRules, combinationTitle, combinationRestSeconds, combinationRound, combinedExecutionControl, dropSetSchema, groupCompletionMode, methodErrors, methodExecution, type Combination } from '../../shared/training-methods';
 import { copyPreparedWorkout, prescriptionSchema, workoutTemplateSchema, type Prescription } from '../../shared/workouts';
 import { transitionExecution, type ExecutionProgress } from '../../shared/student-execution';
 import { separateExercises } from '../../shared/workout-groups';
@@ -7,6 +7,15 @@ import { separateExercises } from '../../shared/workout-groups';
 const config = (method: Combination['method'] = 'bi-set'): Combination => ({ method, name: 'Combinação A', sets: 3, internalRestSeconds: method === 'circuit' ? 15 : 0, restSeconds: 60 });
 const member = (id: string, combination = config()): Prescription => ({ ...prescriptionSchema.parse({ exerciseId: id, groupId: 'group', combination, series: [{ sets: 3, repetitions: '8-12', load: 20, restSeconds: 90 }] }), id });
 const progress = (): ExecutionProgress => ({ prescription: '', date: '2026-12-07', completedSets: [0], version: 0 });
+it('restaura o controle conjunto do treino principal sem agrupar as marcações da preparação ou de circuitos com intervalo', () => {
+  const pair = [member('a'), member('b')];
+  expect(combinedExecutionControl(pair)).toBe(true);
+  expect(combinedExecutionControl(pair.map(item => ({ ...item, combination: null })))).toBe(true);
+  expect(combinedExecutionControl(pair.map(item => ({ ...item, stage: 'preparation' })))).toBe(false);
+  expect(combinedExecutionControl(pair.map(item => ({ ...item, stage: 'warmup' })))).toBe(false);
+  expect(combinedExecutionControl(pair.map(item => ({ ...item, groupCompletionMode: 'individual' })))).toBe(false);
+  expect(combinedExecutionControl([member('a', config('circuit')), member('b', config('circuit')), member('c', config('circuit'))].map(item => ({ ...item, groupCompletionMode: 'together' })))).toBe(false);
+});
 it('a marcação individual independe do descanso e preserva a compatibilidade dos grupos existentes',()=>{
   const members=Array.from({length:4},(_,i)=>({...member(String(i)),combination:null,groupCompletionMode:'individual' as const,series:[{sets:1,repetitions:'10',load:null,restSeconds:0}]}));
   expect(groupCompletionMode(members)).toBe('individual');expect(methodErrors(members)).toEqual([]);
