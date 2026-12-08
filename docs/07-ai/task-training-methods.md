@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -83,4 +83,10 @@ Validações bloqueiam métodos com quantidades inválidas, intervalos incompat�
 
 ## Publicação
 
-Push e deploy foram autorizados explicitamente pelo responsável após a solicitação inicial. O destino é `tapago.coletivopindorama.com.br`, com backend PHP/MySQL. A publicação está em preparação; será registrada após a confirmação remota. A migração é aditiva e limitada às colunas opcionais `WorkoutExercise.combination`, `WorkoutExercise.dropSet` e `User.editorPreferences`, após backup privado verificado. A suíte PHP completa e a validação física de alarmes permanecem limitações explícitas.
+Push e deploy foram autorizados explicitamente pelo responsável após a solicitação inicial. A revisão `3c4758051dad02c8c55683df69d77042bda65fad` foi enviada à branch `feat/capacitor-mobile-platform` e publicada em `https://tapago.coletivopindorama.com.br`, com backend PHP/MySQL.
+
+O atualizador exclusivo de CLI conferiu 76 arquivos, substituiu 16 e aplicou somente as três colunas opcionais `WorkoutExercise.combination`, `WorkoutExercise.dropSet` e `User.editorPreferences`. Antes da migração, criou e verificou backup privado dos arquivos, da configuração e do banco em `deploy-backups/current-3c47580-20261208-005403-fda11381`, dentro da pasta privada. O sufixo do backup usa UTC; a publicação ocorreu em 07/12/2026 no horário de São Paulo. Configuração, contas e sessões permaneceram iguais. Para rollback, restaurar somente os arquivos necessários, preservando as colunas aditivas e os dados atuais; não restaurar automaticamente o banco.
+
+O atualizador removeu a si próprio e sua ausência foi confirmada na listagem remota. O cron temporário foi excluído; restou somente o cron de notificações preexistente. A conferência HTTPS validou 49 arquivos públicos: hashes dos arquivos e, para PNGs recomprimidos pela hospedagem, dimensões e pixels idênticos ao original. `/`, `/perfil`, `/entrar` e `/api/health` responderam 200; a saúde retornou `status: ok`. O endpoint de sessão sem autenticação retornou 401. Nenhuma conta real foi utilizada para testar alterações de treino em produção.
+
+A suíte PHP completa e a validação física de alarmes permanecem limitações explícitas. As verificações documentais e de inventário passaram; a busca `knowledge:context` continuou impedida por `INVALID_EVIDENCE` ao comparar trecho documental com a fonte local, sem chamada de API paga.
