@@ -1,7 +1,11 @@
 import { ProfileHeader, ProfileHome, ProfileMenu } from "./profile-home";
+import { StudentDashboardHeader, StudentDashboardOptions } from './student-dashboard-header';
+import { StudentOverviewDashboard } from './student-overview-dashboard';
+import { useTheme } from '@/hooks/use-theme';
+import { useProfessionalBreadcrumb } from '../studio/professional-breadcrumb';
 import { WorkoutPlans } from "@/components/workouts/plans";
 import { useRef, useState } from "react";
-import { View, ScrollView } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useResource } from "@/features/personal/use-resource";
 import {
@@ -9,7 +13,6 @@ import {
   exportStudent,
   formatDate,
   message,
-  today,
 } from "@/features/personal/api";
 import type {
   Student,
@@ -53,6 +56,7 @@ const tabs = [
   "Histórico e observações",
 ];
 export function Profile({ studentView = false }: { studentView?: boolean }) {
+  const { width } = useWindowDimensions(), theme = useTheme();
   const accessLock = useRef(false);
   const [accessBusy, setAccessBusy] = useState(false);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -62,18 +66,13 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
     error,
     reload,
   } = useResource<Student>(`${prefix}/${id}`);
-  const { data: programs } = useResource<Program[]>(
-    studentView ? null : "/programs",
-  );
-  const { data: templates } = useResource<Template[]>(
-    studentView ? null : "/templates",
-  );
   const [tab, setTab] = useState("Início");
   const navigate = (destination: string) => {
     if (destination === "Treinos" && !studentView) router.push(`/alunos/${id}/treinos` as Href);
     else setTab(destination);
   };
   const [editing, setEditing] = useState(false);
+  const [options, setOptions] = useState(false);
   const [evaluation, setEvaluation] = useState<Evaluation | "new" | null>(null);
   const [record, setRecord] = useState<{
     kind: RecordKind;
@@ -86,11 +85,15 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
     description: string;
     run: () => Promise<void>;
   } | null>(null);
-  if (!student)
+  const { data: programs } = useResource<Program[]>(!studentView && (editing || !!evaluation) ? '/programs' : null);
+  const { data: templates } = useResource<Template[]>(!studentView && evaluation === 'new' ? '/templates' : null);
+  useProfessionalBreadcrumb(!studentView && student?.id === id ? student.name : undefined);
+  if (!student || student.id !== id)
     return (
-      <Page>
+      <Page contentStyle={studentView ? undefined : { maxWidth: '100%', padding: width < 600 ? 16 : 24, paddingTop: 24 }}>
         <Notice error>{error}</Notice>
-        {!error && <Notice>Carregando acompanhamento…</Notice>}
+        {!error && <View style={{ gap: 16 }}><View style={{ height: 92, borderRadius: 14, opacity: .12, backgroundColor: theme.backgroundSelected }}/><Notice>Carregando acompanhamento…</Notice></View>}
+        {!!error && <Button onPress={()=>void reload()}>Tentar carregar aluno</Button>}
         <Button
           variant="secondary"
           onPress={() =>
@@ -148,9 +151,9 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
     </View>
   );
   return (
-    <Page resetKey={tab}>
-      <ProfileHeader student={student} studentView={studentView} tab={tab} onNavigate={navigate}
-        onBack={() => router.push((studentView ? "/" : "/alunos") as Href)} />
+    <Page resetKey={tab} contentStyle={studentView ? undefined : { maxWidth: '100%', padding: width < 600 ? 16 : 24, paddingTop: width < 600 ? 16 : 24 }}>
+      {studentView ? <ProfileHeader student={student} studentView tab={tab} onNavigate={navigate}
+        onBack={() => router.push('/' as Href)} /> : <StudentDashboardHeader student={student} tab={tab} onNavigate={navigate} onOptions={()=>setOptions(true)}/>}
       <Notice error>{failure || error}</Notice>
       {student.linkStatus === "ended" && (
         <Notice>
@@ -158,8 +161,11 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
           para consulta, exportação ou exclusão.
         </Notice>
       )}
-      {tab === "Início" && <ProfileHome student={student} studentView={studentView}
-        onNavigate={navigate} onAddNote={() => add("note")} />}
+      {tab === "Início" && (studentView ? <ProfileHome student={student} studentView onNavigate={navigate} onAddNote={() => add('note')}/> : <StudentOverviewDashboard student={student} onNavigate={navigate} onAddNote={()=>add('note')}
+        notes={records('note').length ? list('note') : <Notice>Nenhuma anotação registrada.</Notice>}
+        training={<><Label size={13} muted>Registros manuais do acompanhamento. As sessões e atividades concluídas são contabilizadas no calendário.</Label>{header('Treinamentos','training')}<TrainingCharts records={records('training')}/>{list('training')}</>}
+        history={student.history.length ? <View style={{ gap: 12 }}>{student.history.slice(0,10).map(entry=><View key={entry.id} style={{ gap: 5 }}><Label size={13} bold>{entry.action}</Label><Label size={11} muted>{new Date(entry.createdAt).toLocaleString('pt-BR')}</Label><HistoricalDetail detail={entry.detail}/></View>)}</View> : <Notice>Nenhuma ocorrência registrada.</Notice>}/>) }
+      {options && !studentView && <Dialog title="Opções do aluno" onClose={()=>setOptions(false)} closeOnBackdrop><StudentDashboardOptions tabs={tabs} onEdit={()=>{setOptions(false);setEditing(true);}} onNavigate={destination=>{setOptions(false);navigate(destination);}} onBack={()=>{setOptions(false);router.push('/alunos' as Href);}}/></Dialog>}
       {tab === "Opções" && <ProfileMenu tabs={tabs} onNavigate={navigate}
         onEdit={studentView ? undefined : () => setEditing(true)} />}
       {tab === "Visão geral" && (

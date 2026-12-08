@@ -9,13 +9,17 @@ final class PrivateSessionImage {
 trait TrainingSessions {
     private function attendanceCalendar(array $student): array {
         $month=$_GET['month']??'';ensure(is_string($month)&&preg_match('/^[1-9]\d{3}-(0[1-9]|1[0-2])$/D',$month)===1,'Mês inválido');
-        $start=$month.'-01';$end=(new \DateTimeImmutable($start))->format('Y-m-t');
+        $start=$month.'-01';$end=(new \DateTimeImmutable($start))->format('Y-m-t');$today=$this->trainingDate();$since=(new \DateTimeImmutable($today))->modify('-27 days')->format('Y-m-d');$monthEnd=min($end,$today);
         $account=$student['linkStatus']==='active'?$student['accountId']:null;
-        $sessions=$account?$this->db->query("SELECT localDate FROM TrainingSession WHERE accountId=? AND status='COMPLETED' AND localDate>=? AND localDate<=?",[$account,$start,$end])->fetchAll(\PDO::FETCH_ASSOC):[];
-        $legacy=$this->db->query('SELECT c.completedOn AS localDate FROM WorkoutCompletion c JOIN Workout w ON w.id=c.workoutId JOIN WorkoutPlan p ON p.id=w.planId JOIN Student s ON s.id=p.studentId WHERE '.($account?'s.accountId=?':'s.id=?').' AND c.sessionId IS NULL AND c.completedOn>=? AND c.completedOn<=?',[$account??$student['id'],$start,$end])->fetchAll(\PDO::FETCH_ASSOC);
-        $manual=$account?[]:array_map(fn($r)=>['localDate'=>$r['date']],array_filter($this->db->rows('TrackingRecord',"studentId=? AND kind='training' AND date>=? AND date<=?",[$student['id'],$start,$end]),fn($r)=>($r['data']['status']??'')==='realizado'));
-        $days=[];foreach([...$sessions,...$legacy,...$manual] as $record){$date=$record['localDate'];$days[$date]=$days[$date]??['date'=>$date,'count'=>0];$days[$date]['count']++;}ksort($days);
-        return ['month'=>$month,'days'=>array_values($days),'total'=>count($sessions)+count($legacy)+count($manual)];
+        $sessions=$account?$this->db->query("SELECT localDate FROM TrainingSession WHERE accountId=? AND status='COMPLETED' AND ((localDate>=? AND localDate<=?) OR (localDate>=? AND localDate<=?))",[$account,$start,$monthEnd,$since,$today])->fetchAll(\PDO::FETCH_ASSOC):[];
+        $legacyBase=' FROM WorkoutCompletion c JOIN Workout w ON w.id=c.workoutId JOIN WorkoutPlan p ON p.id=w.planId JOIN Student s ON s.id=p.studentId WHERE '.($account?'s.accountId=?':'s.id=?').' AND c.sessionId IS NULL';
+        $legacy=$this->db->query('SELECT c.completedOn AS localDate'.$legacyBase.' AND ((c.completedOn>=? AND c.completedOn<=?) OR (c.completedOn>=? AND c.completedOn<=?))',[$account??$student['id'],$start,$monthEnd,$since,$today])->fetchAll(\PDO::FETCH_ASSOC);
+        $manual=$account?[]:array_map(fn($r)=>['localDate'=>$r['date']],array_filter($this->db->rows('TrackingRecord',"studentId=? AND kind='training' AND date<=?",[$student['id'],$today],'date DESC'),fn($r)=>($r['data']['status']??'')==='realizado'));
+        $lastSession=$account?$this->db->query("SELECT MAX(localDate) FROM TrainingSession WHERE accountId=? AND status='COMPLETED' AND localDate<=?",[$account,$today])->fetchColumn():null;
+        $lastLegacy=$this->db->query('SELECT MAX(c.completedOn)'.$legacyBase.' AND c.completedOn<=?',[$account??$student['id'],$today])->fetchColumn();
+        $lastDates=array_values(array_filter([$lastSession,$lastLegacy,$manual?reset($manual)['localDate']:null]));sort($lastDates);
+        $days=[];$total=0;$recent=0;foreach([...$sessions,...$legacy,...$manual] as $record){$date=$record['localDate'];if($date>=$since&&$date<=$today)$recent++;if($date<$start||$date>$monthEnd)continue;$total++;$days[$date]=$days[$date]??['date'=>$date,'count'=>0];$days[$date]['count']++;}ksort($days);
+        return ['month'=>$month,'days'=>array_values($days),'total'=>$total,'overview'=>['asOf'=>$today,'since'=>$since,'completedLast28Days'=>$recent,'weeklyAverage'=>$recent/4,'lastDate'=>$lastDates?end($lastDates):null,'source'=>$account?'sessions':'manual']];
     }
     private function trainingDate(?string $instant=null): string { return (new \DateTimeImmutable($instant??'now'))->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('Y-m-d'); }
     private function sessionPhotos(string $id): array { return array_map(fn($p)=>['id'=>$p['id'],'url'=>'/api/me/session-photos/'.$p['id'],'thumbnail'=>'/api/me/session-photos/'.$p['id'].'?thumbnail=1'],$this->db->query('SELECT id FROM TrainingSessionPhoto WHERE sessionId=? ORDER BY createdAt,id',[$id])->fetchAll(\PDO::FETCH_ASSOC)); }

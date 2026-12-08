@@ -135,6 +135,7 @@
     "php:social-test": "node scripts/php/social-test.mjs",
     "php:access-test": "node scripts/php/access-test.mjs",
     "php:plan-test": "node scripts/php/plan-lifecycle-test.mjs",
+    "php:dashboard-test": "node scripts/php/student-dashboard-test.mjs",
     "php:build": "node scripts/php/build.mjs",
     "php:package-check": "node scripts/php/validate-release.mjs",
     "php:package-test": "node --test scripts/php/release.test.mjs",

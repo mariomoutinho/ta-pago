@@ -1415,7 +1415,7 @@ for (const theme of ['dark', 'light']) test(`cadastro manual seleciona nasciment
   expect(saved.request().postDataJSON().phone).toBe("+5511912345678");
   const student = await saved.json();
   await page.waitForURL(`**/alunos/${student.id}`);
-  await page.getByRole("tab", { name: "Opções", exact: true }).click();
+  await page.getByRole("button", { name: "Opções do aluno", exact: true }).click();
   await page.getByRole("button", { name: "Editar cadastro", exact: true }).click();
   await expect(page.getByLabel('Data de nascimento', { exact: true })).toHaveValue('25/08/1990');
   await expect(page.getByLabel("Telefone", { exact: true })).toHaveValue("(11) 9 1234 5678");
@@ -1482,14 +1482,16 @@ for (const theme of ['light', 'dark']) test(`professor consulta frequência mens
   await db.trackingRecord.create({ data: { studentId: student.id, kind: 'training', date: today, data: { status: 'realizado' } } });
   await page.goto(base+'/alunos/'+student.id);
   const calendar = page.getByTestId('personal-attendance-calendar');
-  await expect(calendar.getByText('1 treino concluído neste mês · 1 dia treinado', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('student-metric-value-completed')).toHaveText('1');
+  await expect(page.getByTestId('student-metric-value-days')).toHaveText('1');
   await calendar.getByRole('button', { name: `${label}, Hoje, 1 treino concluído`, exact: true }).click();
   await expect(page.getByTestId('dialog-panel').getByText('Frequência do dia', { exact: true })).toBeVisible();
   await expect(page.getByTestId('dialog-panel').getByText('1 treino concluído', { exact: true })).toBeVisible();
   await page.getByTestId('dialog-backdrop').click({ position: { x: 5, y: 5 } });
   await expect(page.getByTestId('dialog-panel')).toHaveCount(0);
   await calendar.getByRole('button', { name: 'Mês anterior', exact: true }).click();
-  await expect(calendar.getByText('0 treinos concluídos neste mês · 0 dias treinados', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('student-metric-value-completed')).toHaveText('0');
+  await expect(page.getByTestId('student-metric-value-days')).toHaveText('0');
   await calendar.getByRole('button', { name: 'Próximo mês', exact: true }).click();
   await expect(calendar.getByRole('button', { name: new RegExp(`^${label}, Hoje, 1 treino`) })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -2273,7 +2275,7 @@ test("lista compacta busca nome, e-mail e telefone e filtra status", async ({
   });
 });
 
-test("perfil compacto preserva atalhos, opções e anotações", async ({ page }) => {
+test("dashboard do aluno preserva navegação, opções e anotações", async ({ page }) => {
   const headers = { "X-Requested-With": "TaPago" };
   await provisionBrowserPersonal(db, page.request, base, { headers, data: {
     name: "Personal Perfil", email: "profile-browser@example.com", password: "senha-ficticia-12345", role: "personal",
@@ -2284,22 +2286,24 @@ test("perfil compacto preserva atalhos, opções e anotações", async ({ page }
   const id = (await response.json()).id;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + `/alunos/${id}`);
-  await expect(page.getByRole("tab", { name: "Início", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Sem registros", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Anotações", exact: true }).click();
   await page.getByRole("button", { name: "Adicionar anotação", exact: true }).click();
   await page.getByLabel("Observação profissional *", { exact: true }).fill("Revisar evolução no próximo encontro.");
   await page.getByRole("button", { name: "Salvar registro", exact: true }).click();
   await expect(page.getByText("Revisar evolução no próximo encontro.", { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: "Anotações", exact: true }).click();
   await expect(page.getByText("Revisar evolução no próximo encontro.", { exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Opções", exact: true }).click();
+  await page.getByRole("button", { name: "Opções do aluno", exact: true }).click();
   await expect(page.getByRole("button", { name: "Editar cadastro", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Dados do aluno e vínculo", exact: true }).click();
   await expect(page.getByText("Condicionamento", { exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Início", exact: true }).click();
-  await page.getByRole("button", { name: "Avaliações", exact: true }).click();
+  await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
+  await page.getByRole("tab", { name: "Avaliações", exact: true }).click();
   await expect(page.getByRole("button", { name: "Nova avaliação", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Início", exact: true }).click();
+  await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   await expect(page.getByText("Frequência de treinos", { exact: true })).toBeVisible();

@@ -4,7 +4,7 @@
   "title": "Acompanhamento de alunos",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-08",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -12,6 +12,13 @@
   "indexable": true,
   "sources": [
     "src/components/personal/profile.tsx",
+    "src/components/personal/student-dashboard-header.tsx",
+    "src/components/personal/student-overview-dashboard.tsx",
+    "src/components/studio/professional-breadcrumb.tsx",
+    "shared/student-calendar.ts",
+    "tests/personal/student-dashboard.test.ts",
+    "tests/personal/browser/student-dashboard.spec.ts",
+    "backend-php/tests/student-dashboard.php",
     "src/components/personal/attendance-calendar.tsx",
     "src/components/student/workout-calendar.tsx",
     "server/attendance-calendar.ts",
@@ -33,7 +40,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.5.0",
+  "version": "4.6.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -73,11 +80,17 @@ Permitir ao professor cadastrar alunos e acompanhar treinos concluídos, corrida
 
 ## Frequência mensal implementada
 
-A ficha do aluno vista pelo professor apresenta calendário mensal no lugar dos círculos semanais. A grade compartilha o componente da área do aluno: domingo a sábado, mês em português, navegação entre meses, destaque para hoje, dias concluídos preenchidos e datas futuras discretas. O resumo informa atividades concluídas e dias treinados; ao tocar em uma data, abre uma janela central com a contagem do dia, fechada também ao tocar fora. A frequência semanal planejada permanece informada abaixo.
+A ficha profissional `/alunos/[id]` apresenta um dashboard fluido: identificação com iniciais, nome e situação real do vínculo; abas Visão geral, Treinos, Progresso e Avaliações; calendário e quatro indicadores; seções Progresso do aluno, Registros de treino, Histórico e observações e Anotações. No desktop, calendário e indicadores ficam lado a lado quando a área útil permite; em telas menores, são empilhados. O menu de três pontos preserva edição, dados e vínculo, exportação, convite, encerramento, exclusão e as áreas anteriores. Treinos abre a rota existente de prescrição; Progresso abre a evolução física existente, mantendo evolução técnica e adaptação social no menu.
+
+A grade compartilha o componente da área do aluno: domingo a sábado, mês em português, navegação entre meses, destaque para hoje, dias concluídos preenchidos e datas futuras discretas. Ao tocar em uma data, abre uma janela central com a contagem do dia, fechada também ao tocar fora. Registros de treino identifica explicitamente os registros manuais; o calendário contabiliza também sessões e atividades concluídas. As seções recolhíveis preservam seu estado após a primeira abertura.
 
 `GET /api/students/:id/workout-calendar?month=AAAA-MM`, implementado no Express e PHP, exige o professor responsável pela ficha e bloqueia vínculos encerrados. Para contas com vínculo ativo, agrega sessões concluídas e conclusões antigas sem sessão, da mesma forma que o calendário do aluno, sem contar duas vezes a conclusão de uma sessão. Inclui atividades complementares, múltiplas atividades por dia e histórico de outros meses. A consulta retorna somente datas e contagens, sem fotografias privadas, comentários ou prescrições. Fichas sem conta ativa continuam exibindo os registros manuais realizados e conclusões antigas de suas rotinas; ausências e previsões não contam como conclusão.
 
 Carregamento e falhas têm indicação explícita e opção de tentar novamente. Respostas de meses anteriores são descartadas ao navegar. O calendário é somente de consulta e usa os temas claro e escuro existentes; não altera contas, registros ou sessões de autenticação.
+
+Os quatro indicadores usam a mesma consulta autorizada do calendário: `total` são conclusões do mês selecionado; `days.length` são dias distintos desse mês; `overview.weeklyAverage` são conclusões dos últimos 28 dias divididas por quatro; `overview.lastDate` é a última conclusão válida até hoje, inclusive fora do mês e da janela recente. A data de referência usa America/Sao_Paulo. Sessões incompletas, abandonadas, futuras e conclusões já vinculadas a uma sessão não entram. Trocar o mês não altera a janela recente. A política anterior de fontes é mantida: conta ativa usa sessões mais conclusões antigas sem sessão; ficha sem conta ativa usa registros manuais realizados mais conclusões antigas. Não há soma de registros manuais de conta ativa com sessões, pois não existe vínculo que permita deduplicá-los.
+
+Não existe chat integrado nem foto no contrato profissional de `Student`: o cabeçalho usa iniciais e omite Enviar mensagem. O envio de credenciais pelo WhatsApp continua em Dados do aluno e vínculo. A consulta de frequência não expõe sessões privadas, fotografias ou APIs exclusivas do aluno. Nenhuma migração de banco é necessária para o dashboard.
 
 Validação: testes de integração Node e PHP/MySQL com contas sintéticas conferem contagens, atividade complementar, mês vazio/inválido, registros manuais, isolamento entre professores e bloqueio após encerramento. Testes de navegador verificam grade, consulta do dia, fechamento pelo fundo, navegação mensal e os dois temas em 393 px.
 

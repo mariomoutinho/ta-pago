@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const calendarMonthSchema = z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/, "Mês inválido");
-export type StudentCalendar = { month: string; days: { date: string; count: number; photos?: { id: string; thumbnail: string; url: string }[]; totalPhotos?: number }[]; total: number };
+export type AttendanceOverview = { asOf: string; since: string; completedLast28Days: number; weeklyAverage: number; lastDate: string | null; source: 'sessions' | 'manual' };
+export type StudentCalendar = { month: string; days: { date: string; count: number; photos?: { id: string; thumbnail: string; url: string }[]; totalPhotos?: number }[]; total: number; overview?: AttendanceOverview };
 
 export function monthRange(month: string) {
   calendarMonthSchema.parse(month);

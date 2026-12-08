@@ -30,6 +30,7 @@ import { Label, Notice } from "../personal/ui";
 import { EnrollmentNotifications } from "../personal/enrollment-notifications";
 import { IconButton, studioWebProps } from "./controls";
 import { StudioIcon } from "./icons";
+import { ProfessionalBreadcrumbProvider, useProfessionalBreadcrumbLabel } from './professional-breadcrumb';
 
 const routes: { href: string; label: string; icon: LucideIcon; admin?: boolean }[] = [
   { href: "/administracao", label: "Administração", icon: ShieldCheck, admin: true },
@@ -104,6 +105,7 @@ function StudioFrame({ children }: { children: ReactNode }) {
   function toggle() { setCollapsed(value => { const next = !value; if (Platform.OS === "web") { try { window.localStorage.setItem("tapago.studio.sidebar", next ? "collapsed" : "expanded"); } catch {} } return next; }); }
   async function exit() { setPending(true); setError(""); try { await logout(); } catch (e) { setError(message(e)); } finally { setPending(false); } }
   const current = routes.find(item => isActive(path, item.href))?.label ?? "Área profissional";
+  const breadcrumb = useProfessionalBreadcrumbLabel();
   return <SafeAreaView style={{ flex: 1, backgroundColor: t.canvas }}>
     <View style={{ flex: 1, flexDirection: "row" }}>
       {!mobile && <View style={{ width: collapsed ? Studio.collapsedSidebar : Studio.sidebar, zIndex: 20 }}><Sidebar collapsed={collapsed} close={() => {}} toggle={toggle} logout={() => void exit()} pending={pending} /></View>}
@@ -111,7 +113,7 @@ function StudioFrame({ children }: { children: ReactNode }) {
         <View style={{ height: mobile ? 72 : Studio.header, paddingHorizontal: mobile ? 20 : 48, backgroundColor: t.canvas, borderBottomWidth: 1, borderColor: t.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
             {mobile && <IconButton label="Abrir menu" expanded={drawer} onPress={() => setDrawer(true)}><Menu size={20} color={t.textSecondary} strokeWidth={Studio.strokeWidth} /></IconButton>}
-            {mobile ? <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: Fonts.sans, fontSize: 13, fontWeight: "600", color: t.text }}>{current}</Text></View> : <View accessibilityLabel={`Área profissional / ${current}`} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Label size={12} muted>Área profissional</Label><ChevronRight size={13} color={t.subtle} /><Label size={12} muted>{current}</Label></View>}
+            {mobile ? <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: Fonts.sans, fontSize: 13, fontWeight: "600", color: t.text }}>{current}</Text></View> : <View accessibilityLabel={`Área profissional / ${current}${breadcrumb ? ' / ' + breadcrumb : ''}`} style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}><Label size={12} muted>Área profissional</Label><ChevronRight size={13} color={t.subtle} /><Label size={12} muted>{current}</Label>{breadcrumb && <><ChevronRight size={13} color={t.subtle} /><Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: Fonts.sans, fontSize: 12, color: t.accent, fontWeight: '600' }}>{breadcrumb}</Text></>}</View>}
           </View>
           <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
             {!mobile && <View style={{ marginRight: 10, maxWidth: 200 }}><Text numberOfLines={1} style={{ fontFamily: Fonts.sans, color: t.text, fontSize: 12, fontWeight: "600" }}>{user?.name}</Text><Label size={10} muted>{user?.isAdmin ? "Administrador" : "Personal"}</Label></View>}
@@ -134,5 +136,5 @@ function StudioFrame({ children }: { children: ReactNode }) {
 
 export function ProfessionalLayout({ children }: { children: ReactNode }) {
   const { scheme } = useThemePreference();
-  return <ThemeOverrideContext.Provider value={StudioColors[scheme]}><StudioFrame>{children}</StudioFrame></ThemeOverrideContext.Provider>;
+  return <ThemeOverrideContext.Provider value={StudioColors[scheme]}><ProfessionalBreadcrumbProvider><StudioFrame>{children}</StudioFrame></ProfessionalBreadcrumbProvider></ThemeOverrideContext.Provider>;
 }

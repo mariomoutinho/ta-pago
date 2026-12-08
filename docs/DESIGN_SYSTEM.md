@@ -9,13 +9,16 @@
   "tags": ["design", "accessibility", "theme"],
   "indexable": true,
   "sources": [
+    "src/components/personal/student-dashboard-header.tsx",
+    "src/components/personal/student-overview-dashboard.tsx",
+    "src/components/studio/professional-breadcrumb.tsx",
     "src/components/student/floating-bottom-navigation.tsx",
     "src/components/student/navigation-inset.ts",
     "tests/personal/browser/floating-navigation.spec.ts","src/constants/palette.ts", "src/constants/theme.ts", "src/constants/studio.ts", "src/constants/focus.ts", "src/hooks/theme-preference.tsx", "src/components/personal/brand.tsx", "src/components/personal/ui.tsx", "src/components/student/routine-banner.tsx", "scripts/branding/prepare-assets.mjs", "scripts/branding/check-contrast.mjs", "tests/personal/browser/warm-brand.spec.ts", "app.json", "scripts/php/pwa.mjs"],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -31,6 +34,8 @@
 A identidade usa laranja, creme, areia, marfim e carvão quente para transmitir movimento, constância e pertencimento. A migração conserva tipografia, composição, navegação, fotografias e regras de negócio. O aplicativo mantém um único gerenciamento de temas: AppThemeProvider, com preferência persistida, Colors e os aliases StudioColors e FocusColors.
 
 ## Paleta e tokens
+
+O acompanhamento individual profissional usa a largura útil após a barra lateral, com 24 px de padding no desktop e 16 px no celular. O cabeçalho de identificação mantém uma curva e um gradiente discretos derivados de `brand`; abas ativas, ícones e indicadores usam `accent`/`accentSoft`, enquanto o vínculo ativo usa os tokens semânticos de sucesso. Calendário e quatro métricas compartilham altura quando lado a lado. As seções inferiores são linhas compactas com ícones Lucide, sem reproduzir a barra inferior do aluno. Os dois temas reutilizam os mesmos tokens, sem alterações na paleta.
 
 O arquivo [palette.ts](../src/constants/palette.ts) é a fonte central, também consumida pelos scripts de recursos institucionais. `theme.ts` mantém a API pública Colors e os tokens de tipografia e espaçamento.
 
