@@ -131,7 +131,6 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
       <Label bold>{selectedItems.length} exercício(s) selecionado(s)</Label>
       <View style={[s.row, { gap: 8, marginTop: 8 }]}>
         <Button label="Combinar selecionados" disabled={disabled || selectedItems.length < 2 || selectedItems.some(item => !!item.combination || !!item.dropSet)} onPress={combineSelection}>Combinar</Button>
-        {(['bi-set', 'tri-set', 'circuit'] as const).map(method => <Button key={method} variant="secondary" disabled={disabled || selectedItems.some(item => !!item.groupId || !!item.dropSet) || (method === 'bi-set' ? selectedItems.length !== 2 : method === 'tri-set' ? selectedItems.length !== 3 : selectedItems.length < 3)} onPress={() => setConfiguring({ members: selectedItems, method })}>{methodNames[method]}</Button>)}
         <Button disabled={disabled} variant="secondary" onPress={() => setMoving(new Set(selectedItems.map(exerciseKey)))}>Mover para etapa</Button>
         <Button label="Excluir selecionados" disabled={disabled} variant="danger" onPress={() => setRemove(new Set(selectedItems.map(exerciseKey)))}>Excluir</Button>
         {selectedItems.some(item => item.groupId) && <Button disabled={disabled} variant="secondary" onPress={() => void apply(detachSelectedExercises(items, new Set(selectedItems.map(exerciseKey))), "separate").catch(() => {})}>Separar selecionados</Button>}
