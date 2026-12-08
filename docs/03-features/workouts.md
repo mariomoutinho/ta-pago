@@ -159,7 +159,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.25.0",
+  "version": "12.26.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -467,6 +467,8 @@ Ao selecionar uma ocorrência, a barra normal é substituída por Combinar e Exc
 Dentro do grupo expandido, cada membro possui checkbox, handle, detalhes e menu próprios. É possível reordenar internamente, retirar um membro preservando sua prescrição, mover uma ocorrência existente para o grupo ou adicionar outra pela biblioteca e pelo formulário de prescrição existentes. Separar todos mantém os exercícios e a ordem; grupos unitários são dissolvidos. Duplicar cria outra ocorrência com cópia independente das séries. Editar usa PrescriptionForm.
 
 No aluno, a escolha explícita de marcação individual mostra um controle por exercício mesmo com a combinação recolhida. O cabeçalho desse grupo não apresenta contador conjunto clicável. Ao expandir, o carrossel mantém o controle individual do exercício visível. A marcação conjunta continua exclusiva dos grupos configurados para isso; cada clique individual registra somente o participante correspondente, respeitando a sequência e os descansos prescritos.
+
+A leitura do modo considera todos os integrantes: qualquer escolha explícita individual veta a marcação conjunta, inclusive se o primeiro membro de dados antigos estiver divergente ou sem modo. A ordem dos integrantes não pode sobrepor essa escolha. O resumo da execução também não renderiza contador agregado para marcação individual. As validações de gravação continuam exigindo o mesmo modo em todos os membros; não há alteração automática de registros antigos. Os testes de quatro exercícios verificam ausência de botão coletivo, cabeçalho sem efeito no progresso e registro de somente um participante por clique, com recarga nos dois temas.
 
 O editor organiza a ficha em Preparação, Aquecimento e Treino principal, nessa ordem, com títulos e divisórias distintos. Cada cartão editável, individual ou combinado, oferece Etapa com o destino atual e acesso direto a Mover para etapa. A seleção múltipla e os menus conservam a mesma ação. Mover uma combinação preserva seus membros e prescrições; mover um exercício independente não cria grupo. A interface confirma o destino, bloqueia a repetição durante o salvamento e mantém o seletor aberto com o erro caso a gravação falhe. O aluno também vê os títulos de Preparação e Aquecimento dentro do bloco inicial, antes do treino principal. A alteração reutiliza o campo stage; não cria sessão de execução nem exige migração.
 

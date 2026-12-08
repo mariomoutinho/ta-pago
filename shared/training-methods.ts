@@ -72,6 +72,7 @@ export const combinationTitle = (items: Prescription[]) => items.map(item => ite
 export type GroupCompletionMode = 'individual' | 'together';
 /** A escolha explícita independe do descanso; grupos antigos mantêm o comportamento anterior. */
 export function groupCompletionMode(items: Prescription[]): GroupCompletionMode {
+  if (items.some(item => item.groupCompletionMode === 'individual')) return 'individual';
   return items[0]?.groupCompletionMode ?? (items[0]?.combination?.internalRestSeconds ? 'individual' : 'together');
 }
 /** A preparação é sempre individual; a marcação conjunta respeita a escolha e intervalo zero. */

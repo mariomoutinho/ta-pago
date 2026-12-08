@@ -14,7 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Prescription, WorkoutData, PendingSet } from '../../../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../../../shared/workout-progress';
 import { executionTotals } from '../../../shared/workout-execution';
-import { methodExecution, combinedExecutionControl, combinationRound, combinationTitle } from '../../../shared/training-methods';
+import { methodExecution, combinedExecutionControl, combinationRound, combinationTitle, groupCompletionMode } from '../../../shared/training-methods';
 import { workoutStage } from '../../../shared/workout-stages';
 import { pendingMilliseconds, type ExecutionProgress, type ExecutionCommand } from '../../../shared/student-execution';
 import type { TrainingSession } from '../../../shared/training-session';
@@ -150,6 +150,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
     repetitionValue: (id: string, row: number) => repetitionDrafts.current[id]?.[row] ?? '',
     expected: (items: Prescription[]) => !ready ? undefined : state.active && items.some(item => item.id === state.active!.itemId) ? state.active.itemId : items.find(item => !finished(item) && methodExecution(workout.exercises,item,state.progress)?.allowed !== false)?.id,
     summary: (items: Prescription[]) => {
+      if (groupCompletionMode(items) === 'individual') return null;
       const remaining = Math.max(0,...items.map(item => prescribedSets(item).reduce((n,total,i) => n + total - counts(item)[i],0)));
       if (combinedExecutionControl(items)) return <SetCounter name={combinationTitle(items)} remaining={remaining} disabled={!canMark || !!state.active} register={() => {
         const groupKey = 'group:' + items[0].groupId;

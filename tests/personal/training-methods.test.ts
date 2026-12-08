@@ -7,6 +7,15 @@ import { separateExercises } from '../../shared/workout-groups';
 const config = (method: Combination['method'] = 'bi-set'): Combination => ({ method, name: 'Combinação A', sets: 3, internalRestSeconds: method === 'circuit' ? 15 : 0, restSeconds: 60 });
 const member = (id: string, combination = config()): Prescription => ({ ...prescriptionSchema.parse({ exerciseId: id, groupId: 'group', combination, series: [{ sets: 3, repetitions: '8-12', load: 20, restSeconds: 90 }] }), id });
 const progress = (): ExecutionProgress => ({ prescription: '', date: '2026-12-07', completedSets: [0], version: 0 });
+it('a escolha individual de qualquer integrante impede a marcação conjunta de quatro exercícios', () => {
+  const members = ['a', 'b', 'c', 'd'].map(id => ({ ...member(id), combination: null, groupCompletionMode: 'individual' as 'individual' | 'together' | null }));
+  for (const first of ['together', null] as const) {
+    const mixed = members.map((item, index) => index ? item : { ...item, groupCompletionMode: first });
+    expect(groupCompletionMode(mixed)).toBe('individual');
+    expect(combinedExecutionControl(mixed)).toBe(false);
+    expect(combinedExecutionControl([...mixed].reverse())).toBe(false);
+  }
+});
 it('restaura o controle conjunto do treino principal sem agrupar as marcações da preparação ou de circuitos com intervalo', () => {
   const pair = [member('a'), member('b')];
   expect(combinedExecutionControl(pair)).toBe(true);
