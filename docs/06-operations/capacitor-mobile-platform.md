@@ -19,6 +19,9 @@
     "native-capacitor/android/app/src/main/AndroidManifest.xml",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/TaPagoPlatformPlugin.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/NativeApi.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoDownload.java",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoPlayer.java",
+    "src/components/workouts/exercise-video.web.tsx",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/LegacyStorage.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/WorkoutTimerService.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/RestAlarmInteraction.java",
@@ -28,7 +31,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -201,6 +204,14 @@ Versão de testes 1.2.1, código 10201, com o mesmo pacote paralelo e assinatura
 O roteiro `node scripts/capacitor/test-android.mjs --alarm-persistence` verifica reprodução por mais de 6,5 segundos, preservação após clear automático e reenvio do prazo, e parada por interação no app, notificação e tela acesa. Inclui o serviço de reserva AlarmManager. O teste de dez intervalos agora confirma cada alarme explicitamente antes de verificar a liberação de foco. Os ensaios históricos de Doze acima permanecem inconclusivos.
 
 Ensaio desta correção no emulador Android 17/API 37: quatro cenários aprovados (`touch`, `notification`, `screen`, `fallback`), com `passed=true` na instrumentação. Build/lint e 13 testes Java aprovados; TypeScript, validação de 70 documentos, inventário e manifestos aprovados. `docs:test` permanece em 31/33 e `code:test` em 17/20 pelas falhas preexistentes de symlink EPERM do Windows. APK preview 1.2.1 assinado com o mesmo certificado e cópia local conferida por SHA-256. Não se executou teste físico nesta correção nem se revalidaram os dez intervalos sob Doze.
+
+## Reprodução alternativa de vídeos enviados — 08/12/2026
+
+O APK de testes 1.2.4 adiciona Reproduzir pelo Android na janela de vídeos MP4 privados. Essa ação usa o player nativo do sistema e mantém o player web disponível. O plugin aceita exclusivamente o caminho de um vídeo de exercício, autentica a requisição no servidor já configurado e bloqueia redirecionamentos. Não aceita URLs arbitrárias nem envia tokens ao JavaScript ou a outros aplicativos. O download usa arquivo temporário privado, limite de 25 MB, timeout e conferência de tamanho; o arquivo é removido ao fechar o player ou em falhas de carregamento.
+
+O player oferece reprodução, pausa, avanço, controle de som e fechamento. Inicia sem áudio e sem disputar foco de áudio. Erros distinguem sessão expirada, vídeo indisponível para a conta, resposta inválida, download incompleto e falha de decodificação. A recomendação de formato é MP4 com H.264/AAC; o contêiner MP4 sozinho não garante compatibilidade de codecs com todo aparelho. Não há transcodificação automática ou modificação dos arquivos enviados.
+
+O roteiro `node scripts/capacitor/test-android.mjs --exercise-video` usa um MP4 sintético no emulador para verificar reprodução, pausa, avanço e remoção do temporário ao fechar. Os testes Java validam limites, acesso negado, redirecionamentos e arquivos incompletos. Esse roteiro não confirma a reprodução de um arquivo particular do usuário, nem substitui teste em aparelho físico.
 
 ## Referências oficiais
 

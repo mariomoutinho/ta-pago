@@ -13,11 +13,35 @@ import org.json.JSONObject;
 public class TaPagoPlatformPlugin extends Plugin {
     private final java.util.concurrent.ExecutorService worker = Executors.newFixedThreadPool(3);
     private final java.util.Set<String> selectedVideos = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final java.util.concurrent.atomic.AtomicBoolean videoBusy = new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile boolean destroyed;
+    private android.app.Dialog videoDialog;
+    private volatile String videoRequest = "";
+    private volatile boolean videoCancelled;
     @PluginMethod public void request(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             try {
                 MainActivity activity = (MainActivity) getActivity();
                 String action = call.getString("action", "");
+                if (action.equals("cancelExerciseVideo")) {
+                    if (videoRequest.equals(call.getString("requestId", ""))) videoCancelled = true;
+                    call.resolve(); return;
+                }
+                if (action.equals("playExerciseVideo")) {
+                    String path = ExerciseVideoDownload.path(call.getString("path", ""));
+                    if (!videoBusy.compareAndSet(false, true)) { call.reject("Já existe um vídeo carregando ou aberto."); return; }
+                    videoRequest = call.getString("requestId", ""); videoCancelled = false;
+                    worker.execute(() -> {
+                        try {
+                            java.io.File file = new NativeApi(getContext()).exerciseVideo(path);
+                            activity.runOnUiThread(() -> {
+                                if (destroyed || videoCancelled || activity.isFinishing()) { file.delete(); videoBusy.set(false); call.reject("Carregamento do vídeo cancelado."); return; }
+                                try { videoDialog = ExerciseVideoPlayer.show(activity, file, () -> { videoDialog = null; videoBusy.set(false); }); call.resolve(); }
+                                catch (Exception failure) { file.delete(); videoBusy.set(false); call.reject("Não foi possível abrir o player Android."); }
+                            });
+                        } catch (Exception failure) { videoBusy.set(false); call.reject(failure instanceof java.io.IOException ? failure.getMessage() : "Não foi possível carregar o vídeo no Android."); }
+                    }); return;
+                }
                 if (action.equals("pickVideo")) {
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     startActivityForResult(call, intent, "videoResult"); return;
@@ -112,5 +136,5 @@ public class TaPagoPlatformPlugin extends Plugin {
             if (editor.commit()) call.resolve(); else call.reject("Não foi possível preservar o treino neste aparelho.");
         }
     }
-    @Override protected void handleOnDestroy() { worker.shutdown(); }
+    @Override protected void handleOnDestroy() { destroyed = true; if (videoDialog != null) videoDialog.dismiss(); worker.shutdownNow(); }
 }

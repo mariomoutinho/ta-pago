@@ -23,6 +23,7 @@ public class CapacitorDeliveryTest extends Instrumentation {
                 case "smoke": smoke(); break;
                 case "api": api(); break;
                 case "alarmPersistence": alarmPersistence(); break;
+                case "exerciseVideo": exerciseVideo(); break;
                 default: throw new IllegalArgumentException("Teste desconhecido");
             }
             result.putString("passed", "true"); finish(Activity.RESULT_OK, result);
@@ -77,6 +78,21 @@ public class CapacitorDeliveryTest extends Instrumentation {
         check(CookieManager.getInstance().getCookie(NavigationPolicy.ORIGIN).contains(SYNTHETIC_TOKEN), "Cookie antigo foi apagado");
     }
     private void smoke() throws Exception { smoke((MainActivity) launch()); }
+    private void exerciseVideo() throws Exception {
+        MainActivity activity=(MainActivity)launch();
+        java.io.File file=java.io.File.createTempFile("exercise-video-test-", ".mp4",activity.getCacheDir());
+        try(var input=getContext().getAssets().open("exercise.mp4");var output=new java.io.FileOutputStream(file)){input.transferTo(output);}
+        android.app.Dialog[] dialog={null}; android.widget.VideoView[] video={null}; boolean[] released={false};
+        try{
+            runOnMainSync(()->{dialog[0]=ExerciseVideoPlayer.show(activity,file,()->released[0]=true);video[0]=dialog[0].getWindow().getDecorView().findViewWithTag("exercise-native-player");});
+            long deadline=SystemClock.elapsedRealtime()+15000;boolean[] played={false};
+            while(!played[0]&&SystemClock.elapsedRealtime()<deadline){runOnMainSync(()->played[0]=video[0].isPlaying()&&video[0].getCurrentPosition()>100&&video[0].getDuration()>0);Thread.sleep(50);}
+            check(played[0],"O player nativo não reproduziu o MP4 sintético");
+            runOnMainSync(()->{video[0].pause();video[0].seekTo(500);});Thread.sleep(300);
+            int[] position={0};runOnMainSync(()->position[0]=video[0].getCurrentPosition());check(position[0]>=400,"Não foi possível avançar o vídeo");
+            runOnMainSync(()->dialog[0].dismiss());check(released[0]&&!file.exists(),"Arquivo temporário não foi removido ao fechar");
+        }finally{if(dialog[0]!=null)runOnMainSync(()->dialog[0].dismiss());file.delete();}
+    }
     private void api() throws Exception {
         MainActivity activity = (MainActivity) launch(); activity.migration.get(20, TimeUnit.SECONDS);
         NativeApi.Result result = new NativeApi(activity).request("/api/auth/status", "GET", null);

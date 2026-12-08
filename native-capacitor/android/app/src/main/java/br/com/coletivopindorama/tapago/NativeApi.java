@@ -41,6 +41,17 @@ final class NativeApi {
             });
         } catch (Exception failure) { connection.disconnect(); throw failure; }
     }
+    File exerciseVideo(String path) throws Exception {
+        ExerciseVideoDownload.path(path);
+        HttpURLConnection connection = (HttpURLConnection) new URL(NavigationPolicy.ORIGIN + path).openConnection();
+        ScheduledFuture<?> deadline = DEADLINES.schedule(connection::disconnect, 90, TimeUnit.SECONDS);
+        try {
+            connection.setInstanceFollowRedirects(false); connection.setConnectTimeout(10000); connection.setReadTimeout(20000);
+            connection.setRequestProperty("X-Requested-With", "TaPago"); connection.setRequestProperty("Accept-Encoding", "identity");
+            if (authenticate(connection).isEmpty()) throw new IOException("Entre novamente na sua conta para carregar o vídeo.");
+            return ExerciseVideoDownload.copy(connection, context.getCacheDir());
+        } finally { deadline.cancel(false); connection.disconnect(); }
+    }
     JSONObject uploadVideo(android.net.Uri uri) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(NavigationPolicy.ORIGIN + "/api/exercise-videos").openConnection();
         ScheduledFuture<?> deadline = DEADLINES.schedule(connection::disconnect, 180, TimeUnit.SECONDS);
