@@ -74,7 +74,7 @@ export function StudentWorkoutStages(props: Props) {
             </View>;
           })}
           {!done && <Button disabled={props.busy} onPress={async () => { if (await props.startPreparation()) { const target = activeId ?? prep.find(item => !finished(item))?.id; if (target) select(target); } }}>{props.sessionRunning ? 'Continuar preparação' : 'Iniciar preparação'}</Button>}
-          {activeBlock && <View style={{ gap: 8 }}><Button variant="secondary" onPress={() => setSelection(undefined)}>Voltar à lista da preparação</Button>{activeBlock.groupId ? <ExerciseCombinationCarousel items={activeBlock.items} navigation={focus} expectedId={selected} control={completion} render={(item, context) => <>{details(item, context)}{undo(item)}</>} /> : <View style={{ gap: 8 }}>{details(activeBlock.items[0], selected)}{completion(activeBlock.items[0])}{undo(activeBlock.items[0])}</View>}</View>}
+          {activeBlock && <View style={{ gap: 8 }}><Button variant="secondary" onPress={() => setSelection(undefined)}>Voltar à lista da preparação</Button>{activeBlock.groupId ? <ExerciseCombinationCarousel surfaceColor={t.background} items={activeBlock.items} navigation={focus} expectedId={selected} control={completion} render={(item, context) => <>{details(item, context)}{undo(item)}</>} /> : <View style={{ gap: 8 }}>{details(activeBlock.items[0], selected)}{completion(activeBlock.items[0])}{undo(activeBlock.items[0])}</View>}</View>}
         </View>
       </ExerciseExpansion>
     </View>}

@@ -115,6 +115,8 @@
     "src/components/workouts/exercise-video.tsx",
     "src/components/workouts/group-completion-dialog.tsx",
     "src/components/workouts/exercise-combination-carousel.tsx",
+    "src/components/workouts/carousel-affordance.tsx",
+    "src/features/personal/carousel-guidance.ts",
     "src/components/student/layout.tsx",
     "src/constants/focus.ts",
     "src/components/workouts/contextual-info.web.tsx",
@@ -159,7 +161,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.27.1",
+  "version": "12.28.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -552,7 +554,11 @@ Limitações de validação: o lint global mantém oito erros e 14 avisos em out
 
 ## Execução horizontal compacta do aluno
 
-Os grupos tipados e os grupos de mobilidade/alongamento sem método usam ExerciseCombinationCarousel com painéis persistentes, prévia lateral, setas, pontos, encaixe e altura medida pelo conteúdo visível. Exercícios individuais usam as mesmas métricas, sem carrossel. Campos aplicáveis de séries, repetições/tempo e carga ficam em colunas responsivas. O informe de carga aparece em ajuda contextual ancorada, fechada por navegação, Escape, blur ou toque externo. O vídeo usa o visualizador existente.
+Os grupos tipados e os grupos de mobilidade/alongamento sem método usam ExerciseCombinationCarousel com painéis persistentes, prévia lateral, encaixe e altura medida pelo conteúdo visível. Não há setas, pontos ou texto de posição abaixo dos cards. O primeiro card mostra parte do seguinte à direita; o último mostra o anterior à esquerda; os intermediários mostram ambos. Gradientes SVG de 22 dp usam o fundo do tema e iluminação suave de brand, somente nas direções em que há conteúdo fora da janela, sem interceptar interação. Exercícios individuais usam as mesmas métricas, sem carrossel ou decoração lateral. Campos aplicáveis de séries, repetições/tempo e carga ficam em colunas responsivas. O informe de carga aparece em ajuda contextual ancorada, fechada por navegação, Escape, blur ou toque externo. O vídeo usa o visualizador existente.
+
+Uma mão com seta curva orienta o gesto sobre a lateral do carrossel por aproximadamente 2,4 segundos, sem reservar espaço e sem repetição contínua. Um deslize horizontal válido interrompe a dica e salva sua compreensão por conta nos mesmos adaptadores da preferência de tema: localStorage na web/PWA, Preferences no Capacitor e SecureStore no Expo nativo. Sem armazenamento, mantém a compreensão em memória. A dica não é reoferecida ao reabrir combinações na mesma sessão; após aprendizado persistido, não reaparece na recarga. Movimento reduzido dispensa a animação e mantém os indicadores estáticos. Preparação e aquecimento usam o mesmo componente, com a superfície do contêiner como fundo do gradiente.
+
+Toque, trackpad e arraste horizontal com mouse preservam rolagem vertical. Campos e controles interativos não iniciam o arraste. Setas do teclado, Home e End navegam dentro dos limites; os botões anterior/próximo continuam disponíveis para leitores de tela e aparecem sobre a lateral apenas ao receber foco de teclado, sem barra permanente. A navegação manual nunca conclui séries. O foco por avanço automático permanece integrado à execução existente.
 
 Carga digitada, repetições e progresso são associados ao ID da prescrição; navegar não conclui séries nem reinicia o descanso. O cronômetro auxiliar de execução usa o tempo prescrito, guarda deadline ou tempo pausado e avisa ao terminar, sem registrar conclusão. Cronômetros de descanso e alarmes continuam no fluxo existente. Não há alteração de banco de dados.
 

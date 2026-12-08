@@ -5,28 +5,120 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
 import { createDb } from '../../../server/db';
-import { createTestApp, provisionBrowserPersonal } from '../fixtures';
+import { createHash, randomBytes } from 'node:crypto';
+import { createTestApp, provisionPersonal } from '../fixtures';
 const folder = mkdtempSync(path.join(tmpdir(), 'tapago-carousel-')), url = `file:${folder}/test.db`, db = createDb(url), base = 'http://127.0.0.1:3227', headers = {'X-Requested-With':'TaPago'};
 let server: Server, sequence = 0;
 test.beforeAll(async () => { writeFileSync(path.join(folder,'test.db'),''); execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'}); process.env.PERSONAL_APP_ORIGINS=base; server=createTestApp(db).listen(3227,'127.0.0.1'); });
 test.afterAll(async () => { await new Promise<void>(resolve=>server.close(()=>resolve())); await db.$disconnect(); rmSync(folder,{recursive:true,force:true}); });
 
-async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false, together = false, start = true, groupRest = 120, legacyRest = 0, exerciseRest?: number) {
+async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false, together = false, start = true, groupRest = 120, legacyRest = 0, exerciseRest?: number, stage?: 'preparation'|'warmup') {
   const suffix=++sequence;
-  await provisionBrowserPersonal(db,teacher.request,base,{headers,data:{name:'Professor carrossel',email:`carousel-owner-${suffix}@example.test`,password:'teste123',role:'personal'}});
+  const owner=await provisionPersonal(db,{name:'Professor carrossel',email:`carousel-owner-${suffix}@example.test`,password:'teste123'});
+  const signIn=async(context:BrowserContext,userId:string)=>{const token=randomBytes(32).toString('hex');await db.session.create({data:{id:createHash('sha256').update(token).digest('hex'),userId,expiresAt:new Date(Date.now()+86400000)}});await context.addCookies([{name:'tapago_session',value:token,url:base,httpOnly:true,sameSite:'Strict'}]);};
+  await signIn(teacher,owner.id);
   const student=(await(await teacher.request.post(base+'/api/students',{headers,data:{name:'Aluno carrossel',startDate:'2026-01-01'}})).json());
-  const registration=await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno carrossel',email:`carousel-pupil-${suffix}@example.test`,password:'teste123',role:'student'}});expect(registration.status()).toBe(201);const account=(await registration.json()).user;
+  const account=await db.user.create({data:{name:'Aluno carrossel',email:`carousel-pupil-${suffix}@example.test`,role:'student',passwordHash:owner.passwordHash}});
+  await signIn(page.context(),account.id);
   await db.student.update({where:{id:student.id},data:{accountId:account.id,linkStatus:'active'}});
   const exercises=[];for(let i=1;i<=count;i++) exercises.push(await(await teacher.request.post(base+'/api/exercises',{headers,data:{name:`Exercício ${i}`,category:timed||mobility?'Mobilidade':'Musculação',videoUrl:'https://www.youtube.com/watch?v=aqz-KE-bpKQ'}})).json());
-  const response=await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina carrossel',objective:'Treino',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{name:'Treino carrossel',exercises:exercises.map(exercise=>({exerciseId:exercise.id,...(exerciseRest===undefined?{}:{restSeconds:exerciseRest}),...(count>1?{groupId:'carousel',groupCompletionMode:together?'together':'individual'}:{}),...(method?{groupCompletionMode:together?'together':'individual',combination:{method,name:'Combinação',sets,internalRestSeconds:internal,restSeconds:groupRest}}:{}),series:[{type:timed?'time-incline':mobility?'repetitions-time':'repetitions-load',sets,repetitions:timed?'':'8-12',load:timed||mobility?null:20,restSeconds:count>1?legacyRest:60,...(timed?{durationSeconds:1}:{})}]}))}]}});
+  const response=await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina carrossel',objective:'Treino',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{name:'Treino carrossel',exercises:exercises.map(exercise=>({exerciseId:exercise.id,...(stage?{stage}:{}),...(exerciseRest===undefined?{}:{restSeconds:exerciseRest}),...(count>1?{groupId:'carousel',groupCompletionMode:together?'together':'individual'}:{}),...(method?{groupCompletionMode:together?'together':'individual',combination:{method,name:'Combinação',sets,internalRestSeconds:internal,restSeconds:groupRest}}:{}),series:[{type:timed?'time-incline':mobility?'repetitions-time':'repetitions-load',sets,repetitions:timed?'':'8-12',load:timed||mobility?null:20,restSeconds:count>1?legacyRest:60,...(timed?{durationSeconds:1}:{})}]}))}]}});
   expect(response.status(),await response.text()).toBe(201);const plan=await response.json(),workout=plan.workouts[0];
   await page.goto(base+'/treinos');const later=page.getByRole('button',{name:'Agora não',exact:true});await later.waitFor({state:'visible',timeout:2000}).catch(()=>{});if(await later.isVisible())await later.click();
   await page.getByRole('link',{name:'Abrir rotina Rotina carrossel',exact:true}).click();await page.getByRole('button',{name:'Treino carrossel',exact:true}).click();
-  await page.getByRole('button',{name:'Expandir todos',exact:true}).click();if(start)await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
+  if(stage)await page.getByRole('button',{name:'Detalhes da preparação: Exercício 1',exact:true}).click();else await page.getByRole('button',{name:'Expandir todos',exact:true}).click();if(start)await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
   return {workout,plan,state:async()=>await(await page.request.get(base+`/api/me/workouts/${workout.id}/execution`)).json()};
 }
 const counter=(page:Page,n:number,remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício ${n}: ${remaining} restantes`,exact:true});
-const position=(page:Page,n:number,total:number)=>page.getByText(`Exercício ${n} de ${total}`,{exact:true});
+const position=(page:Page,n:number,_total:number)=>page.locator(`[data-execution-panel][data-execution-position="${n}"][data-execution-visible="true"]`);
+
+for (const theme of ['light','dark']) for (const count of [2,3,5]) test(`navegação integrada mostra vizinhos e extremidades com ${count} cards em ${theme}`, async ({page,browser}) => {
+  const teacher=await browser.newContext();
+  try {
+    await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);
+    await page.setViewportSize({width:390,height:844});
+    const {workout,state}=await fixture(page,teacher,count,undefined,3,0,false,true,false,false);
+    const carousel=page.getByTestId('exercise-combination-carousel'),viewport=page.getByTestId('execution-carousel-viewport');
+    await expect(position(page,1,count)).toBeVisible();
+    await expect(carousel.getByText(/^Exercício \d+ de \d+$/)).toHaveCount(0);
+    await expect(carousel.getByTestId('carousel-edge-left')).toHaveCount(0);
+    await expect(carousel.getByTestId('carousel-edge-right')).toHaveCount(1);
+    const first=page.getByTestId('execution-panel-'+workout.exercises[0].id),next=page.getByTestId('execution-panel-'+workout.exercises[1].id);
+    const bounds=(await viewport.boundingBox())!,neighbor=(await next.boundingBox())!;
+    expect(bounds.x+bounds.width-neighbor.x).toBeGreaterThan(12);
+    expect((await carousel.boundingBox())!.height).toBeCloseTo(bounds.height,0);
+    if(count>2){
+      await carousel.focus();await page.keyboard.press('ArrowRight');await expect(position(page,2,count)).toBeVisible();
+      await expect(carousel.getByTestId('carousel-edge-left')).toHaveCount(1);await expect(carousel.getByTestId('carousel-edge-right')).toHaveCount(1);
+      await page.screenshot({path:`data/carousel-refined-${theme}-${count}-middle.png`,fullPage:true});
+    }
+    await carousel.focus();await page.keyboard.press('End');await expect(position(page,count,count)).toBeVisible();
+    await expect(carousel.getByTestId('carousel-edge-right')).toHaveCount(0);await expect(carousel.getByTestId('carousel-edge-left')).toHaveCount(1);
+    const last=(await page.getByTestId('execution-panel-'+workout.exercises[count-1].id).boundingBox())!;
+    expect(last.x-bounds.x).toBeGreaterThan(24);
+    await page.screenshot({path:`data/carousel-refined-${theme}-${count}-last.png`,fullPage:true});
+    await page.getByRole('button',{name:'Recolher todos',exact:true}).click();await page.getByRole('button',{name:'Expandir todos',exact:true}).click();
+    await expect(position(page,count,count)).toBeVisible();
+    await carousel.focus();await page.keyboard.press('Home');await expect(position(page,1,count)).toBeVisible();
+    expect(Object.keys((await state()).progress)).toHaveLength(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await first.scrollIntoViewIfNeeded();await page.screenshot({path:`data/carousel-refined-${theme}-${count}-first.png`,fullPage:true});
+  } finally { await teacher.close(); }
+});
+
+test('dica gestual é breve, cessa ao arrastar e persiste a compreensão sem registrar séries', async ({page,browser}) => {
+  const teacher=await browser.newContext();
+  try {
+    await page.setViewportSize({width:390,height:844});
+    const {state}=await fixture(page,teacher,3,'tri-set',3,0,false,false,false,false);
+    const carousel=page.getByTestId('exercise-combination-carousel'),hint=page.getByTestId('carousel-gesture-hint');
+    await expect(hint).toHaveCount(1);
+    await carousel.scrollIntoViewIfNeeded();
+    const b=(await carousel.boundingBox())!;
+    await page.mouse.move(b.x+210,b.y+24);await page.mouse.down();await page.mouse.move(b.x+15,b.y+24,{steps:12});await page.mouse.up();
+    await expect(position(page,2,3)).toBeVisible();await expect(hint).toHaveCount(0);
+    await expect.poll(()=>page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('tapago.carousel-gesture.')).map(key=>localStorage.getItem(key)))).toEqual(['1']);
+    expect(Object.keys((await state()).progress)).toHaveLength(0);
+    await page.reload();await page.getByRole('button',{name:'Expandir todos',exact:true}).click();
+    await expect(hint).toHaveCount(0);await expect(carousel.getByTestId('carousel-edge-right')).toHaveCount(1);
+  } finally { await teacher.close(); }
+});
+
+test('orientação temporária desaparece sem gesto e não repete ao reabrir o grupo', async ({page,browser}) => {
+  const teacher=await browser.newContext();
+  try {
+    await page.setViewportSize({width:390,height:844});await fixture(page,teacher,2,'bi-set',3,0,false,false,false,false);
+    const hint=page.getByTestId('carousel-gesture-hint');await expect(hint).toHaveCount(1);await expect(hint).toHaveCount(0,{timeout:3500});
+    await page.getByRole('button',{name:'Recolher todos',exact:true}).click();await page.getByRole('button',{name:'Expandir todos',exact:true}).click();
+    await expect(hint).toHaveCount(0);await expect(page.getByTestId('carousel-edge-right')).toHaveCount(1);
+  } finally { await teacher.close(); }
+});
+
+for(const stage of ['preparation','warmup'] as const)test(`mesmo carrossel atende a etapa ${stage} sem alterar os registros`,async({page,browser})=>{
+  const teacher=await browser.newContext();
+  try{
+    await page.setViewportSize({width:390,height:1000});const {state}=await fixture(page,teacher,4,undefined,2,0,false,true,false,false,0,0,undefined,stage);
+    const carousel=page.getByTestId('exercise-combination-carousel');
+    await expect(position(page,1,4)).toBeVisible();await expect(carousel.getByTestId('carousel-edge-right')).toHaveCount(1);
+    await carousel.focus();await page.keyboard.press('End');await expect(position(page,4,4)).toBeVisible();
+    await expect(carousel.getByTestId('carousel-edge-left')).toHaveCount(1);await expect(carousel.getByTestId('carousel-edge-right')).toHaveCount(0);
+    expect(Object.keys((await state()).progress)).toHaveLength(0);
+    await carousel.screenshot({path:`data/carousel-refined-${stage}.png`,animations:'disabled'});
+  }finally{await teacher.close();}
+});
+
+test('movimento reduzido dispensa dica animada e mantém navegação e indicação estática', async ({page,browser}) => {
+  const teacher=await browser.newContext();
+  try {
+    await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:320,height:844});
+    await fixture(page,teacher,4,undefined,2,0,false,true,false,false);
+    const carousel=page.getByTestId('exercise-combination-carousel');
+    await expect(page.getByTestId('carousel-gesture-hint')).toHaveCount(0);
+    await expect(carousel.getByTestId('carousel-edge-right')).toHaveCount(1);
+    await carousel.focus();await page.keyboard.press('ArrowRight');await expect(position(page,2,4)).toBeVisible();
+    await page.getByRole('button',{name:'Próximo exercício da combinação',exact:true}).focus();await page.keyboard.press('Enter');await expect(position(page,3,4)).toBeVisible();
+  } finally { await teacher.close(); }
+});
 
 for(const method of [undefined,'bi-set'] as const)test(`bi-set ${method ?? 'antigo'} conclui a rodada com uma única contagem automática`,async({page,browser})=>{
   test.setTimeout(90000);const teacher=await browser.newContext();
@@ -109,8 +201,8 @@ for(const theme of ['light','dark']) test(`carrossel bi-set compacto, dados, aju
     const load=first.getByRole('textbox',{name:'Carga 1 (kg)',exact:true});await load.fill('32,5');await first.getByRole('textbox',{name:'Repetições realizadas 1 (opcional)',exact:true}).fill('11');
     const labels=await first.getByTestId('execution-metrics').getByText(/^(Séries restantes|Repetições|Carga \(kg\))$/).all();expect(labels).toHaveLength(3);const boxes=await Promise.all(labels.map(label=>label.boundingBox()));expect(Math.max(...boxes.map(b=>b!.y))-Math.min(...boxes.map(b=>b!.y))).toBeLessThan(3);
     await first.getByRole('button',{name:'Informação sobre carga 1 de Exercício 1',exact:true}).click();await expect(page.getByRole('tooltip')).toContainText('O histórico é atualizado ao concluir o treino.');await page.keyboard.press('Escape');await expect(page.getByRole('tooltip')).toHaveCount(0);
-    await page.getByRole('button',{name:'Próximo exercício da combinação',exact:true}).click();await expect(position(page,2,2)).toBeVisible();await expect(counter(page,2,3)).toBeDisabled();
-    await page.getByRole('button',{name:'Exercício anterior da combinação',exact:true}).click();await expect(load).toHaveValue('32,5');await expect(first.getByRole('textbox',{name:'Repetições realizadas 1 (opcional)',exact:true})).toHaveValue('11');
+    await page.getByTestId('exercise-combination-carousel').focus();await page.keyboard.press('ArrowRight');await expect(position(page,2,2)).toBeVisible();await expect(counter(page,2,3)).toBeDisabled();
+    await page.getByTestId('exercise-combination-carousel').focus();await page.keyboard.press('ArrowLeft');await expect(load).toHaveValue('32,5');await expect(first.getByRole('textbox',{name:'Repetições realizadas 1 (opcional)',exact:true})).toHaveValue('11');
     await page.getByRole('button',{name:'Recolher todos',exact:true}).click();await page.screenshot({path:`data/execution-carousel-collapsed-${theme}.png`,fullPage:true,animations:'disabled'});await page.getByRole('button',{name:'Expandir todos',exact:true}).click();await expect(load).toHaveValue('32,5');
     await expect.poll(()=>page.getByTestId('execution-carousel-viewport').evaluate(element=>element.scrollHeight-element.clientHeight)).toBeLessThan(2);
     await expect.poll(async()=>Math.abs((await first.boundingBox())!.x-(await page.getByTestId('exercise-combination-carousel').boundingBox())!.x)).toBeLessThan(2);
@@ -118,7 +210,7 @@ for(const theme of ['light','dark']) test(`carrossel bi-set compacto, dados, aju
     await page.screenshot({path:`data/execution-carousel-biset-first-${theme}.png`,fullPage:true});
     await counter(page,1,3).click();await expect(position(page,2,2)).toBeVisible();await expect(page.getByRole('timer')).toHaveCount(0);
     let saved=await state();expect(saved.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(saved.progress[workout.exercises[1].id]?.completedSets??[0]).toEqual([0]);
-    await page.getByRole('button',{name:'Exercício anterior da combinação',exact:true}).click();await first.getByRole('button',{name:'Desfazer última série de Exercício 1',exact:true}).click();await expect(counter(page,1,3)).toBeEnabled();
+    await page.getByTestId('exercise-combination-carousel').focus();await page.keyboard.press('ArrowLeft');await first.getByRole('button',{name:'Desfazer última série de Exercício 1',exact:true}).click();await expect(counter(page,1,3)).toBeEnabled();
     await counter(page,1,3).click();await expect(position(page,2,2)).toBeVisible();await second.evaluate(element=>element.scrollIntoView({block:'center',inline:'nearest'}));await page.screenshot({path:`data/execution-carousel-biset-second-${theme}.png`,fullPage:true});
     await counter(page,2,3).click();await expect(page.getByRole('timer')).toHaveCount(1);await expect(second.getByRole('button',{name:'Registrar série de Exercício 2: 3 restantes',exact:true})).toBeDisabled();
     await page.getByRole('button',{name:'Pausar',exact:true}).click();await expect(page.getByText('Descanso pausado',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Retomar',exact:true}).click();
