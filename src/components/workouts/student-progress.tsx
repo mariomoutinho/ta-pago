@@ -44,6 +44,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   const [ready,setReady] = useState(false), [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [ending,setEnding] = useState(false), [left,setLeft] = useState(0);
   const [startRequest] = useState(() => `start:${Date.now()}:${Math.random().toString(36).slice(2)}`);
   const [review,setReview] = useState(false);
+  const [bulkError, setBulkError] = useState('');
   const [navigation, setNavigation] = useState<{ itemId: string; token: number }>();
   const persist = useCallback(() => { void writeWorkoutSession(cacheKey, JSON.stringify({ state: latest.current, drafts: repetitionDrafts.current, queued: queued.current })).catch(() => {}); }, [cacheKey]);
   const accept = useCallback((value: ExecutionState) => { latest.current = value; offset.current = value.serverNow - Date.now(); clock.current = {server:value.serverNow,monotonic:performance.now()}; persist(); if (mounted.current) { setState(value); setReady(true); setLeft(value.active ? pendingMilliseconds(value.active.pending,value.serverNow) : 0); } },[persist]);
@@ -73,11 +74,12 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   },[refresh,cacheKey,workout.id]);
   useEffect(() => {
     if (state.activeSession && !state.session) return;
+    if (batchBusy) return;
     const pending = state.active?.pending;
     const timer = state.session?.status === 'IN_PROGRESS' && pending && pending.pausedMs === null ? { key: `${state.session.id}:${pending.id}:${pending.deadline}`, deadline: pending.deadline - offset.current } : null;
     if (!ready || !clock.current) return;
     void syncRestAlarm(timer).then(value => { if (value.supported) setAlarmNotice(!value.exact || !value.notifications ? 'Permita notificações e alarmes precisos para avisar com a tela bloqueada.' : ''); }).catch(() => setAlarmNotice('Não foi possível agendar o alerta. Confira as permissões do aplicativo.'));
-  },[state.active,state.activeSession,state.session,ready]);
+  },[state.active,state.activeSession,state.session,ready,batchBusy]);
   const command = useCallback(async (item: Prescription,action: ExecutionCommand['action'],automatic = false) => {
     if (!editable || !item.id || lock.current || queued.current || !(latest.current.session?.status === 'IN_PROGRESS' || latest.current.session?.status === 'AWAITING_FINALIZATION' && action === 'undo')) return false;
     const previous = latest.current.progress[item.id], pending = previous?.pending;
@@ -124,7 +126,25 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   const totals = executionTotals(workout.exercises,counts), all = workout.exercises.length > 0 && workout.exercises.every(finished);
   const canMark = ready && !loadsBusy && !busy && !batchBusy && !pendingSync && student?.editable && state.session?.status === 'IN_PROGRESS';
   const contextual = state.session?.status === 'PAUSED' ? 'Treino pausado. Seu progresso está salvo.' : state.active ? state.active.pending.pausedMs !== null ? 'Descanso pausado.' : 'Descanso em andamento.' : !state.session ? workout.exercises.some(item => workoutStage(item) !== 'main') ? 'Inicie a preparação para começar.' : 'Pressione Iniciar treino para começar.' : all ? 'Todas as séries realizadas.' : notice || 'Registre a série após realizar o exercício.';
+  async function completeAll() {
+    if (!ready || !editable || loadsBusy || lock.current || batchLock.current || queued.current || latest.current.activeSession && !latest.current.session) return;
+    lock.current = true; batchLock.current = true; generation.current++; setBatchBusy(true); setBulkError('');
+    try {
+      await syncRestAlarm(null);
+      if (!latest.current.session) {
+        await api(`/me/workouts/${workout.id}/start`, 'POST', { requestId: startRequest });
+        accept(await api<ExecutionState>(`/me/workouts/${workout.id}/execution`));
+      }
+      const session = latest.current.session;
+      if (!session) throw new Error('Não foi possível iniciar a sessão deste treino.');
+      await api(`/me/training-sessions/${session.id}/complete-remaining`, 'POST', { revision });
+      accept(await api<ExecutionState>(`/me/workouts/${workout.id}/execution`));
+      setReview(false); setError('');
+    } catch (e) { setBulkError(message(e)); }
+    finally { lock.current = false; batchLock.current = false; setBatchBusy(false); }
+  }
   return { counts,busy: busy || batchBusy,finished,hideExercises: all && !review,pendingId: state.active?.itemId, repetitions: (id: string, row: number, value: string) => { (repetitionDrafts.current[id] ??= [])[row] = value; persist(); },
+    footer: student && !all && !!workout.exercises.length && <View testID="workout-complete-all" style={{ gap: 8, padding: 14, borderWidth: 1, borderColor: t.accent, borderRadius: 12, backgroundColor: t.accentSoft }}><Label bold>Terminou o treino?</Label><Label size={12}>Se usou a ficha apenas para consultar os exercícios, marque todas as séries restantes de uma vez.</Label><Notice error>{bulkError}</Notice><Button disabled={!ready || !editable || loadsBusy || busy || batchBusy || pendingSync || !!state.activeSession && !state.session} onPress={() => void completeAll()}>{batchBusy ? 'Registrando séries…' : 'Marcar tudo e finalizar'}</Button></View>,
     navigation, draftKey: cacheKey + '.' + revision, sessionId: state.session?.id, sessionRunning: state.session?.status === 'IN_PROGRESS',
     startPreparation: async () => { if (!ready || busy || !editable || state.activeSession && !state.session) return false; return state.session?.status === 'PAUSED' ? sessionAction('resume') : state.session?.status === 'IN_PROGRESS' ? true : sessionAction('start'); },
     repetitionValue: (id: string, row: number) => repetitionDrafts.current[id]?.[row] ?? '',

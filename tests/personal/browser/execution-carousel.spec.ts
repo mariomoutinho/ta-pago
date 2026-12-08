@@ -11,7 +11,7 @@ let server: Server, sequence = 0;
 test.beforeAll(async () => { writeFileSync(path.join(folder,'test.db'),''); execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'}); process.env.PERSONAL_APP_ORIGINS=base; server=createTestApp(db).listen(3227,'127.0.0.1'); });
 test.afterAll(async () => { await new Promise<void>(resolve=>server.close(()=>resolve())); await db.$disconnect(); rmSync(folder,{recursive:true,force:true}); });
 
-async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false, together = false) {
+async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false, together = false, start = true) {
   const suffix=++sequence;
   await provisionBrowserPersonal(db,teacher.request,base,{headers,data:{name:'Professor carrossel',email:`carousel-owner-${suffix}@example.test`,password:'teste123',role:'personal'}});
   const student=(await(await teacher.request.post(base+'/api/students',{headers,data:{name:'Aluno carrossel',startDate:'2026-01-01'}})).json());
@@ -22,11 +22,40 @@ async function fixture(page: Page, teacher: BrowserContext, count: number, metho
   expect(response.status(),await response.text()).toBe(201);const plan=await response.json(),workout=plan.workouts[0];
   await page.goto(base+'/treinos');const later=page.getByRole('button',{name:'Agora não',exact:true});await later.waitFor({state:'visible',timeout:2000}).catch(()=>{});if(await later.isVisible())await later.click();
   await page.getByRole('link',{name:'Abrir rotina Rotina carrossel',exact:true}).click();await page.getByRole('button',{name:'Treino carrossel',exact:true}).click();
-  await page.getByRole('button',{name:'Expandir todos',exact:true}).click();await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
+  await page.getByRole('button',{name:'Expandir todos',exact:true}).click();if(start)await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
   return {workout,plan,state:async()=>await(await page.request.get(base+`/api/me/workouts/${workout.id}/execution`)).json()};
 }
 const counter=(page:Page,n:number,remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício ${n}: ${remaining} restantes`,exact:true});
 const position=(page:Page,n:number,total:number)=>page.getByText(`Exercício ${n} de ${total}`,{exact:true});
+
+for (const theme of ['light','dark']) test(`marcar tudo ao final da consulta sem iniciar ou registrar séries em ${theme}`,async({page,browser})=>{
+  test.setTimeout(90000);page.setDefaultTimeout(12000);const teacher=await browser.newContext();
+  try{
+    await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);await page.setViewportSize({width:390,height:844});
+    const {workout,state}=await fixture(page,teacher,4,'circuit',3,15,false,false,false,false);
+    const footer=page.getByTestId('workout-complete-all'),button=footer.getByRole('button',{name:'Marcar tudo e finalizar',exact:true});
+    await button.scrollIntoViewIfNeeded();await page.screenshot({path:`data/complete-all-footer-${theme}.png`,fullPage:true});
+    await button.click();await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();await expect(page.getByRole('timer')).toHaveCount(0);
+    const saved=await state();expect(saved.session.status).toBe('AWAITING_FINALIZATION');expect(workout.exercises.every((item:any)=>saved.progress[item.id].completedSets[0]===3&&!saved.progress[item.id].pending)).toBe(true);
+    await page.screenshot({path:`data/complete-all-ready-${theme}.png`,fullPage:true});
+    const response=page.waitForResponse(result=>result.url().endsWith(`/training-sessions/${saved.session.id}/finalize`)&&result.request().method()==='POST');
+    await page.getByRole('button',{name:'Finalizar treino',exact:true}).click();expect((await response).status()).toBe(200);
+    expect(await db.workoutCompletion.count({where:{sessionId:saved.session.id}})).toBe(1);
+  }finally{await teacher.close();}
+});
+
+test('marcar tudo preserva descanso pendente em falha e permite tentar novamente',async({page,browser})=>{
+  test.setTimeout(90000);page.setDefaultTimeout(12000);const teacher=await browser.newContext();
+  try{
+    await page.setViewportSize({width:390,height:844});const {workout,state}=await fixture(page,teacher,1,undefined,3);
+    await counter(page,1,3).click();await expect(page.getByRole('timer')).toHaveCount(1);
+    let fail=true;await page.route('**/complete-remaining',route=>{if(fail){fail=false;return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Falha sintética ao marcar tudo'})});}return route.continue();});
+    const footer=page.getByTestId('workout-complete-all');await footer.getByRole('button',{name:'Marcar tudo e finalizar',exact:true}).click();await expect(footer.getByText('Falha sintética ao marcar tudo',{exact:true})).toBeVisible();
+    expect((await state()).progress[workout.exercises[0].id].pending).toBeTruthy();
+    await footer.getByRole('button',{name:'Marcar tudo e finalizar',exact:true}).click();await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
+    expect((await state()).progress[workout.exercises[0].id].completedSets).toEqual([3]);await expect(page.getByRole('timer')).toHaveCount(0);
+  }finally{await teacher.close();}
+});
 
 test('marcação conjunta do bi-set recupera falha parcial sem duplicar e preserva o laranja', async ({page,browser}) => {
   test.setTimeout(90000); page.setDefaultTimeout(12000); const teacher = await browser.newContext();

@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import type { Db } from './db';
 import { HttpError } from './evaluations';
-import { activityEditSchema, activitySchema, completedWorkoutSchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
+import { activityEditSchema, activitySchema, completedWorkoutSchema, completeRemainingSchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
 import { executionCommandSchema, type Prescription, type WorkoutData } from '../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../shared/workout-progress';
-import { transitionExecution, type ExecutionProgress } from '../shared/student-execution';
+import { completeRemainingExecution, transitionExecution, type ExecutionProgress } from '../shared/student-execution';
 import { methodExecution } from '../shared/training-methods';
 import { completionLoads } from '../shared/load-evolution';
 import { completionSnapshot } from '../shared/workout-sessions';
@@ -179,13 +179,21 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
   router.post('/me/workouts/:id/completion', async (req, res) => { if (res.locals.user.role !== 'student') throw new HttpError(403,'Acesso do aluno'); if (!await db.workout.findFirst({ where: { id: String(req.params.id),plan: { student: { accountId: account(res) } } } })) throw new HttpError(404,'Treino não encontrado'); throw new HttpError(409, 'Finalize a sessão de treinamento pelo botão Finalizar treino.'); });
   router.post('/me/training-sessions/:id/:action', async (req, res, next) => {
     let created = false;
-    const action = String(req.params.action); if (!['pause', 'resume', 'abandon', 'finalize'].includes(action)) return next();
-    const body = action === 'finalize' ? finalizeSessionSchema.parse(req.body) : z.object({}).strict().parse(req.body);
+    const action = String(req.params.action); if (!['pause', 'resume', 'abandon', 'finalize', 'complete-remaining'].includes(action)) return next();
+    const body = action === 'finalize' ? finalizeSessionSchema.parse(req.body) : action === 'complete-remaining' ? completeRemainingSchema.parse(req.body) : z.object({}).strict().parse(req.body);
     const result = await db.$transaction(async tx => {
       const session = await ownedSession(tx, String(req.params.id), account(res));
       if (action === 'finalize' && session.status === 'COMPLETED') return session;
       if (!session.activeKey) throw new HttpError(409, 'Esta sessão já foi encerrada.');
       const progress = JSON.parse(JSON.stringify(session.progress)) as Progress;
+      if (action === 'complete-remaining') {
+        const workout = session.workoutId ? await tx.workout.findFirst({ where: ownedWorkout(account(res), session.workoutId), include: { plan: true } }) : null;
+        if (!workout || workout.plan.revision !== session.revision || (body as { revision: number }).revision !== session.revision) throw new HttpError(409, 'Prescrição alterada. Preserve ou encerre esta sessão antes de iniciar o treino atualizado.');
+        const items = (session.prescription as unknown as WorkoutData).exercises;
+        if (!items.length) throw new HttpError(409, 'Este treino não possui exercícios.');
+        for (const item of items) progress[item.id!] = completeRemainingExecution(item, progress[item.id!] ?? { prescription: signature(item), date: session.localDate, completedSets: prescribedSets(item).map(() => 0), version: 0 });
+        return tx.trainingSession.update({ where: { id: session.id }, data: { progress, status: 'AWAITING_FINALIZATION', pausedAt: null, pausedSeconds: session.pausedSeconds + (session.status === 'PAUSED' ? Math.max(0, Math.floor((now() - +session.pausedAt!) / 1000)) : 0) } });
+      }
       if (action === 'pause') {
         if (session.status === 'PAUSED') return session;
         if (session.status !== 'IN_PROGRESS') throw new HttpError(409, 'Sessão pronta para finalizar.');

@@ -3,6 +3,7 @@ import type { Prescription } from './workouts';
 import type { ExecutionProgress } from './student-execution';
 export const sessionRequestSchema = z.object({ requestId: z.string().min(8).max(100) }).strict();
 export const finalizeSessionSchema = z.object({ comment: z.string().trim().max(2000).default('') }).strict();
+export const completeRemainingSchema = z.object({ revision: z.number().int().positive() }).strict();
 export const completedWorkoutSchema = z.object({ workoutId: z.string().min(1).max(100), startedAt: z.iso.datetime({ offset: true }), durationSeconds: z.number().int().min(60).max(86400) }).strict();
 export const activityModalities = ['Musculação', 'Aeróbico', 'Corrida', 'Caminhada', 'Ciclismo', 'Alongamento', 'Mobilidade', 'Outra atividade', 'Natação', 'Yoga', 'Pilates', 'Dança', 'Esportes'] as const;
 export const activityCategorySchema = z.string().trim().max(80);

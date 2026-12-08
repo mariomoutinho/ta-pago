@@ -4,7 +4,7 @@
   "title": "Sessões, sequência de treinos e calendário particular do aluno",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-03",
+  "updated_at": "2026-12-08",
   "language": "pt-BR",
   "tags": ["03-features", "student", "workout"],
   "indexable": true,
@@ -42,6 +42,10 @@
     "backend-php/migrations/20261129_session_pause_duration.sql",
     "server/scenarios/ronaldo-sessions.ts",
     "tests/personal/training-sessions.test.ts",
+    "tests/personal/complete-remaining.test.ts",
+    "tests/personal/browser/execution-carousel.spec.ts",
+    "src/components/workouts/workout-window.tsx",
+    "backend-php/tests/plan-lifecycle.php",
     "tests/personal/ronaldo-scenario.test.ts",
     "tests/personal/browser/training-session-calendar.spec.ts",
     "tests/personal/browser/session-ronaldo-local.spec.ts",
@@ -51,7 +55,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -63,6 +67,14 @@
 ---
 
 # Sessões, sequência de treinos e calendário particular do aluno
+
+## Marcar todas as séries ao final
+
+O aluno pode usar a ficha apenas para consultar os exercícios e, ao terminar, escolher Marcar tudo e finalizar no rodapé, depois dos feedbacks. O botão inicia a sessão quando necessário e envia uma única operação complete-remaining, sem percorrer requisições por série ou iniciar descansos. A tela de finalização existente permanece responsável por foto, comentário e confirmação final do registro.
+
+O endpoint autenticado POST /me/training-sessions/:id/complete-remaining recebe a revisão da prescrição, verifica conta/vínculo e preserva o snapshot. Completa todos os totais prescritos da sessão, incluindo preparação, combinações e drop-set. Preserva séries e amostras já registradas; confirma uma eventual série pendente usando sua carga/repetições existentes e deixa null nas amostras das demais séries, sem inventar valores realizados. Remove descansos e etapas intermediárias, atualiza as versões e deixa a sessão em AWAITING_FINALIZATION. Sessões pausadas contabilizam a pausa antes dessa transição. Repetir a operação não duplica séries, e finalizar novamente mantém uma única WorkoutCompletion.
+
+O frontend bloqueia novas marcações enquanto envia a operação e cancela o alarme pendente. Em falha, mostra o erro no rodapé e permite tentar novamente; o estado e o alarme anteriores são reconciliados pela infraestrutura existente. Sessão ativa de outro treino, alteração da revisão ou vínculo encerrado não são contornados pelo botão. Não há publicação automática no feed nem finalização silenciosa: o aluno confirma na tela de finalização. O comando não altera a prescrição, não exige migração de banco e tem implementações equivalentes em TypeScript/SQLite e PHP/MySQL.
 
 ## Persistência e invariantes observadas
 

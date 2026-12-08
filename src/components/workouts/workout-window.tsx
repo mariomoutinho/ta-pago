@@ -67,6 +67,7 @@ export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExerc
       {editing && <PrescriptionForm item={current.exercises.find(item => exerciseKey(item) === editing)!} cancel={() => setEditing(null)} done={async item => { await change(current.exercises.map(previous => exerciseKey(previous) === editing ? item : previous), "edit"); setEditing(null); }} />}
       {progress.dialog}
       <WorkoutFeedbacks workout={current} canSend={!!student?.editable} reload={student?.reload ?? (async()=>{})} executionView={!!student} />
+      {progress.footer}
     </View>
   </WorkoutScreen>;
 }

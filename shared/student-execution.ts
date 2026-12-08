@@ -2,10 +2,22 @@ import type { z } from 'zod';
 import { executionCommandSchema, type Prescription, type PendingSet } from './workouts';
 import { nextSet, undoSet } from './workout-execution';
 import { captureLoadSamples, validLoad } from './load-evolution';
+import { prescribedSets, exerciseFinished } from './workout-progress';
 
 export type ExecutionProgress = NonNullable<Prescription['studentProgress']>;
 export type ExecutionCommand = z.infer<typeof executionCommandSchema>;
 export const pendingMilliseconds = (pending: PendingSet, now: number) => pending.pausedMs ?? Math.max(0, pending.deadline - now);
+
+/** Registro retrospectivo: preserva dados confirmados e não inventa carga ou repetições realizadas. */
+export function completeRemainingExecution(item: Prescription, previous: ExecutionProgress): ExecutionProgress {
+  const totals = prescribedSets(item);
+  if (!previous.pending && !previous.dropStage && exerciseFinished(totals, previous.completedSets)) return previous;
+  const pending = previous.pending, confirmed = pending?.next ?? previous.completedSets;
+  const loads = pending ? captureLoadSamples(previous.completedSets, confirmed, previous.loadSamples ?? [], confirmed.map((_, row) => row === pending.row ? pending.load : null)) : previous.loadSamples ?? [];
+  const repetitions = pending ? captureLoadSamples(previous.completedSets, confirmed, previous.repetitionSamples ?? [], confirmed.map((_, row) => row === pending.row ? pending.repetitions ?? null : null)) : previous.repetitionSamples ?? [];
+  return { ...previous, completedSets: totals, pending: null, dropStage: 0, version: previous.version + 1,
+    lastOperation: `complete-remaining:${item.id}`, loadSamples: captureLoadSamples(confirmed, totals, loads, []), repetitionSamples: captureLoadSamples(confirmed, totals, repetitions, []) };
+}
 
 /** Transições puras: só finish (ou intervalo zero) altera séries e amostras. */
 export function transitionExecution(item: Prescription, previous: ExecutionProgress, command: ExecutionCommand, now: number, loads: (number | null)[], hasOtherExercise: boolean, methodRest?: number): ExecutionProgress {
