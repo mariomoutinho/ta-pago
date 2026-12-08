@@ -178,6 +178,7 @@ for(const theme of ['dark','light'])test(`registro unificado com e sem foto no f
       await page.goto(base+'/perfil');
       if(index===1){await page.getByTestId('student-calendar').getByRole('button',{name:'01/12/2026, Sem registro',exact:true}).click();await expect(page.getByRole('button',{name:'Escolher data: 01/12/2026',exact:true})).toBeVisible();}
       else await page.getByRole('button',{name:'Registrar atividade',exact:true}).click();
+      await page.getByRole('radio',{name:'Outra atividade',exact:true}).click();
     }
     await expect(page.getByRole('button',{name:'Usar câmera para publicação',exact:true})).toBeAttached();
     const feedToggle=page.getByRole('switch',{name:'Compartilhar no feed',exact:true}),calendarToggle=page.getByRole('switch',{name:'Salvar no meu calendário',exact:true});

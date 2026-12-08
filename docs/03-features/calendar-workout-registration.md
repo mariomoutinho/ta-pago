@@ -4,7 +4,7 @@
   "title": "Registro de treino realizado pelo calendário",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-08",
   "language": "pt-BR",
   "tags": ["03-features", "training", "calendar"],
   "indexable": true,
@@ -27,7 +27,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -42,7 +42,9 @@
 
 ## Comportamento observado
 
-O aluno pode selecionar um dia anterior no calendário e tocar em Vincular ao treino no formulário de registro. Em dias que já possuem atividades, Registrar mais atividades abre o mesmo formulário com a data selecionada. A escolha Treino da minha rotina lista treinos de rotinas ativas e liberadas para a conta. O aluno informa horário e duração, pode adicionar fotografias e descrição e escolhe salvar somente no calendário ou também compartilhar no feed.
+O aluno pode selecionar um dia anterior no calendário e abrir o formulário de registro já na opção Treino da minha rotina. Em dias que já possuem atividades, Registrar mais atividades abre o mesmo formulário com a data selecionada. Não é preciso ter concluído uma sessão anterior: a seleção lista os treinos das rotinas ativas e liberadas para a conta. O aluno pode escolher outro dia, informar horário e duração, adicionar fotografias e descrição e salvar somente no calendário ou também compartilhar no feed. Registrar treino realizado confirma o vínculo escolhido.
+
+O formulário do calendário apresenta três escolhas explícitas: Treino da minha rotina, Outra atividade e Atividade já registrada. As duas primeiras criam um registro na data informada; a terceira reutiliza uma sessão do histórico e preserva sua data. Treino da minha rotina é a escolha inicial. O seletor de treino, a data, o horário e a duração aparecem antes das preferências de compartilhamento. Sem um treino selecionado, a confirmação fica desabilitada. Falha ao carregar rotinas oferece nova tentativa; contas sem rotina recebem estado vazio e podem escolher Outra atividade. As opções de publicação do feed continuam usando o formulário compartilhado, com seleção própria.
 
 Salvar registra uma sessão concluída vinculada ao treino e à rotina, além do evento WorkoutCompletion na data informada. Não é necessário iniciar execução, confirmar séries ou passar pelo cronômetro. A sessão guarda a prescrição como contexto, com recordedFromCalendar, sem fabricar progresso de séries, cargas, repetições realizadas ou snapshot de execução. O histórico informa que os detalhes das séries não foram registrados.
 
@@ -61,5 +63,7 @@ Compartilhar no feed continua sendo uma escolha explícita. Sem essa opção, a 
 Os testes de API verificam registro no dia anterior, recomendação atualizada, ausência de dados inventados, preservação de sessão em andamento, reenvio idempotente, duplicata com outro requestId, data futura, isolamento entre contas, combinação inválida de campos, rollback por mídia indisponível e reprocessamento de uma conclusão inserida antes de outra já existente.
 
 Playwright verifica o fluxo pelo calendário em 390 px nos temas claro e escuro, com contas sintéticas e relógio fixo: dia anterior sem registro, seleção da rotina, compartilhamento, data publicada, conclusão única e próximo treino do dia. As regressões de detalhes e atividades do calendário também foram executadas. Capturas locais ficam em data/calendar-workout-TEMA.png e data/calendar-workout-saved-TEMA.png, fora do corpus e do Git.
+
+Em 08/12/2026, três testes de API e oito cenários de navegador passaram após tornar a seleção da rotina explícita. A cobertura inclui treino sem conclusão anterior, troca da data selecionada, horário e duração, registro privado, reutilização de histórico sem duplicar conclusão, outras atividades e fotografias. As opções foram verificadas nos dois temas e nas larguras 320, 390 e 1280 px. Capturas do formulário inicial estão em data/retroactive-registration-TEMA.png.
 
 As suítes Express de calendário/sessões/social passaram com 26 testes. A suíte social PHP/MySQL passou com 168 verificações em banco sintético local, incluindo os novos cenários. Typecheck do aplicativo e servidor, build web e lint PHP foram executados. Essas verificações não representam deploy público nem teste em aparelho físico.

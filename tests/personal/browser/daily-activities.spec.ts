@@ -62,6 +62,7 @@ for (const theme of ['dark', 'light'] as const) test(`atividades do dia: redesig
   await page.getByRole('button', { name: 'Fechar histórico', exact: true }).click();
   await panel.getByRole('button', { name: 'Registrar mais atividades', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Escolher data: 01/12/2026', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Outra atividade', exact: true }).click();
   await page.getByLabel('Nome da atividade', { exact: true }).fill('Novo registro pelo modal');
   await page.getByRole('button', { name: 'Salvar atividade', exact: true }).click();
   await expect(panel.getByText('4 atividades realizadas', { exact: true })).toBeVisible();

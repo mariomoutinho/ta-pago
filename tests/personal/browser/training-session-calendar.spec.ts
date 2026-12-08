@@ -19,6 +19,9 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
   await page.route('**/api/me/students', async route => { await profileGate; await route.continue(); });
   await page.goto(base+'/perfil');
   await page.getByRole('button', { name: 'Registrar atividade', exact: true }).click();
+  await expect(page.getByText('Nenhum treino de rotina ativa disponível.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar treino realizado', exact: true })).toBeDisabled();
+  await page.getByRole('radio', { name: 'Outra atividade', exact: true }).click();
   const date = page.getByRole('button', { name: 'Escolher data: 29/11/2026', exact: true });
   await expect(date).toBeVisible();
   await page.getByLabel('Nome da atividade', { exact: true }).fill('Rascunho preservado');
@@ -59,6 +62,7 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
   await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   await homeCalendar.getByRole('button', { name: 'Próximo mês', exact: true }).click();
   await homeCalendar.getByRole('button', { name: '28/11/2026, Sem registro', exact: true }).click();
+  await page.getByRole('radio', { name: 'Outra atividade', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Escolher data: 28/11/2026', exact: true })).toBeVisible();
   expect(await db.trainingSession.count()).toBe(initialCount);
   await page.getByLabel('Nome da atividade', { exact: true }).fill('Corrida calendário');
@@ -77,6 +81,7 @@ for (const theme of ['dark', 'light']) test(`registro de atividade com calendár
   await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Consultar sessão Corrida calendário', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Registrar mais atividades', exact: true }).click();
+  await page.getByRole('radio', { name: 'Outra atividade', exact: true }).click();
   await page.getByLabel('Nome da atividade', { exact: true }).fill('Caminhada adicional');
   const additional = page.waitForResponse(response => response.url() === base+'/api/social/posts' && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Salvar atividade', exact: true }).click();

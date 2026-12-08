@@ -1,0 +1,48 @@
+---
+{
+  "id": "ta-pago.docs.07-ai.task-calendar-registration",
+  "title": "Entrega do registro prático de treinos retroativos",
+  "status": "current",
+  "owner": "mariomoutinho",
+  "updated_at": "2026-12-08",
+  "language": "pt-BR",
+  "tags": ["07-ai", "calendar", "testing"],
+  "indexable": false,
+  "sources": ["src/components/social/create-post.tsx", "src/components/student/register-activity.tsx", "tests/personal/browser/calendar-workout.spec.ts", "tests/personal/calendar-workout.test.ts", "docs/03-features/calendar-workout-registration.md"],
+  "repository": "mariomoutinho/ta-pago",
+  "branch": "main",
+  "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+  "version": "1.0.0",
+  "authority": "code",
+  "audience": ["developer", "reviewer"],
+  "sensitivity": "internal",
+  "supersedes": [],
+  "related_documents": ["ta-pago.docs.03-features.calendar-workout-registration"],
+  "framework_version": "Expo 57",
+  "domain": "product"
+}
+---
+
+# Entrega do registro prático de treinos retroativos
+
+## Escopo e resultado
+
+O responsável pediu uma forma direta de registrar na data correta um treino realizado e esquecido, escolhendo o treino da rotina em vez de depender de uma sessão anterior. O backend já oferecia o contrato `completedWorkout`; a opção estava misturada à seleção de atividades do histórico. A alteração torna essa opção inicial no formulário do calendário, com três escolhas explícitas: Treino da minha rotina, Outra atividade e Atividade já registrada.
+
+O trabalho começou na branch `feat/capacitor-mobile-platform`, revisão `7413c3d3351acec694296b096f522f0fccd588ae`. Os metadados seguem a origem documental real declarada em `knowledge/config.json`.
+
+O aluno escolhe treino, data, horário e duração antes das opções de compartilhamento. Fotografias e descrição permanecem opcionais. A confirmação de treino exige uma escolha válida. O calendário inicia com a data selecionada, que continua editável. A opção de histórico reutiliza a sessão existente e preserva sua data. Compartilhar no feed continua opcional e desativado no calendário por padrão.
+
+Não há alteração de banco nem de contrato da API. A conclusão retroativa utiliza os validadores, a transação, a autorização, a prevenção de duplicatas e o reprocessamento da sequência já existentes. Nenhum dado de carga ou execução é inventado. As alterações preexistentes nos wrappers Gradle e os arquivos pessoais não rastreados foram preservados e excluídos da entrega.
+
+## Evidências de validação
+
+- Três testes da API de registro de treinos passaram: retroatividade, isolamento, futuro, idempotência, duplicatas, rollback e sequência histórica.
+- Oito cenários Playwright passaram juntos nos dois temas: registro de treino sem conclusão anterior, escolha de outra data, horário, duração, salvamento privado, publicação, reutilização do histórico sem duplicar conclusão, ausência de rotina, outras atividades, fotos, preservação de rascunho e calendário brasileiro. A interface foi conferida em 320, 390 e 1280 px.
+- Typecheck, lint do componente, build web, build PHP, validação dos 76 arquivos do pacote e oito testes de empacotamento passaram.
+- As suítes `docs:test` e `code:test` repetiram falhas já existentes de links simbólicos e proveniência Git no Windows. A busca `knowledge:context` permaneceu com `INVALID_EVIDENCE` documental. Não houve uso do modo de API pago.
+- Capturas sintéticas: `data/retroactive-registration-light.png` e `data/retroactive-registration-dark.png`. Nenhum registro de aluno real foi usado nos testes.
+
+## Publicação
+
+Push e deploy no subdomínio existente seguem a autorização persistente da sessão. O pacote está validado; a publicação e as verificações remotas serão registradas após a confirmação.
