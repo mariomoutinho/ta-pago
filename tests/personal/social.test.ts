@@ -140,6 +140,7 @@ it('edição troca modalidade e sessão, preserva fotos e interações e permite
   expect((await send(0,'put',`/posts/${post.id}`,{...edit,sessionId:foreign.id})).status).toBe(409);
   expect((await send(0,'put',`/posts/${post.id}`,{...edit,sessionId:active.id})).status).toBe(409);
   expect((await send(0,'put',`/posts/${post.id}`,{...edit,modality:'Corrida'})).status).toBe(400);
+  expect((await send(0,'put',`/posts/${post.id}`,{...edit,modality:''})).status).toBe(400);
   for(let i=0;i<2;i++)expect((await send(0,'put',`/posts/${post.id}`,edit)).status).toBe(200);
   const updated=(await get(0,`/posts/${post.id}`)).body;
   expect(updated).toMatchObject({sessionId:target.id,modality:'Musculação',activityName:target.name,activityDate:target.localDate,commentCount:1,reactions:{total:1}});

@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -44,6 +44,8 @@ Não há alteração de banco nem de contrato da API. A conclusão retroativa ut
 - Capturas sintéticas: `data/retroactive-registration-light.png` e `data/retroactive-registration-dark.png`. Nenhum registro de aluno real foi usado nos testes.
 
 ## Publicação
+
+A extensão de categorias opcionais e personalizadas inclui Musculação no registro livre, preserva o nome da atividade ao trocar a categoria e reaproveita categorias recentes da própria conta. Os contratos compartilhados e o contrato PHP gerado foram atualizados sem migração de banco. Passaram os 285 testes das 46 suítes Express, 196 verificações PHP/MySQL e 12 cenários de navegador nos dois temas, incluindo edição e fotografias. Typecheck do aplicativo e servidor, lint dos componentes, sintaxe dos 46 arquivos PHP, build de produção, validação dos 76 arquivos e oito testes de empacotamento passaram. As suítes auxiliares docs:test e code:test continuam com as falhas conhecidas de links simbólicos e proveniência no Windows. As evidências de publicação abaixo se referem à entrega anterior até a atualização do recibo desta extensão.
 
 Push e deploy no subdomínio existente seguiram a autorização persistente da sessão. A revisão `87ea1fd2daba11e92edc5c196c60e0fe916a16d7` foi enviada à branch atual e publicada em `https://tapago.coletivopindorama.com.br`.
 

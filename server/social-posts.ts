@@ -111,7 +111,7 @@ export async function editSocialPost(db: Db, ctx: SocialContext, id: string, bod
         session = await tx.trainingSession.upsert({ where: { accountId_requestId: { accountId: ctx.viewer, requestId } }, update: {}, create: { ...activity, accountId: ctx.viewer, requestId, startedAt: start, endedAt: new Date(+start + activity.durationSeconds * 1000), localDate: localTrainingDate(start), status: 'COMPLETED', prescription: { exercises: [] } } });
     }
     if (data.saveToCalendar && !session) throw new HttpError(400, 'Selecione uma atividade para salvar no calendário.');
-    if (session && data.modality && data.modality !== session.modality) throw new HttpError(400, 'O tipo de atividade deve corresponder ao treino selecionado.');
+    if (session && data.modality !== undefined && data.modality !== session.modality) throw new HttpError(400, 'O tipo de atividade deve corresponder ao treino selecionado.');
     const changedSession = p.sessionId !== (session?.id ?? null);
     const modality = session?.modality ?? data.modality ?? p.modality;
     const activityName = session?.name ?? (changedSession || modality !== p.modality ? '' : p.activityName);

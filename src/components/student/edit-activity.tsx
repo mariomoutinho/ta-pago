@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Choices, Field, Notice } from '@/components/personal/ui';
+import { Button, Field, Notice } from '@/components/personal/ui';
 import { FormattedField } from '@/components/personal/formatted-field';
 import { api, message } from '@/features/personal/api';
-import { activityModalities, type TrainingSession } from '../../../shared/training-session';
+import type { TrainingSession } from '../../../shared/training-session';
 import { ActivityDateField } from './activity-date-field';
+import { ActivityCategoryField } from './activity-category-field';
 
 export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {
   const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);
@@ -14,7 +15,7 @@ export function EditActivity({ session, saved, cancel }: { session: TrainingSess
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   return <View style={{ gap: 10 }}>
     <Field label="Nome da atividade" value={name} onChangeText={setName} maxLength={160} editable={!busy} />
-    {!session.workoutId && <><Choices label="Modalidade" value={modality} onChange={setModality} options={activityModalities.map(value => ({ value, label: value }))} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format="time" label="Horário (HH:MM)" value={time} onChangeText={setTime} editable={!busy} /><Field label="Duração em minutos" keyboardType="numeric" value={duration} onChangeText={setDuration} editable={!busy} /></>}
+    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format="time" label="Horário (HH:MM)" value={time} onChangeText={setTime} editable={!busy} /><Field label="Duração em minutos" keyboardType="numeric" value={duration} onChangeText={setDuration} editable={!busy} /></>}
     <Field label="Observações (opcional)" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />
     <Notice error>{error}</Notice>
     <Button disabled={busy} onPress={async () => {

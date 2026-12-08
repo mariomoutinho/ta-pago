@@ -12,6 +12,8 @@
     "src/components/social/create-post.tsx",
     "src/components/social/post-card.tsx",
     "src/components/student/register-activity.tsx",
+    "src/components/student/activity-category-field.tsx",
+    "src/components/student/edit-activity.tsx",
     "src/components/student/home.tsx",
     "shared/training-session.ts",
     "shared/social.ts",
@@ -21,13 +23,15 @@
     "backend-php/src/SocialPosts.php",
     "backend-php/generated/contracts.json",
     "tests/personal/calendar-workout.test.ts",
+    "tests/personal/activity-categories.test.ts",
+    "tests/personal/browser/activity-categories.spec.ts",
     "tests/personal/browser/calendar-workout.spec.ts",
     "backend-php/tests/social.php"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -52,6 +56,10 @@ O calendário, as estatísticas e a recomendação são recarregados após a con
 
 ## Contrato, privacidade e consistência
 
+No registro livre e na edição de uma atividade, Categoria (opcional) oferece Sem categoria, Musculação e as sugestões existentes. Digitar outra categoria permite informar um nome com até 80 caracteres; espaços nas extremidades são removidos. O nome da atividade é independente da categoria. Categorias personalizadas das atividades recentes da própria conta também aparecem nas sugestões de novos registros. A ausência de categoria é persistida como texto vazio e apresentada como Sem categoria no histórico e no feed. Treinos vinculados à rotina continuam identificados como Musculação.
+
+Os contratos de atividade e publicação aceitam categoria livre ou omitida na criação. Edições parciais sem o campo preservam a categoria existente; enviar texto vazio remove a categoria de uma atividade livre. Um post vinculado continua exigindo categoria consistente com sua sessão. Não há nova tabela nem migração de banco.
+
 POST /social/posts aceita completedWorkout opcional, contendo workoutId, startedAt com fuso e durationSeconds entre 60 e 86400. A opção exige aluno autenticado, modalidade Musculação, calendário ativado e ausência de sessionId/activity concorrentes. Rotinas não publicadas, arquivadas, vínculos encerrados e treinos de outra conta são rejeitados. O término informado não pode estar no futuro.
 
 A criação da sessão, da conclusão, da sequência, da publicação e de suas referências de mídia ocorre na mesma transação. Falha ao publicar ou anexar mídia reverte o registro. Reenvio do mesmo requestId retorna a publicação existente. Um novo registro do mesmo treino no mesmo dia é recusado com orientação para compartilhar a atividade já existente. Isso não muda a possibilidade de sessões repetidas pelo fluxo normal de execução.
@@ -59,6 +67,8 @@ A criação da sessão, da conclusão, da sequência, da publicação e de suas 
 Compartilhar no feed continua sendo uma escolha explícita. Sem essa opção, a atividade fica privada no calendário. A data da atividade publicada vem do treino registrado, enquanto createdAt continua indicando quando a postagem foi feita. O card do feed apresenta o nome da atividade vinculada e Realizado em DD/MM/AAAA, distinguindo a data do treino da data da postagem mesmo sem legenda ou fotografias. Uma publicação e o calendário referenciam a mesma sessão. A implementação existe no Express/Prisma e no PHP/MySQL, com contratos gerados pelo script existente e sem migração de banco.
 
 ## Validação
+
+A extensão de categorias passou em 35 testes Express de atividades, sessões, calendário e publicação e em 196 verificações sociais PHP/MySQL com dados sintéticos. Oito cenários Playwright passaram nos dois temas, incluindo categoria omitida, Musculação, categoria personalizada, reaproveitamento nas sugestões, remoção na edição, preservação do nome e regressões de fotografias, calendário e rotina. A categoria personalizada foi conferida em 320, 390 e 1280 px; capturas locais estão em data/activity-categories-TEMA.png.
 
 Os testes de API verificam registro no dia anterior, recomendação atualizada, ausência de dados inventados, preservação de sessão em andamento, reenvio idempotente, duplicata com outro requestId, data futura, isolamento entre contas, combinação inválida de campos, rollback por mídia indisponível e reprocessamento de uma conclusão inserida antes de outra já existente.
 

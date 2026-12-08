@@ -3726,6 +3726,11 @@
       "email"
     ]
   },
+  "activityCategorySchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "string",
+    "maxLength": 80
+  },
   "activityEditSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -3737,20 +3742,7 @@
       },
       "modality": {
         "type": "string",
-        "enum": [
-          "Aeróbico",
-          "Corrida",
-          "Caminhada",
-          "Ciclismo",
-          "Alongamento",
-          "Mobilidade",
-          "Outra atividade",
-          "Natação",
-          "Yoga",
-          "Pilates",
-          "Dança",
-          "Esportes"
-        ]
+        "maxLength": 80
       },
       "startedAt": {
         "type": "string",
@@ -3784,21 +3776,9 @@
         "maxLength": 160
       },
       "modality": {
+        "default": "",
         "type": "string",
-        "enum": [
-          "Aeróbico",
-          "Corrida",
-          "Caminhada",
-          "Ciclismo",
-          "Alongamento",
-          "Mobilidade",
-          "Outra atividade",
-          "Natação",
-          "Yoga",
-          "Pilates",
-          "Dança",
-          "Esportes"
-        ]
+        "maxLength": 80
       },
       "startedAt": {
         "type": "string",
@@ -3819,7 +3799,6 @@
     "required": [
       "requestId",
       "name",
-      "modality",
       "startedAt",
       "durationSeconds"
     ],
@@ -3942,21 +3921,7 @@
       },
       "modality": {
         "type": "string",
-        "enum": [
-          "Musculação",
-          "Aeróbico",
-          "Corrida",
-          "Caminhada",
-          "Ciclismo",
-          "Alongamento",
-          "Mobilidade",
-          "Outra atividade",
-          "Natação",
-          "Yoga",
-          "Pilates",
-          "Dança",
-          "Esportes"
-        ]
+        "maxLength": 80
       },
       "visibility": {
         "type": "string",
@@ -4020,22 +3985,9 @@
             "maxLength": 160
           },
           "modality": {
+            "default": "",
             "type": "string",
-            "enum": [
-              "Musculação",
-              "Aeróbico",
-              "Corrida",
-              "Caminhada",
-              "Ciclismo",
-              "Alongamento",
-              "Mobilidade",
-              "Outra atividade",
-              "Natação",
-              "Yoga",
-              "Pilates",
-              "Dança",
-              "Esportes"
-            ]
+            "maxLength": 80
           },
           "startedAt": {
             "type": "string",
@@ -4055,7 +4007,6 @@
         },
         "required": [
           "name",
-          "modality",
           "startedAt",
           "durationSeconds"
         ],
@@ -4087,22 +4038,9 @@
         "maxLength": 500
       },
       "modality": {
+        "default": "",
         "type": "string",
-        "enum": [
-          "Musculação",
-          "Aeróbico",
-          "Corrida",
-          "Caminhada",
-          "Ciclismo",
-          "Alongamento",
-          "Mobilidade",
-          "Outra atividade",
-          "Natação",
-          "Yoga",
-          "Pilates",
-          "Dança",
-          "Esportes"
-        ]
+        "maxLength": 80
       },
       "sessionId": {
         "anyOf": [
@@ -4180,22 +4118,9 @@
             "maxLength": 160
           },
           "modality": {
+            "default": "",
             "type": "string",
-            "enum": [
-              "Musculação",
-              "Aeróbico",
-              "Corrida",
-              "Caminhada",
-              "Ciclismo",
-              "Alongamento",
-              "Mobilidade",
-              "Outra atividade",
-              "Natação",
-              "Yoga",
-              "Pilates",
-              "Dança",
-              "Esportes"
-            ]
+            "maxLength": 80
           },
           "startedAt": {
             "type": "string",
@@ -4215,7 +4140,6 @@
         },
         "required": [
           "name",
-          "modality",
           "startedAt",
           "durationSeconds"
         ],
@@ -4227,8 +4151,7 @@
       }
     },
     "required": [
-      "requestId",
-      "modality"
+      "requestId"
     ],
     "additionalProperties": false
   },
@@ -4321,22 +4244,9 @@
         "maxLength": 500
       },
       "modality": {
+        "default": "",
         "type": "string",
-        "enum": [
-          "Musculação",
-          "Aeróbico",
-          "Corrida",
-          "Caminhada",
-          "Ciclismo",
-          "Alongamento",
-          "Mobilidade",
-          "Outra atividade",
-          "Natação",
-          "Yoga",
-          "Pilates",
-          "Dança",
-          "Esportes"
-        ]
+        "maxLength": 80
       },
       "sessionId": {
         "anyOf": [
@@ -4414,22 +4324,9 @@
             "maxLength": 160
           },
           "modality": {
+            "default": "",
             "type": "string",
-            "enum": [
-              "Musculação",
-              "Aeróbico",
-              "Corrida",
-              "Caminhada",
-              "Ciclismo",
-              "Alongamento",
-              "Mobilidade",
-              "Outra atividade",
-              "Natação",
-              "Yoga",
-              "Pilates",
-              "Dança",
-              "Esportes"
-            ]
+            "maxLength": 80
           },
           "startedAt": {
             "type": "string",
@@ -4449,7 +4346,6 @@
         },
         "required": [
           "name",
-          "modality",
           "startedAt",
           "durationSeconds"
         ],
@@ -4491,8 +4387,7 @@
       }
     },
     "required": [
-      "requestId",
-      "modality"
+      "requestId"
     ],
     "additionalProperties": false
   },

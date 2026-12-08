@@ -88,4 +88,20 @@ $failed=array_merge($retroPayload,['requestId'=>'retroactive-failed-media-php','
 callSocial('a','POST','/posts',$failed,404);
 expectSocial(!$db->one('TrainingSession','accountId=? AND requestId=?',['a','social:retroactive-failed-media-php']),'Falha de publicação desfaz o registro');
 
+foreach([null,'','Musculação','  Escalada indoor  '] as $index=>$category){
+    $activity=['name'=>'Categoria livre '.$index,'startedAt'=>'2026-02-01T08:00:00-03:00','durationSeconds'=>1800];
+    $payload=['requestId'=>'category-php-'.$index,'shareToFeed'=>false,'saveToCalendar'=>true,'activity'=>$activity];
+    if($category!==null){$payload['modality']=$category;$payload['activity']['modality']=$category;}
+    $post=callSocial('a','POST','/posts',$payload);$expected=trim($category??'');
+    expectSocial($db->required('SocialPost','id=?',[$post['id']])['modality']===$expected,'Categoria opcional ou personalizada na publicação');
+    $session=$db->required('TrainingSession','id=?',[$post['sessionId']]);expectSocial($session['modality']===$expected,'Categoria preservada no calendário');
+    $_COOKIE['tapago_session_php']=$tokens['a'];
+    $edited=(new \TaPago\App($db,$config))->handle('PUT','/me/training-sessions/'.$session['id'],['modality'=>'Treino funcional']);
+    expectSocial($edited['modality']==='Treino funcional','Editar categoria personalizada');
+    $edited=(new \TaPago\App($db,$config))->handle('PUT','/me/training-sessions/'.$session['id'],['comment'=>'Somente observação']);
+    expectSocial($edited['modality']==='Treino funcional','Edição parcial preserva categoria');
+    $edited=(new \TaPago\App($db,$config))->handle('PUT','/me/training-sessions/'.$session['id'],['modality'=>'']);
+    expectSocial($edited['modality']==='','Remover categoria');
+}
+foreach([null,123,[],str_repeat('x',81)] as $index=>$invalid)callSocial('a','POST','/posts',['requestId'=>'invalid-category-php-'.$index,'modality'=>$invalid,'caption'=>'Categoria inválida'],400);
 echo "$checks verificações sociais PHP/MySQL passaram.\n";
