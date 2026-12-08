@@ -19,9 +19,9 @@ const number = z
   .nullable()
   .default(null);
 export const exerciseSchema = z.object({
-  name,
+  name: z.string().trim().min(1, "Informe o nome do exercício").max(160),
   muscleGroup: z.string().trim().max(160).default(""),
-  category: name,
+  category: z.string().trim().min(1, "Informe a categoria do exercício: selecione na lista ou digite uma categoria").max(160),
   equipment: text,
   description: text,
   imageUrl: url,

@@ -12,6 +12,23 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
+test('cadastro identifica categoria vazia sem acusar nome preenchido e permite salvar', async ({page}) => {
+  const headers={'X-Requested-With':'TaPago'};
+  await provisionBrowserPersonal(db,page.request,base,{headers,data:{name:'Professor cadastro',email:'exercise-form-validation@example.test',password:'senha-teste-123',role:'personal'}});
+  await page.goto(base+'/exercicios');
+  await page.getByRole('button',{name:'Criar exercício',exact:true}).click();
+  const name=page.getByLabel('Nome do exercício *',{exact:true});
+  await name.fill('Mobilidade de quadril com rotação');
+  await page.getByRole('button',{name:'Salvar exercício',exact:true}).click();
+  await expect(page.getByText('Informe a categoria do exercício: selecione na lista ou digite uma categoria',{exact:true})).toBeVisible();
+  await expect(name).toHaveValue('Mobilidade de quadril com rotação');
+  await page.getByLabel('Categoria *',{exact:true}).fill('Mobilidade');
+  await page.getByRole('button',{name:'Salvar exercício',exact:true}).click();
+  await expect(page.getByText('Exercício salvo.',{exact:true})).toBeVisible();
+  const saved=await db.exercise.findFirstOrThrow({where:{name:'Mobilidade de quadril com rotação',owner:{email:'exercise-form-validation@example.test'}}});
+  expect(saved.category).toBe('Mobilidade');
+});
+
 for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`bi-set do aluno registra o par com um toque e um descanso em ${theme}`, async ({ page, browser }) => {
   test.setTimeout(120000);
   const headers = { 'X-Requested-With': 'TaPago' }, teacher = await browser.newContext();
