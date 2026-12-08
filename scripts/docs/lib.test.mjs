@@ -11,7 +11,7 @@ import { ROOT, collect, buildManifest, serialize, incrementalPlan, validateManif
 test('serialização compacta preserva coleções, Unicode e hashes canônicos', () => {
   const value = { documents: [{ id: 'estável', evidence: { line: 10, text: 'Prescrição\nSéries' } }], code_entities: [], symbol_relations: [] };
   const encoded = serialize(value);
-  assert.equal(encoded, JSON.stringify(value, null, 1) + '\n');
+  assert.equal(encoded, JSON.stringify(value) + '\n');
   assert.deepEqual(JSON.parse(encoded), value);
   assert.equal(canonical(JSON.parse(encoded)), canonical(value));
   assert.equal(hash(JSON.parse(encoded)), hash(value));

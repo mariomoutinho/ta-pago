@@ -14,7 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Prescription, WorkoutData, PendingSet } from '../../../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../../../shared/workout-progress';
 import { executionTotals } from '../../../shared/workout-execution';
-import { combinationRound, combinationTitle, methodExecution } from '../../../shared/training-methods';
+import { methodExecution } from '../../../shared/training-methods';
 import { pendingMilliseconds, type ExecutionProgress, type ExecutionCommand } from '../../../shared/student-execution';
 import type { TrainingSession } from '../../../shared/training-session';
 import { SessionFinalization } from '../student/session-finalization';
@@ -41,21 +41,24 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   const [ready,setReady] = useState(false), [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [ending,setEnding] = useState(false), [left,setLeft] = useState(0);
   const [startRequest] = useState(() => `start:${Date.now()}:${Math.random().toString(36).slice(2)}`);
   const [review,setReview] = useState(false);
-  const batchLock = useRef(false);
-  const [batchBusy, setBatchBusy] = useState(false);
+  const [navigation, setNavigation] = useState<{ itemId: string; token: number }>();
   const persist = useCallback(() => { void writeWorkoutSession(cacheKey, JSON.stringify({ state: latest.current, drafts: repetitionDrafts.current, queued: queued.current })).catch(() => {}); }, [cacheKey]);
   const accept = useCallback((value: ExecutionState) => { latest.current = value; offset.current = value.serverNow - Date.now(); clock.current = {server:value.serverNow,monotonic:performance.now()}; persist(); if (mounted.current) { setState(value); setReady(true); setLeft(value.active ? pendingMilliseconds(value.active.pending,value.serverNow) : 0); } },[persist]);
   const refresh = useCallback(async () => {
-    if (!enabled || lock.current || finalizedView.current) return; const id = ++request.current, mutation = generation.current;
+    if (!enabled || lock.current || finalizedView.current) return; const id = ++request.current, mutation = generation.current, recoveringItem = queued.current?.itemId;
     if (queued.current) {
       lock.current = true;
       try { await api(`/me/workout-exercises/${queued.current.itemId}/execution`, 'POST', queued.current.payload); queued.current = null; setPendingSync(false); persist(); }
       catch (e) { if (e instanceof ApiError && e.status >= 400 && e.status < 500) { queued.current = null; setPendingSync(false); persist(); } if (mounted.current) { setError(message(e)); setReady(true); } return; }
       finally { lock.current = false; }
     }
-    try { const value = await api<ExecutionState>(`/me/workouts/${workout.id}/execution`); if (mounted.current && !lock.current && mutation === generation.current && id === request.current) { accept(value); setError(''); } }
+    try { const value = await api<ExecutionState>(`/me/workouts/${workout.id}/execution`); if (mounted.current && !lock.current && mutation === generation.current && id === request.current) {
+      accept(value); setError('');
+      const source = workout.exercises.find(item => item.id === recoveringItem);
+      if (source?.groupId) { const target = value.active?.itemId ?? workout.exercises.find(item => item.groupId === source.groupId && methodExecution(workout.exercises,item,value.progress)?.allowed)?.id ?? source.id!; setNavigation(previous => ({itemId:target,token:(previous?.token ?? 0)+1})); }
+    } }
     catch(e) { if (mounted.current && mutation === generation.current && id === request.current) { setError(message(e)); setReady(true); } }
-  },[enabled,workout.id,accept,persist]);
+  },[enabled,workout.id,workout.exercises,accept,persist]);
   useEffect(() => {
     mounted.current = true;
     void readWorkoutSession(cacheKey).then(raw => {
@@ -89,12 +92,17 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
       setPendingSync(false);
       const active = result.progress.pending ? { workoutId: workout.id!, planId: latest.current.session!.planId!, itemId: item.id, pending: result.progress.pending } : null;
       accept({ ...latest.current, session: { ...latest.current.session!, status: result.sessionStatus }, progress: { ...latest.current.progress,[item.id]: result.progress }, active, serverNow: result.serverNow });
+      if (item.groupId && ['start','finish','undo','cancel'].includes(action)) {
+        const members = workout.exercises.filter(other => other.groupId === item.groupId);
+        const target = action === 'undo' || action === 'cancel' || result.progress.pending ? item : members.find(other => methodExecution(workout.exercises, other, latest.current.progress)?.allowed) ?? item;
+        setNavigation(previous => ({itemId: target.id!, token: (previous?.token ?? 0) + 1}));
+      }
       if (['finish','cancel','undo'].includes(action)) lastClick.current = 0;
       setNotice(action === 'finish' ? 'Descanso concluído. Próxima série liberada.' : action === 'cancel' || action === 'undo' ? 'Marcação desfeita.' : '');
       if (action === 'finish' && automatic && !nativeRestAlarm()) { sound.current?.play(); Vibration.vibrate([0,300,150,300]); }
       return true;
     } catch(e) { if (e instanceof ApiError && e.status >= 400 && e.status < 500) { queued.current = null; setPendingSync(false); } persist(); setError(message(e)); return false; } finally { lock.current = false; if (mounted.current) setBusy(false); }
-  },[editable,revision,workout.id,accept,persist]);
+  },[editable,revision,workout.id,workout.exercises,accept,persist]);
   useEffect(() => {
     const active = state.active; if (!active || state.session?.status !== 'IN_PROGRESS') return;
     const item = workout.exercises.find(p => p.id === active.itemId); if (!item) return; let attempted = false;
@@ -110,22 +118,13 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   const counts = (item: Prescription) => state.progress[item.id ?? '']?.completedSets ?? prescribedSets(item).map(() => 0);
   const finished = (item: Prescription) => exerciseFinished(prescribedSets(item),counts(item));
   const totals = executionTotals(workout.exercises,counts), all = workout.exercises.length > 0 && workout.exercises.every(finished);
-  const canMark = ready && !loadsBusy && !busy && !batchBusy && !pendingSync && student?.editable && state.session?.status === 'IN_PROGRESS';
+  const canMark = ready && !loadsBusy && !busy && !pendingSync && student?.editable && state.session?.status === 'IN_PROGRESS';
   const contextual = state.session?.status === 'PAUSED' ? 'Treino pausado. Seu progresso está salvo.' : state.active ? state.active.pending.pausedMs !== null ? 'Descanso pausado.' : 'Descanso em andamento.' : !state.session ? 'Pressione Iniciar treino para começar.' : all ? 'Todas as séries realizadas.' : notice || 'Registre a série após realizar o exercício.';
-  return { counts,busy: busy || batchBusy,finished,hideExercises: all && !review,pendingId: state.active?.itemId, repetitions: (id: string, row: number, value: string) => { (repetitionDrafts.current[id] ??= [])[row] = value; persist(); },
-    groupCompletion: (items: Prescription[]) => <SetCounter name={combinationTitle(items)} remaining={Math.max(0, ...items.map(item => prescribedSets(item).reduce((n,total,i) => n + total - counts(item)[i],0)))} disabled={!canMark || !!state.active} register={() => {
-      const groupKey = 'group:' + items[0].groupId;
-      if (!canMark || latest.current.active || batchLock.current || lastItem.current === groupKey && Date.now() - lastClick.current < 450) return;
-      lastItem.current = groupKey; lastClick.current = Date.now();
-      batchLock.current = true; setBatchBusy(true); sound.current?.close(); sound.current = prepareRestSound();
-      void (async () => {
-        try {
-          for (const item of combinationRound(items, latest.current.progress)) {
-            if (!mounted.current || !await command(item,'start') || latest.current.active) break;
-          }
-        } finally { batchLock.current = false; if (mounted.current) setBatchBusy(false); }
-      })();
-    }} />,
+  return { counts,busy,finished,hideExercises: all && !review,pendingId: state.active?.itemId, repetitions: (id: string, row: number, value: string) => { (repetitionDrafts.current[id] ??= [])[row] = value; persist(); },
+    navigation, draftKey: cacheKey + '.' + revision, sessionId: state.session?.id, sessionRunning: state.session?.status === 'IN_PROGRESS',
+    repetitionValue: (id: string, row: number) => repetitionDrafts.current[id]?.[row] ?? '',
+    expected: (items: Prescription[]) => !ready ? undefined : state.active && items.some(item => item.id === state.active!.itemId) ? state.active.itemId : items.find(item => !finished(item) && methodExecution(workout.exercises,item,state.progress)?.allowed !== false)?.id,
+    summary: (items: Prescription[]) => { const remaining = Math.max(0,...items.map(item => prescribedSets(item).reduce((n,total,i) => n + total - counts(item)[i],0))); return <View accessibilityLabel={remaining + ' s\u00e9ries combinadas restantes'} style={{width:44,height:44,borderRadius:8,backgroundColor:t.backgroundElement,alignItems:'center',justifyContent:'center'}}><Label bold size={18}>{remaining || '\u2713'}</Label></View>; },
     completion: (item: Prescription) => <View style={{ alignItems: 'center' }}>{item.dropSet && !finished(item) && <Label size={11}>Etapa {(state.progress[item.id ?? '']?.dropStage ?? 0) + 1}/{item.dropSet.stages.length}</Label>}<SetCounter stage={item.dropSet ? { current: (state.progress[item.id ?? '']?.dropStage ?? 0) + 1, total: item.dropSet.stages.length } : undefined} name={item.exercise?.name ?? 'Exercício'} remaining={prescribedSets(item).reduce((n,total,i) => n+total-counts(item)[i],0)} disabled={!canMark || !!state.active || methodExecution(workout.exercises, item, state.progress)?.allowed === false} register={() => {
       if (!canMark || state.active || lastItem.current === item.id && Date.now()-lastClick.current < 450) return;
       lastClick.current = Date.now(); lastItem.current = item.id ?? ''; sound.current?.close(); sound.current = prepareRestSound(); void command(item,'start');

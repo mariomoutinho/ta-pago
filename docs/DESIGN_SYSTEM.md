@@ -4,7 +4,7 @@
   "title": "Identidade visual quente e tokens do Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-08",
   "language": "pt-BR",
   "tags": ["design", "accessibility", "theme"],
   "indexable": true,
@@ -15,7 +15,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -90,3 +90,5 @@ Cada aba mantém alvo de pelo menos 48 × 48 dp, rótulo e estado selecionado. O
 `WARM_BRAND_REVIEW=1 npx playwright test tests/personal/browser/warm-brand.spec.ts` revisa dez interfaces do aluno em cada tema, mais telas profissionais. Usa cópia SQLite do banco local do Ronaldo e confere preservação do original; não recria seu histórico. As capturas ficam em `data/warm-brand`, fora do catálogo de conhecimento por conterem dados da cópia local. O viewport principal é 393 × 852; a rotina também é verificada em 320, 360, 390, 430, 768 e 1440 px.
 
 Essa suíte confere troca dinâmica de logo, persistência do tema após recarga, seleção de foto, gráficos, planilha e cronômetro ativo/pausado. As suítes funcionais existentes complementam a revisão. Execução física em Android/iOS e implantação pública são etapas distintas e não são presumidas pela geração do pacote local.
+
+Na execução de treinos (/treinos com treino selecionado), StudentLayout permite a largura Focus.executionWidth de 1240 dp para mostrar vários painéis de até 380 dp. O cabeçalho e a cápsula continuam limitados a Focus.width de 480 dp e mantêm as mesmas áreas de toque e distâncias da safe area. As demais telas conservam a largura anterior.

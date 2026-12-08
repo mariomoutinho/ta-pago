@@ -67,7 +67,7 @@ A estratégia inicial `atomic-source-v1` gera um chunk por documento indexável 
 
 Cada chunk registra nome, tipo da entidade, `id`, `source_id`, `source_type` (`document`/`code`), `source_path`, `section`, `content`, `token_estimate`, `semantic_summary`, `metadata` e `sha256`. O ID tem sufixo estável `::chunk:whole`; em código, `section` identifica o símbolo e `metadata.entity_type` informa sua categoria. `token_estimate` é uma estimativa de caracteres/4, não contagem de um tokenizer de modelo.
 
-Os JSON gerados usam um espaço de indentação e uma quebra final. Essa formatação determinística reduz o tamanho dos catálogos para o limite de arquivo do GitHub, sem excluir entidades, fontes ou evidências. A representação canônica dos hashes permanece independente da indentação; hashes dos arquivos gerados completos são regenerados normalmente.
+Os JSON gerados usam serialização compacta sem indentação e uma quebra final. Essa formatação determinística mantém os catálogos completos abaixo do limite de arquivo do GitHub, sem excluir entidades, fontes ou evidências. O crescimento do inventário da interface de execução ultrapassou 100 MiB com um espaço de indentação. A representação canônica dos hashes permanece independente da indentação; hashes dos arquivos gerados completos são regenerados normalmente.
 
 O resumo determinístico registra representação, responsabilidade, símbolos ou documentos relacionados, estado, evidências e confiança. Usa campos e padrões observados, sem modelo. `semantic_summaries` oferece os mesmos resumos referenciados por chunk; o nome não significa interpretação por IA nem busca semântica disponível.
 

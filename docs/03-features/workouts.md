@@ -114,6 +114,13 @@
     "src/components/workouts/exercise-video.web.tsx",
     "src/components/workouts/exercise-video.tsx",
     "src/components/workouts/group-completion-dialog.tsx",
+    "src/components/workouts/exercise-combination-carousel.tsx",
+    "src/components/student/layout.tsx",
+    "src/constants/focus.ts",
+    "src/components/workouts/contextual-info.web.tsx",
+    "src/components/workouts/contextual-info.tsx",
+    "src/components/workouts/execution-duration.tsx",
+    "tests/personal/browser/execution-carousel.spec.ts",
     "src/components/workouts/student-exercise-list.tsx",
     "tests/personal/browser/group-completion.spec.ts",
     "prisma/migrations/20261208050000_group_completion_mode/migration.sql",
@@ -148,7 +155,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.21.0",
+  "version": "12.22.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -422,7 +429,7 @@ O editor compartilhado entre modelos e planos individuais permite configurar bi-
 
 `combination` contém método, nome, quantidade de séries, intervalo interno e descanso após a série combinada. A mesma configuração é associada aos membros contíguos do grupo; os validadores exigem igualdade entre essas cópias e entre a quantidade total de séries dos membros. Os intervalos do grupo prevalecem na execução. Valores individuais anteriores são preservados para desfazer a combinação, mas não são apresentados como intervalos ativos do método. Grupos existentes sem `combination` também executam os membros em sequência, sem intervalo interno: o descanso de cada rodada vem da linha correspondente do último exercício. Nenhuma classificação de método ou alteração de prescrição é gravada automaticamente.
 
-Na ficha do aluno, quando não há escolha explícita de marcação, bi-set, tri-set e grupos sem intervalo interno mostram um único marcador de séries para o conjunto. Um toque registra os membros pendentes da rodada na ordem, usando os comandos autenticados, versionados e idempotentes existentes. O descanso começa somente após o último membro; a última rodada não acrescenta descanso. Falhas interrompem os registros e preservam os comandos pendentes; a retomada continua nos membros ainda não confirmados, sem repetir o primeiro exercício. Circuitos com intervalo interno mantêm registros individuais. Os descansos individuais ficam ocultos nos detalhes de membros combinados, e o resumo do grupo informa o intervalo uma única vez. O grupo sem nome configurado usa os nomes dos exercícios separados por ` + `, no lugar de nomenclatura de legado.
+Na execução atual do aluno, cada participante da combinação possui marcador individual em um carrossel horizontal. O cabeçalho resume as séries combinadas restantes sem registrar automaticamente outros participantes. Um comando confirmado avança ao próximo exercício na ordem prescrita; havendo descanso, o avanço aguarda sua conclusão. Intervalo zero libera diretamente o próximo participante. O nome do grupo sem nome configurado usa os nomes dos exercícios separados por ` + `. As opções groupCompletionMode armazenadas são preservadas por compatibilidade, mas não eliminam o registro individual exigido na interface atual.
 
 Bi-set exige dois membros e intervalo interno zero; tri-set exige três e intervalo interno zero; circuito exige pelo menos três e aceita intervalo interno configurável. Alterar o método ou a quantidade de membros pode bloquear o salvamento até a revisão. Sincronizar séries exige confirmação, mantém todas as linhas e redistribui suas quantidades; não é permitido eliminar linhas silenciosamente. Retirar um membro pelo configurador o devolve à lista como exercício independente.
 
@@ -500,7 +507,7 @@ Na página profissional de treinos do aluno, Todas as rotinas aparece junto de P
 
 ## Séries e descanso no cartão recolhido
 
-Ao combinar exercícios selecionados, uma janela pergunta Como o aluno deve marcar a combinação?. Cada exercício individualmente mostra um marcador junto ao nome de cada participante, inclusive quando todos os intervalos são zero. Grupo como um exercício mantém um marcador que registra os participantes da rodada, apropriado para bi-set. A confirmação exige uma escolha; cancelar não altera o grupo. Configurar marcação no menu do bloco permite rever a opção em combinações existentes, sem converter um grupo simples em bi-set/circuito nem sincronizar suas prescrições. O configurador de métodos também apresenta a escolha. É necessário salvar o formulário quando a alteração é feita em um rascunho.
+Ao combinar exercícios selecionados, a configuração groupCompletionMode continua preservada nos editores e modelos existentes. A execução do aluno passa a exigir confirmações individuais conforme a refatoração de 2026-12-08: o contador do cabeçalho é um resumo, sem envio em lote.
 
 groupCompletionMode é opcional e nullable, com valores individual/together, repetidos de forma consistente nos membros. Os intervalos e a marcação são configurações distintas; marcação conjunta exige intervalo interno zero. Na ausência de escolha explícita, grupos existentes mantêm o comportamento anterior. Modelos, cópias e aplicações em planos preservam a opção. Separar um grupo limpa essa configuração; adicionar um membro herda a opção do grupo. Sessões em andamento conservam a prescrição congelada, e uma nova execução usa a configuração salva. As migrações SQLite 20261208050000_group_completion_mode e MySQL 20261208_group_completion_mode.sql acrescentam apenas uma coluna nullable, sem reescrever prescrições ou conclusões existentes.
 
@@ -529,3 +536,12 @@ Validação manual: em Catálogo de treinos, selecione dois modelos e arraste um
 Validação em 07/12/2026: 14 testes de modelos no Express, 32 verificações HTTP do catálogo PHP/MySQL e o ensaio da migração passaram. Nove cenários Playwright passaram juntos, incluindo mouse, toque em largura de celular, atalhos de teclado, múltiplos itens, ordenação alfabética, exclusão confirmada, Escape, falha simulada com reversão, persistência e regressões de edição/cópia nos dois temas. As capturas sintéticas ficam em `data/catalog-drag`. Typechecks do aplicativo/servidor, lint dos componentes alterados, sintaxe PHP, build web e exportação Android/iOS passaram. A migração SQLite local teve backup e preservou as contagens de modelos, planos e exercícios.
 
 Limitações de validação: o lint global mantém oito erros e 14 avisos em outros arquivos; docs:test aprovou 31/33 e code:test 17/20, repetindo falhas de symlink/proveniência no Windows. A suíte PHP geral parou no teste legado de execução, que esperava 400 e recebeu 409, antes dos testes de catálogo; a suíte dedicada cobre o novo endpoint. Não houve execução física em Android/iOS, nova instalação de APK ou publicação em produção nesta tarefa. Os atalhos de teclado usam o mesmo padrão Alt+setas dos exercícios; a movimentação por pasta permanece disponível pelo modal sem depender de arraste.
+
+
+## Execução horizontal compacta do aluno
+
+Os grupos tipados e os grupos de mobilidade/alongamento sem método usam ExerciseCombinationCarousel com painéis persistentes, prévia lateral, setas, pontos, encaixe e altura medida pelo conteúdo visível. Exercícios individuais usam as mesmas métricas, sem carrossel. Campos aplicáveis de séries, repetições/tempo e carga ficam em colunas responsivas. O informe de carga aparece em ajuda contextual ancorada, fechada por navegação, Escape, blur ou toque externo. O vídeo usa o visualizador existente.
+
+Carga digitada, repetições e progresso são associados ao ID da prescrição; navegar não conclui séries nem reinicia o descanso. O cronômetro auxiliar de execução usa o tempo prescrito, guarda deadline ou tempo pausado e avisa ao terminar, sem registrar conclusão. Cronômetros de descanso e alarmes continuam no fluxo existente. Não há alteração de banco de dados.
+
+No desktop, apenas a rota de execução permite a largura Focus.executionWidth (1240 dp); cabeçalho e navegação mantêm Focus.width (480 dp). O viewport horizontal não encolhe na expansão e sua altura acompanha os painéis medidos, sem rolagem vertical interna.

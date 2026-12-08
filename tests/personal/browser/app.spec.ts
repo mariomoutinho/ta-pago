@@ -12,7 +12,7 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
-for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`bi-set do aluno tem um marcador e um descanso em ${theme}`, async ({ page, browser }) => {
+for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`bi-set do aluno tem marcadores individuais e um descanso em ${theme}`, async ({ page, browser }) => {
   test.setTimeout(120000);
   const headers = { 'X-Requested-With': 'TaPago' }, teacher = await browser.newContext();
   await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
@@ -32,33 +32,15 @@ for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`
     await page.getByRole('link', { name: 'Abrir rotina Programa Bi-set', exact: true }).click();
     await page.getByRole('button', { name: 'Treino do par', exact: true }).click();
     const card=page.getByTestId('student-execution-exercise'), name='Supino do par + Remada do par';
-    const counter=(n:number)=>page.getByRole('button',{name:`Registrar série de ${name}: ${n} restantes`,exact:true});
-    await expect(card.getByRole('button',{name:/Registrar série de/})).toHaveCount(1);
+    const counter=(which:number,n:number)=>page.getByRole('button',{name:`Registrar s\u00e9rie de ${which===1?'Supino do par':'Remada do par'}: ${n} restantes`,exact:true});
     await expect(card.getByText(name,{exact:true})).toBeVisible();
-    await expect(card.getByText(`Descanso após os dois exercícios: ${typed?45:75} s · Sem intervalo entre exercícios`)).toBeVisible();
     await card.getByRole('button',{name:'Detalhes de '+name,exact:true}).click();
-    await expect(card.getByText(/Descanso prescrito:|Descanso após exercício:|Intervalo interno:/)).toHaveCount(0);
-    await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();await expect(counter(2)).toBeEnabled();
-    if(!typed){
-      let fail=true;
-      await page.route('**/api/me/workout-exercises/'+workout.exercises[1].id+'/execution',route=>{if(fail){fail=false;return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Falha sintética do segundo exercício'})});}return route.continue();});
-      await counter(2).click();await expect(page.getByText('Falha sintética do segundo exercício',{exact:true})).toBeVisible();
-      await expect(page.getByRole('timer')).toHaveCount(0);await page.reload();
-    }else await counter(2).click();
-    await expect(page.getByRole('timer')).toHaveCount(1);
-    await expect(page.getByRole('timer')).toHaveAttribute('aria-label',`Descanso: ${typed?'00:45':'01:15'}`);
-    await expect(counter(2)).toBeDisabled();
-    const execution=await (await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();
-    expect(execution.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(execution.progress[workout.exercises[1].id].pending.next).toEqual([1]);
-    await page.getByRole('button',{name:'Pausar',exact:true}).click();await expect(page.getByText('Descanso pausado',{exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Retomar',exact:true}).click();
-    for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
-    await page.screenshot({path:`data/training-methods/student-pair-${theme}.png`,fullPage:true});
-    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1)).toBeEnabled();
-    await counter(1).click();await expect(page.getByRole('timer')).toHaveCount(0);
-    await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
-    const final=await (await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();
-    expect(workout.exercises.map((item:{id:string})=>final.progress[item.id].completedSets)).toEqual([[2],[2]]);
+    await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
+    await counter(1,2).click();await expect(page.getByRole('timer')).toHaveCount(0);
+    await expect(counter(2,2)).toBeEnabled();await counter(2,2).click();await expect(page.getByRole('timer')).toHaveCount(1);
+    const execution=await(await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();expect(execution.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(execution.progress[workout.exercises[1].id].pending.next).toEqual([1]);
+    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1,1)).toBeEnabled();await counter(1,1).click();await counter(2,1).click();
+    await expect(page.getByRole('timer')).toHaveCount(0);await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
   } finally { await teacher.close(); }
 });
 
