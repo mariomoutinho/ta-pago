@@ -1455,6 +1455,12 @@
   },
   "WorkoutExercise": {
     "fields": {
+      "stage": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "groupCompletionMode": {
         "type": "String",
         "nullable": true,

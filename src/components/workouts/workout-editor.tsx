@@ -24,6 +24,7 @@ import { insertExerciseInGroup } from "../../../shared/workout-groups";
 import { WorkoutGuidance } from './workout-guidance';
 import { EditorToast } from './editor-toast';
 import { PrescriptionComments } from './prescription-comments';
+import { organizeStages, type WorkoutStage } from '../../../shared/workout-stages';
 export function move<T>(items: T[], index: number, step: number) {
   const next = [...items];
   if (index + step < 0 || index + step >= next.length) return next;
@@ -35,7 +36,8 @@ export const prescriptionKey = (item: Prescription) => item.id ?? item.clientId!
 export function identifyWorkout(workout: WorkoutData): WorkoutData {
   return { ...workout, exercises: workout.exercises.map(item => ({ ...item, clientId: item.clientId ?? item.id ?? `draft-${Date.now()}-${++sequence}` })) };
 }
-export function WorkoutEditor({ workout, change, pending, initialPicker = false, initialGroup, persistOrder, screenChanged, initialMetadataOpen }: {
+export function WorkoutEditor({ workout, change, pending, initialPicker = false, initialGroup, persistOrder, persistExercises, screenChanged, initialMetadataOpen }: {
+  persistExercises?: (items: Prescription[]) => Promise<void>;
   initialMetadataOpen?: boolean;
   screenChanged?: (active: boolean) => void;
   initialGroup?: string; initialPicker?: boolean; workout: WorkoutData; change: (w: WorkoutData) => void; pending: (value: boolean) => void;
@@ -50,6 +52,7 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
   const [target, setTarget] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ item: Prescription; key: string | null } | null>(null);
   const [pickerGroup, setPickerGroup] = useState<string | undefined>(initialGroup);
+  const [pickerStage, setPickerStage] = useState<WorkoutStage>('main');
   const [preset, setPreset] = useState<"save" | "load" | null>(null);
   const [name, setName] = useState("");
   const [replacement, setReplacement] = useState<Exercise | null>(null);
@@ -96,21 +99,21 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
   const active = workout.exercises.find(item => prescriptionKey(item) === target);
   const operationDisabled = hasDirty || busy || !!saveForm?.busy || !!edit || !!preset;
   const disabled = operationDisabled || !!picker;
-  const update = (key: string, next: Prescription) => change({ ...workout, exercises: workout.exercises.map(item => prescriptionKey(item) === key ? next : item) });
+  const update = (key: string, next: Prescription) => change({ ...workout, exercises: organizeStages(workout.exercises.map(item => prescriptionKey(item) === key ? next : item)) });
   const closeOperation = () => { setPicker(null); setPreset(null); setTarget(null); pending(false); };
   const closePreset = () => { if (composing) { setPreset(null); setTarget(null); pending(true); } else closeOperation(); };
   async function changeList(exercises: Prescription[], operation: WorkoutChange) {
-    if (operationDisabled || lock.current) return;
-    if (operation !== "order") {
+    if (operationDisabled || lock.current) throw new Error('Aguarde o salvamento atual ou confirme a prescrição aberta.');
+    if (operation !== "order" && !persistExercises) {
       change({ ...workout, exercises });
       setSuccess("Alterações prontas. Salve o formulário para gravar o treino.");
       return;
     }
     const before = workout;
     lock.current = true; setBusy(true); pending(true); setError(""); setSuccess("");
-    change({ ...workout, exercises });
-    try { await persistOrder?.(exercises); setSuccess(persistOrder ? "Ordem salva." : "Ordem alterada. Salve o formulário para gravar este rascunho."); }
-    catch (e) { change({ ...latestWorkout.current, exercises: before.exercises }); setError(message(e)); throw e; }
+    if (operation === 'order') change({ ...workout, exercises });
+    try { if (operation === 'order') await persistOrder?.(exercises); else await persistExercises?.(exercises); setSuccess(operation === 'order' ? persistOrder ? 'Ordem salva.' : 'Ordem alterada. Salve o formulário para gravar este rascunho.' : 'Alterações salvas.'); }
+    catch (e) { if (operation === 'order') change({ ...latestWorkout.current, exercises: before.exercises }); setError(message(e)); throw e; }
     finally { lock.current = false; setBusy(false); pending(!!picker); }
   }
   function action(key: string, value: string) {
@@ -130,7 +133,10 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
     {!metadataOpen && <WorkoutGuidance instructions={workout.instructions} />}
     <Notice error>{error}</Notice><EditorToast message={success} />
     {!workout.exercises.length && <Label muted>Este treino ainda não possui exercícios.</Label>}
-    <WorkoutExerciseList editingChange={setMethodEditor} items={workout.exercises} disabled={disabled} change={changeList} itemMenu={action} editItem={key => { setEdit({ item: workout.exercises.find(item => prescriptionKey(item) === key)!, key }); pending(true); }} addToGroup={groupId => { setPickerGroup(groupId); setPicker("group"); pending(true); }} normalActions={!picker && !edit && <Button disabled={disabled} onPress={() => { setPickerGroup(undefined); setPicker("add"); pending(true); }}>+ Adicionar exercício</Button>} details={(item) => {
+    <WorkoutExerciseList editingChange={setMethodEditor} items={workout.exercises} disabled={disabled} change={changeList} itemMenu={action} editItem={key => { setEdit({ item: workout.exercises.find(item => prescriptionKey(item) === key)!, key }); pending(true); }} addToGroup={groupId => { setPickerGroup(groupId); setPicker("group"); pending(true); }} normalActions={!picker && !edit && <>
+      <Button disabled={disabled} onPress={() => { setPickerStage('main'); setPickerGroup(undefined); setPicker('add'); pending(true); }}>+ Adicionar exercício</Button>
+      {(['preparation', 'warmup'] as const).map(stage => <Button key={stage} disabled={disabled} variant="secondary" onPress={() => { setPickerStage(stage); setPickerGroup(undefined); setPicker('add'); pending(true); }}>{stage === 'preparation' ? 'Adicionar preparação' : 'Adicionar aquecimento'}</Button>)}
+    </>} details={(item) => {
       const key = prescriptionKey(item);
       return <>
         <PrescriptionView item={{ ...item, notes: '' }} hideSeries />
@@ -144,7 +150,7 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
       if (edit.key) update(edit.key, item);
       else {
         const identified = identifyWorkout({ ...workout, exercises: [item] }).exercises[0];
-        change({ ...workout, exercises: pickerGroup ? insertExerciseInGroup(workout.exercises, identified, pickerGroup) : [...workout.exercises, identified] });
+        change({ ...workout, exercises: organizeStages(pickerGroup ? insertExerciseInGroup(workout.exercises, identified, pickerGroup) : [...workout.exercises, identified]) });
         setSuccess('Exercício adicionado ao treino. Escolha o próximo ou feche a biblioteca para voltar ao treino.');
         setAddedKey(prescriptionKey(identified)); setAddedName(item.exercise?.name ?? 'Exercício');
       }
@@ -158,7 +164,7 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
       {composing && !!addedName ? <View accessibilityRole="alert" style={{ backgroundColor: theme.successSoft, borderColor: theme.success, borderWidth: 1, borderRadius: 10, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}><Check size={20} color={theme.success} /><View style={{ flex: 1 }}><Label bold>Exercício adicionado ao treino!</Label><Label size={12}>{addedName} foi incluído no seu treino. Você pode continuar selecionando os próximos.</Label></View><Button label="Fechar confirmação de exercício adicionado" variant="secondary" onPress={() => { setAddedName(''); setAddedKey(undefined); setSuccess(''); }}><X size={18} color={theme.text} /></Button></View> : <Notice>{success}</Notice>}
       <ExerciseLibrary toolbar={<><PrescriptionAction icon={PanelLeftClose} title="Fechar biblioteca" disabled={operationDisabled} onPress={closeOperation} /><PrescriptionAction icon={Layers} title={`Treino atual (${workout.exercises.length})`} onPress={() => composing ? setPanelOpen(value => !value) : closeOperation()} /></>} selectionDisabled={operationDisabled} select={exercise => {
         if (operationDisabled) return;
-        if (picker === "add" || picker === "group") { rememberLibraryScroll(); setSuccess(''); setEdit({ item: { ...prescriptionSchema.parse({ exerciseId: exercise.id, groupId: picker === "group" ? pickerGroup : null, groupCompletionMode: picker === "group" ? workout.exercises.find(item => item.groupId === pickerGroup)?.groupCompletionMode ?? null : null }), exercise }, key: null }); }
+        if (picker === "add" || picker === "group") { rememberLibraryScroll(); setSuccess(''); setEdit({ item: { ...prescriptionSchema.parse({ exerciseId: exercise.id, stage: picker === 'group' ? workout.exercises.find(item => item.groupId === pickerGroup)?.stage ?? 'main' : pickerStage, groupId: picker === "group" ? pickerGroup : null, groupCompletionMode: picker === "group" ? workout.exercises.find(item => item.groupId === pickerGroup)?.groupCompletionMode ?? null : null }), exercise }, key: null }); }
         else if (active && picker === "replace") setReplacement(exercise);
         else if (active) {
           if (exercise.id === active.exerciseId) { setError("Selecione uma alternativa diferente do exercício principal."); return; }

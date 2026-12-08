@@ -20,6 +20,7 @@ import { MethodRulesButton } from './method-info';
 import { EditorPreferences, useEditorPreferences } from './editor-preferences';
 import Layers from 'lucide-react-native/icons/layers';
 import { PresetPicker } from './preset-picker';
+import { moveToStage, organizeStages, stageNames, workoutStage, type WorkoutStage } from '../../../shared/workout-stages';
 import { initialSeries } from '../../../shared/series';
 export type WorkoutChange = "order" | "combine" | "separate" | "delete" | "duplicate" | "membership" | "edit";
 let sequence = 0;
@@ -48,10 +49,12 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [configuring, setConfiguring] = useState<{ members: Prescription[]; method?: Combination['method'] } | null>(null);
   const [dropItem, setDropItem] = useState<Prescription | null>(null);
+  const [moving, setMoving] = useState<Set<string> | null>(null);
+  const [moveError, setMoveError] = useState('');
   const [bulkPreset, setBulkPreset] = useState(false), [presetRows, setPresetRows] = useState<SeriesRow[] | null>(null), [presetError, setPresetError] = useState('');
   const configuringActive = !!configuring || !!dropItem;
   useEffect(() => { editingChange?.(configuringActive); }, [configuringActive, editingChange]);
-  const blocks = exerciseBlocks(items), ids = blocks.map(block => block.id);
+  const blocks = exerciseBlocks(organizeStages(items)), ids = blocks.map(block => block.id);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   useEffect(() => { if (collapseKey === 0) queueMicrotask(() => setExpanded(new Set())); }, [collapseKey]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -80,6 +83,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
   }
   async function reorder(from: number, to: number) {
     if (disabled || !change || from === to || to < 0 || to >= blocks.length) return;
+    if ((workoutStage(blocks[from].items[0]) === 'main') !== (workoutStage(blocks[to].items[0]) === 'main')) return;
     const next = [...blocks]; const [block] = next.splice(from, 1); next.splice(to, 0, block);
     await apply(next.flatMap(block => block.items), "order");
   }
@@ -96,7 +100,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     const position = origin < 0 ? -1 : items.slice(0, origin).filter(item => !sourceKeys.has(exerciseKey(item))).length;
     const next = items.filter(item => !sourceKeys.has(exerciseKey(item)));
     next.splice(position < 0 ? next.length : position, 0, ...members, ...removed);
-    await apply(next, 'combine'); setConfiguring(null);
+    await apply(organizeStages(next), 'combine'); setConfiguring(null);
   }
   function duplicate(item: Prescription) {
     const copy = { ...item, id: undefined, clientId: nextOccurrenceKey(), ...(item.combination ? { groupId: null, combination: null, groupCompletionMode: null } : {}), series: item.series.map(row => ({ ...row })) };
@@ -128,6 +132,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
       <View style={[s.row, { gap: 8, marginTop: 8 }]}>
         <Button label="Combinar selecionados" disabled={disabled || selectedItems.length < 2 || selectedItems.some(item => !!item.combination || !!item.dropSet)} onPress={combineSelection}>Combinar</Button>
         {(['bi-set', 'tri-set', 'circuit'] as const).map(method => <Button key={method} variant="secondary" disabled={disabled || selectedItems.some(item => !!item.groupId || !!item.dropSet) || (method === 'bi-set' ? selectedItems.length !== 2 : method === 'tri-set' ? selectedItems.length !== 3 : selectedItems.length < 3)} onPress={() => setConfiguring({ members: selectedItems, method })}>{methodNames[method]}</Button>)}
+        <Button disabled={disabled} variant="secondary" onPress={() => setMoving(new Set(selectedItems.map(exerciseKey)))}>Mover para etapa</Button>
         <Button label="Excluir selecionados" disabled={disabled} variant="danger" onPress={() => setRemove(new Set(selectedItems.map(exerciseKey)))}>Excluir</Button>
         {selectedItems.some(item => item.groupId) && <Button disabled={disabled} variant="secondary" onPress={() => void apply(detachSelectedExercises(items, new Set(selectedItems.map(exerciseKey))), "separate").catch(() => {})}>Separar selecionados</Button>}
         <Button disabled={disabled} variant="secondary" onPress={() => setSelected(new Set())}>Limpar seleção</Button>
@@ -147,7 +152,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
       const done = !!finished && block.items.every(finished);
       const config = block.items[0].combination;
       const glowing = !!block.groupId && (open || checked);
-      return <View testID={compact && keys.includes(highlightKey ?? '') ? 'composition-new-exercise' : undefined}><Card style={{ padding: compact ? 6 : 8, marginBottom: 4, borderRadius: 12, backgroundColor: done ? t.primaryAction : keys.includes(highlightKey ?? '') ? t.accentSoft : t.background, borderColor: block.groupId || keys.some(key => selected.has(key)) || keys.includes(highlightKey ?? '') ? t.accent : t.border, ...(glowing ? { boxShadow: `inset 0 6px 24px ${t.accentSoft}` } : {}) }}>
+      return <View>{(index === 0 || (workoutStage(block.items[0]) === 'main') !== (workoutStage(blocks[index - 1].items[0]) === 'main')) && <Label bold size={16}>{workoutStage(block.items[0]) === 'main' ? 'Treino principal' : 'Preparação / Aquecimento'}</Label>}<View testID={compact && keys.includes(highlightKey ?? '') ? 'composition-new-exercise' : undefined}><Card style={{ padding: compact ? 6 : 8, marginBottom: 4, borderRadius: 12, backgroundColor: done ? t.primaryAction : keys.includes(highlightKey ?? '') ? t.accentSoft : t.background, borderColor: block.groupId || keys.some(key => selected.has(key)) || keys.includes(highlightKey ?? '') ? t.accent : t.border, ...(glowing ? { boxShadow: `inset 0 6px 24px ${t.accentSoft}` } : {}) }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
           {change && handle}
           {change && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}
@@ -196,11 +201,12 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
             <Button label={"Descer exercício " + (index + 1)} disabled={disabled || index === blocks.length - 1} variant="secondary" onPress={() => void reorder(index, index + 1).catch(() => {})}>↓</Button>
           </View>}
         </ExerciseExpansion>
-      </Card></View>;
+      </Card></View></View>;
     }}</SortableExercises>
     </View>
     {(menuBlock || menuItem) && <ActionMenu title={menuBlock ? "Ações do bloco" : "Ações do exercício"} onClose={() => setMenu(null)}>
       <View style={{ gap: 12 }}>
+        <Button disabled={disabled} variant="secondary" onPress={() => { setMoving(new Set((menuBlock?.items ?? (menuItem ? [menuItem] : [])).map(exerciseKey))); setMenu(null); }}>Mover para etapa</Button>
         {menuBlock && <>
           <Button disabled={disabled} variant="secondary" onPress={() => { setMarking({ keys: new Set(menuBlock.items.map(exerciseKey)), groupId: menuBlock.groupId! }); setMenu(null); }}>Configurar marcação</Button>
           <Button disabled={disabled} variant="secondary" onPress={() => { setConfiguring({ members: menuBlock.items }); setMenu(null); }}>Editar combinação</Button>
@@ -226,6 +232,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
       {destination.itemKey ? blocks.filter(block => block.groupId).map(block => <Button key={block.id} disabled={disabled} variant="secondary" onPress={() => chooseDestination(items.find(item => exerciseKey(item) === destination.itemKey)!, block.groupId!)}>{title(block)}</Button>) : items.filter(item => item.groupId !== destination.groupId && (!items.find(member => member.groupId === destination.groupId)?.combination || !item.groupId && !item.dropSet)).map(item => <Button key={exerciseKey(item)} disabled={disabled} variant="secondary" onPress={() => chooseDestination(item, destination.groupId!)}>{item.exercise?.name}</Button>)}
       {!destination.itemKey && !items.some(item => item.groupId !== destination.groupId) && <Label>Todos os exercícios deste treino já estão no grupo. Use a biblioteca para adicionar um novo.</Label>}
     </View></WorkoutScreen>}
+    {moving && <ActionMenu title="Mover para etapa" onClose={() => setMoving(null)}><Notice error>{moveError}</Notice>{Object.entries(stageNames).map(([value, label]) => <Button key={value} disabled={disabled} variant="secondary" onPress={async () => { setMoveError(''); try { await apply(moveToStage(items, moving, value as WorkoutStage), 'edit'); setMoving(null); } catch (e) { setMoveError(e instanceof Error ? e.message : 'Não foi possível mover os exercícios.'); } }}>{label}</Button>)}</ActionMenu>}
     {configuring && <MethodConfigurator members={configuring.members} initialMethod={configuring.method} save={saveCombination} cancel={() => setConfiguring(null)} automaticTips={preferences.preferences.automaticTips} suggestions={preferences.preferences.suggestions} disableAutomaticTips={() => preferences.save({ ...preferences.preferences, automaticTips: false })} />}
     {dropItem && <DropSetConfigurator item={dropItem} cancel={() => setDropItem(null)} save={async item => { await apply(items.map(old => exerciseKey(old) === exerciseKey(item) ? item : old), 'edit'); setDropItem(null); }} />}
     {preferencesOpen && <EditorPreferences state={preferences} close={() => setPreferencesOpen(false)} />}

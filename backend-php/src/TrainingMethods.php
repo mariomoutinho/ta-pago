@@ -26,13 +26,13 @@ final class TrainingMethods {
         }
         foreach($groups as $members){
             foreach($members as $item)ensure(($item['groupCompletionMode']??null)===($members[0]['groupCompletionMode']??null),'A marcação deve ser a mesma em todos os exercícios do grupo.');
-            if(($members[0]['groupCompletionMode']??null)==='together')foreach($members as $item)ensure(empty($item['combination']['internalRestSeconds']),'A marcação conjunta exige intervalo zero entre os exercícios.');
+            foreach($members as $item)ensure(($item['stage']??'main')===($members[0]['stage']??'main'),'Todos os exercícios da combinação devem pertencer à mesma etapa.');
             $config=null;foreach($members as $item)if(!empty($item['combination'])){$config=$item['combination'];break;}
             if(!$config)continue;
             $method=$config['method'];$count=count($members);
-            ensure($method==='bi-set'?$count===2:($method==='tri-set'?$count===3:$count>=3),'Quantidade incompatível com o método.');
-            ensure($method==='circuit'||$config['internalRestSeconds']===0,'Bi-set e tri-set não têm intervalo interno.');
-            foreach($members as $item){ensure(($item['combination']??null)===$config,'Configuração inconsistente no grupo.');ensure(self::sets($item)===$config['sets'],'Revise a quantidade de séries dos membros.');}
+            ensure($method==='bi-set'?$count===2:($method==='tri-set'?$count===3:$count>=($method==='free'?2:3)),'Quantidade incompatível com o método.');
+            ensure(in_array($method,['circuit','free'],true)||$config['internalRestSeconds']===0,'Bi-set e tri-set não têm intervalo interno.');
+            foreach($members as $item){ensure(($item['combination']??null)===$config,'Configuração inconsistente no grupo.');ensure($method==='free'||self::sets($item)===$config['sets'],'Revise a quantidade de séries dos membros.');}
         }
     }
     public static function policy(array $items,array $item,array $progress): ?array {
@@ -40,15 +40,15 @@ final class TrainingMethods {
         $members=array_values(array_filter($items,fn($other)=>($other['groupId']??null)===$item['groupId']));
         if(count($members)<2)return null;
         $counts=array_map(fn($other)=>array_sum($progress[$other['id']]['completedSets']??[]),$members);
-        if(!$config){
+        if(!$config||$config['method']==='free'){
             $pending=array_keys(array_filter($members,fn($other)=>array_sum($progress[$other['id']]['completedSets']??[])<self::sets($other)));
             $minimum=$pending?min(array_map(fn($index)=>$counts[$index],$pending)):0;
             $round=array_values(array_filter($pending,fn($index)=>$counts[$index]===$minimum));
             $index=array_search($item['id'],array_column($members,'id'),true);$hasNext=false;
             foreach($members as $i=>$other)if($counts[$i]+($i===$index?1:0)<self::sets($other))$hasNext=true;
             $last=$members[count($members)-1];$rows=$last['series']?:[['sets'=>$last['sets']??1,'restSeconds'=>$last['restSeconds']??0]];$offset=0;$rest=0;
-            foreach($rows as $row){$offset+=$row['sets'];$rest=$row['restSeconds']??$last['restSeconds']??0;if($counts[$index]<$offset)break;}
-            return ['allowed'=>$round&&$index===$round[0],'restSeconds'=>$round&&$index===$round[count($round)-1]&&$hasNext?$rest:0];
+            foreach($rows as $row){$offset+=$row['sets'];$rest=$config['restSeconds']??$row['restSeconds']??$last['restSeconds']??0;if($counts[$index]<$offset)break;}
+            return ['allowed'=>$round&&$index===$round[0],'restSeconds'=>$round&&$index===$round[count($round)-1]?($hasNext?$rest:0):($config['internalRestSeconds']??0)];
         }
         $minimum=min($counts);$active=array_search($minimum,$counts,true);$index=array_search($item['id'],array_column($members,'id'),true);$count=$counts[$index];
         return ['allowed'=>$index===$active&&$count<$config['sets'],'restSeconds'=>$index<count($members)-1?$config['internalRestSeconds']:($count+1<$config['sets']?$config['restSeconds']:0)];

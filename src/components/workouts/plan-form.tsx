@@ -53,6 +53,7 @@ export function PlanForm({
     },
   );
   const [open, setOpen] = useState<number | null>(initialWorkout);
+  const [savedWorkouts, setSavedWorkouts] = useState(plan?.workouts);
   const [remove, setRemove] = useState<number | null>(null);
   const [focused, setFocused] = useState(initialPicker);
   const [pending, setPending] = useState(initialPicker);
@@ -199,9 +200,15 @@ export function PlanForm({
           </View>
           {open === index && (
             <WorkoutEditor
+              persistExercises={plan ? async exercises => {
+                const parsed = planSchema.parse({ ...data, workouts: data.workouts.map((value, i) => i === index ? { ...value, exercises } : value) });
+                const result = await api<typeof data>('/workout-plans/' + plan.id, 'PUT', parsed);
+                setData(current => ({ ...current, revision: result.revision, workouts: result.workouts }));
+                setSavedWorkouts(result.workouts);
+              } : undefined}
               screenChanged={setFocused}
               workout={w}
-              persistOrder={plan && w.id && canPersistExerciseOrder(plan.workouts.find(previous => previous.id === w.id)?.exercises, w.exercises) ? async items => {
+              persistOrder={plan && w.id && canPersistExerciseOrder(savedWorkouts?.find(previous => previous.id === w.id)?.exercises, w.exercises) ? async items => {
                 const result = await api<{ revision: number }>("/workout-plans/" + plan.id + "/workouts/" + w.id + "/order", "PUT", { revision: data.revision, ids: items.map(prescriptionKey) });
                 setData(current => ({ ...current, revision: result.revision }));
               } : undefined}

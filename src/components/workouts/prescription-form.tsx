@@ -10,6 +10,7 @@ import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import X from 'lucide-react-native/icons/x';
 import { useTheme } from '@/hooks/use-theme';
 import { PrescriptionAction } from './prescription-action';
+import { StageChoices } from './stage-choices';
 export function PrescriptionForm({ item, done, cancel, choosePreset = false }: { item: Prescription; done: (item: Prescription) => void | Promise<void>; cancel: () => void; choosePreset?: boolean }) {
   const t = useTheme(), { width } = useWindowDimensions();
   const [data, setData] = useState(item);
@@ -35,6 +36,7 @@ export function PrescriptionForm({ item, done, cancel, choosePreset = false }: {
       } catch (e) { setError(message(e)); }
       finally { savingPreset.current = false; setBusy(false); }
     }} /> : creating ? <SeriesEditor presentation="prescription" item={data} initialSavingPreset presetOnly onPresetSaved={() => { setCreating(false); setPicking(true); }} onPresetCancel={() => { setCreating(false); setPicking(true); }} save={async series => setData({ ...data, series })} /> : <>
+      {!item.groupId && <StageChoices value={data.stage} change={stage => setData({ ...data, stage })} />}
       <SeriesEditor presentation="prescription" item={data} saveLabel="Confirmar prescrição" save={async series => {
         const parsed = prescriptionSchema.parse({ ...data, series });
         await done({ ...parsed, exercise: item.exercise, alternativeExercise: item.alternativeExercise });

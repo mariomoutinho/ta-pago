@@ -962,7 +962,8 @@
         "enum": [
           "bi-set",
           "tri-set",
-          "circuit"
+          "circuit",
+          "free"
         ]
       },
       "name": {
@@ -1304,6 +1305,21 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "stage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "preparation",
+                          "warmup",
+                          "main"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "groupCompletionMode": {
                     "anyOf": [
                       {
@@ -1328,7 +1344,8 @@
                             "enum": [
                               "bi-set",
                               "tri-set",
-                              "circuit"
+                              "circuit",
+                              "free"
                             ]
                           },
                           "name": {
@@ -1950,6 +1967,21 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "stage": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "preparation",
+              "warmup",
+              "main"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "groupCompletionMode": {
         "anyOf": [
           {
@@ -1974,7 +2006,8 @@
                 "enum": [
                   "bi-set",
                   "tri-set",
-                  "circuit"
+                  "circuit",
+                  "free"
                 ]
               },
               "name": {
@@ -2875,6 +2908,21 @@
         "items": {
           "type": "object",
           "properties": {
+            "stage": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "preparation",
+                    "warmup",
+                    "main"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "groupCompletionMode": {
               "anyOf": [
                 {
@@ -2899,7 +2947,8 @@
                       "enum": [
                         "bi-set",
                         "tri-set",
-                        "circuit"
+                        "circuit",
+                        "free"
                       ]
                     },
                     "name": {
@@ -3285,6 +3334,21 @@
         "items": {
           "type": "object",
           "properties": {
+            "stage": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "preparation",
+                    "warmup",
+                    "main"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "groupCompletionMode": {
               "anyOf": [
                 {
@@ -3309,7 +3373,8 @@
                       "enum": [
                         "bi-set",
                         "tri-set",
-                        "circuit"
+                        "circuit",
+                        "free"
                       ]
                     },
                     "name": {
@@ -4516,6 +4581,21 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "stage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "preparation",
+                          "warmup",
+                          "main"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "groupCompletionMode": {
                     "anyOf": [
                       {
@@ -4540,7 +4620,8 @@
                             "enum": [
                               "bi-set",
                               "tri-set",
-                              "circuit"
+                              "circuit",
+                              "free"
                             ]
                           },
                           "name": {

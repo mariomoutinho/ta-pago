@@ -242,6 +242,7 @@ CREATE TABLE `Exercise` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `WorkoutExercise` (
+  `stage` LONGTEXT NULL,
   `groupCompletionMode` LONGTEXT NULL,
   `combination` JSON NULL,
   `dropSet` JSON NULL,

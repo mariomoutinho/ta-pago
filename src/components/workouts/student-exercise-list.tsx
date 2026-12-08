@@ -9,14 +9,17 @@ import { ExerciseExpansion } from './exercise-expansion';
 import { combinationRestSeconds, combinationTitle, methodNames } from '../../../shared/training-methods';
 import { ExerciseCombinationCarousel, type ExecutionNavigation } from './exercise-combination-carousel';
 import { ContextualInfo } from './contextual-info';
+import { ExerciseMediaPreview } from './exercise-media-preview';
+import { prescriptionSummary } from '../../../shared/prescription-summary';
 
-export function StudentExerciseList({ items, completion, summary, finished, pendingId, rest, details, undo, navigation, expected }: {
+export function StudentExerciseList({ items, completion, summary, finished, pendingId, rest, details, undo, navigation, expected, initiallyOpen = false }: {
+  initiallyOpen?: boolean;
   items: Prescription[]; completion: (item: Prescription) => ReactNode; finished: (item: Prescription) => boolean;
   summary: (items: Prescription[]) => ReactNode; navigation?: ExecutionNavigation; expected: (items: Prescription[]) => string | undefined;
   pendingId?: string; rest: (item: Prescription) => ReactNode; details: (item: Prescription, context?: string) => ReactNode; undo: (item: Prescription) => ReactNode;
 }) {
   const t = useTheme(), blocks = exerciseBlocks(items);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(initiallyOpen ? blocks.map(block => block.id) : []));
   const all = blocks.every(block => expanded.has(block.id));
   const toggle = (id: string) => setExpanded(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   return <View style={{ gap: 12, minWidth: 0 }}>
@@ -28,7 +31,8 @@ export function StudentExerciseList({ items, completion, summary, finished, pend
       return <View key={block.id} testID="student-execution-exercise" style={{ minWidth: 0, gap: 0 }}>
         <View style={{ borderWidth: 1, borderColor: t.border, borderRadius: 10, padding: 10, backgroundColor: t.background }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Detalhes de ${name}`} aria-expanded={open} onPress={() => toggle(block.id)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}><Label size={14} bold>{name}{done ? ' · Concluído' : ''}</Label></Pressable>
+            {!block.groupId && block.items[0].exercise && <ExerciseMediaPreview exercise={block.items[0].exercise} compact />}
+            <Pressable accessibilityRole="button" accessibilityLabel={`Detalhes de ${name}`} aria-expanded={open} onPress={() => toggle(block.id)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}><Label size={14} bold>{name}{done ? ' · Concluído' : ''}</Label>{!block.groupId && <Label size={10} muted>{prescriptionSummary(block.items[0]).columns.filter(Boolean).join(' · ')}</Label>}</Pressable>
             {block.groupId ? summary(block.items) : completion(block.items[0])}
             <Pressable accessibilityRole="button" accessibilityLabel={`${open ? 'Recolher' : 'Expandir'} ${name}`} aria-expanded={open} onPress={() => toggle(block.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><ChevronDown size={18} color={t.textSecondary} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} /></Pressable>
           </View>

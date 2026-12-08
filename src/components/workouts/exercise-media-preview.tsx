@@ -7,13 +7,13 @@ import { exerciseVideoSource, exerciseVideoThumbnail } from '@/features/personal
 import type { Exercise } from '../../../shared/workouts';
 import { ExerciseVideo } from './exercise-video';
 
-export function ExerciseMediaPreview({ exercise }: { exercise: Exercise }) {
+export function ExerciseMediaPreview({ exercise, compact = false }: { exercise: Exercise; compact?: boolean }) {
   const t = useTheme(), [open, setOpen] = useState(false), [failed, setFailed] = useState(false), [error, setError] = useState('');
   const video = exerciseVideoSource(exercise.videoUrl), thumbnail = exerciseVideoThumbnail(exercise.videoUrl) || exercise.imageUrl;
   if (!exercise.videoUrl && !thumbnail) return null;
   return <View style={{ gap: 4 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={'Visualizar vídeo de ' + exercise.name} onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 48, gap: 8, borderRadius: 8, padding: 4, backgroundColor: t.backgroundElement }}>
-      {!!thumbnail && !failed && <Image source={{ uri: thumbnail }} onError={() => setFailed(true)} style={{ width: 76, height: 48, borderRadius: 6 }} resizeMode="cover" />}<Play color={t.accent} size={18} /><Label size={12}>Vídeo</Label>
+      {!!thumbnail && !failed && <Image source={{ uri: thumbnail }} onError={() => setFailed(true)} style={{ width: compact ? 36 : 76, height: compact ? 30 : 48, borderRadius: 6 }} resizeMode="cover" />}<Play color={t.accent} size={compact ? 14 : 18} />{!compact && <Label size={12}>Vídeo</Label>}
     </Pressable>
     {open && <Dialog title={'Vídeo · ' + exercise.name} onClose={() => setOpen(false)} closeOnBackdrop>
       {video ? <ExerciseVideo source={video} title={exercise.name} /> : exercise.videoUrl ? <Button onPress={() => void Linking.openURL(exercise.videoUrl).catch(() => setError('Não foi possível abrir o vídeo.'))}>Abrir vídeo</Button> : thumbnail && <Image source={{ uri: thumbnail }} style={{ width: '100%', height: 240 }} resizeMode="contain" />}

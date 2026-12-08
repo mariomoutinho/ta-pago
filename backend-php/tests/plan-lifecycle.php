@@ -49,4 +49,32 @@ verifyPlan($first['progress']['completedSets']===[1]&&$first['progress']['pendin
 $stored=$db->required('TrainingSession','id=?',[$session['id']]);verifyPlan(count($stored['progress'])===1,'Não marcar os demais exercícios');
 $oldColumns=$db->query('SHOW COLUMNS FROM WorkoutExercise')->fetchAll(PDO::FETCH_COLUMN);
 verifyPlan(in_array('groupCompletionMode',$oldColumns,true),'Coluna opcional criada');
+
+$beforeStage=$db->query('SELECT * FROM WorkoutExercise ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+$db->pdo->exec('ALTER TABLE WorkoutExercise DROP COLUMN stage');
+$db->pdo->exec(file_get_contents(dirname(__DIR__).'/migrations/20261208_workout_stage.sql'));
+verifyPlan($sortColumns($db->query('SELECT * FROM WorkoutExercise ORDER BY id')->fetchAll(PDO::FETCH_ASSOC))===$sortColumns($beforeStage),'Migração de etapa preserva todas as prescrições antigas');
+planCall('p','POST','/me/training-sessions/'.$session['id'].'/abandon');
+$methodConfig=['method'=>'bi-set','name'=>'Método explícito','sets'=>2,'restSeconds'=>60,'internalRestSeconds'=>0];
+$pair=array_map(fn($i)=>['exerciseId'=>$exercise['id'],'groupId'=>'method-edit','groupCompletionMode'=>'together','stage'=>'preparation','combination'=>$methodConfig,'series'=>[['sets'=>2,'repetitions'=>'10','load'=>null,'restSeconds'=>0]]],[0,1]);
+$methodPlan=planCall('b','POST','/students/'.$student['id'].'/workout-plans',['title'=>'Métodos e etapas','objective'=>'Treino','difficulty'=>'Iniciante','startsAt'=>'2026-01-01','status'=>'ativo','workouts'=>[['name'=>'Circuito','exercises'=>$pair]]],201);
+$members=$methodPlan['workouts'][0]['exercises'];$extra=$pair[0];$members[]=$extra;
+foreach($members as &$member){$member['stage']='warmup';$member['combination']=[...$methodConfig,'method'=>'circuit','internalRestSeconds'=>15];}unset($member);
+$methodPlan=planCall('b','PUT','/workout-plans/'.$methodPlan['id'],[...$methodPlan,'workouts'=>[[...$methodPlan['workouts'][0],'exercises'=>$members]]]);
+$retrieved=planCall('p','GET','/me/workout-plans');
+$found=array_values(array_filter($retrieved,fn($p)=>$p['id']===$methodPlan['id']))[0];
+foreach($found['workouts'][0]['exercises'] as $member)verifyPlan($member['stage']==='warmup'&&$member['combination']['method']==='circuit'&&$member['combination']['internalRestSeconds']===15,'Aluno recebe etapa, circuito e intervalo salvos');
+$methodWorkout=$methodPlan['workouts'][0];$methodSession=planCall('p','POST','/me/workouts/'.$methodWorkout['id'].'/start',['requestId'=>'php-preparation-circuit']);
+$versions=[];$rests=0;
+for($set=0;$set<2;$set++)foreach($methodWorkout['exercises'] as $index=>$member){
+    $id=$member['id'];$result=planCall('p','POST','/me/workout-exercises/'.$id.'/execution',['sessionId'=>$methodSession['id'],'revision'=>$methodPlan['revision'],'version'=>$versions[$id]??0,'action'=>'start','operationId'=>'circuit-'.$set.'-'.$index]);
+    $progress=$result['progress'];
+    if($progress['pending']){$rests++;verifyPlan($progress['pending']['durationMs']===($index<2?15000:60000),'Intervalo interno e descanso entre séries distintos');$result=planCall('p','POST','/me/workout-exercises/'.$id.'/execution',['sessionId'=>$methodSession['id'],'revision'=>$methodPlan['revision'],'version'=>$progress['version'],'action'=>'finish','pendingId'=>$progress['pending']['id'],'operationId'=>'finish-circuit-'.$set.'-'.$index]);$progress=$result['progress'];}
+    $versions[$id]=$progress['version'];verifyPlan($progress['completedSets']===[$set+1],'Conclusão individual da série correta');
+}
+verifyPlan($rests===5,'Quatro intervalos internos e um descanso entre séries, sem redundância final');
+$snapshot=$db->required('TrainingSession','id=?',[$methodSession['id']])['prescription'];
+$changed=$methodPlan;foreach($changed['workouts'][0]['exercises'] as &$member){$member['stage']='main';$member['combination']['method']='tri-set';$member['combination']['internalRestSeconds']=0;}unset($member);
+planCall('b','PUT','/workout-plans/'.$methodPlan['id'],$changed);
+verifyPlan($db->required('TrainingSession','id=?',[$methodSession['id']])['prescription']===$snapshot,'Sessão preserva snapshot após alteração do professor');
 echo $checks." verificações PHP de rotinas e marcação aprovadas.\n";

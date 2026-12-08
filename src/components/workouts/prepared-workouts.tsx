@@ -34,6 +34,7 @@ function PreparedWorkoutForm({ template, done, cancel, clone = false, folderId =
     name: "", subtitle: "", instructions: "", exercises: [],
   }));
   const [revision, setRevision] = useState(clone ? undefined : template?.revision);
+  const [savedExercises, setSavedExercises] = useState(template?.exercises);
   const [pending, setPending] = useState(false);
   const [focused, setFocused] = useState(false);
   const [discard, setDiscard] = useState(false);
@@ -46,7 +47,13 @@ function PreparedWorkoutForm({ template, done, cancel, clone = false, folderId =
       await api(template && !clone ? `/workout-templates/${template.id}` : "/workout-templates", template && !clone ? "PUT" : "POST", parsed.data);
       done();
     }}>
-      <WorkoutEditor initialMetadataOpen={clone || !template} screenChanged={setFocused} workout={data} change={setData} pending={setPending} persistOrder={template && !clone && canPersistExerciseOrder(template.exercises, data.exercises) ? async items => {
+      <WorkoutEditor persistExercises={template && !clone ? async exercises => {
+        const parsed = workoutTemplateSchema.parse({ ...data, exercises, revision, folderId: template.folderId ?? null });
+        const result = await api<{ revision: number }>('/workout-templates/' + template.id, 'PUT', parsed);
+        setRevision(result.revision);
+        setData(current => ({ ...current, exercises }));
+        setSavedExercises(exercises);
+      } : undefined} initialMetadataOpen={clone || !template} screenChanged={setFocused} workout={data} change={setData} pending={setPending} persistOrder={template && !clone && canPersistExerciseOrder(savedExercises, data.exercises) ? async items => {
         const result = await api<{ revision: number }>("/workout-templates/" + template.id + "/order", "PUT", { revision, ids: items.map(prescriptionKey) });
         setRevision(result.revision);
       } : undefined} />

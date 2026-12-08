@@ -46,7 +46,7 @@ export const seriesRowSchema = z.object({
 }).superRefine((row, ctx) => {
   if (row.durationSecondsMax != null && (row.durationSeconds == null || row.durationSecondsMax < row.durationSeconds))
     ctx.addIssue({ code: "custom", path: ["durationSecondsMax"], message: "Informe o tempo como 30 ou uma faixa crescente, como 30-45" });
-  if ((!row.type || row.type.startsWith("repetitions")) && !row.repetitions)
+  if ((!row.type || row.type.startsWith("repetitions")) && !row.repetitions && !(row.type === 'repetitions-time' && (row.durationSeconds ?? 0) > 0))
     ctx.addIssue({ code: "custom", path: ["repetitions"], message: "Informe as repetições" });
 });
 export const seriesSchema = z.array(seriesRowSchema).min(1).max(50);
@@ -59,6 +59,7 @@ export const prescriptionPresetSchema = z.object({ name, series: z.array(seriesR
 export type SeriesRow = z.infer<typeof seriesRowSchema>;
 export type PrescriptionPreset = z.infer<typeof prescriptionPresetSchema> & { id: string };
 export const prescriptionSchema = z.object({
+  stage: z.enum(['preparation', 'warmup', 'main']).nullable().optional(),
   groupCompletionMode: z.enum(['individual', 'together']).nullable().optional(),
   combination: combinationSchema.nullable().optional(),
   dropSet: dropSetSchema.nullable().optional(),

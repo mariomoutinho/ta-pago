@@ -104,7 +104,7 @@ trait Workouts {
         foreach ($rows as $row) {
             if (isset($row['durationSecondsMax'])) ensure(isset($row['durationSeconds']) && $row['durationSecondsMax'] >= $row['durationSeconds'], 'Informe uma faixa de tempo crescente, como 30-45');
             if (isset($row['restSeconds'])) ensure(floor($row['restSeconds']) == $row['restSeconds'],'Intervalo deve ser inteiro');
-            if (!isset($row['type']) || in_array($row['type'],['repetitions-load','repetitions-load-time','repetitions-time'],true)) ensure(trim($row['repetitions']??'')!=='','Informe repetições');
+            if (!isset($row['type']) || in_array($row['type'],['repetitions-load','repetitions-load-time','repetitions-time'],true)) ensure(trim($row['repetitions']??'')!=='' || (($row['type']??null)==='repetitions-time'&&($row['durationSeconds']??0)>0),'Informe repetições ou tempo');
         }
     }
     private function prescriptions(array $items,?array $previous=null): void {

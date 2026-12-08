@@ -196,6 +196,7 @@ export function Choices({
             accessibilityRole="radio"
             accessibilityLabel={`${label}: ${o.label}`}
             accessibilityState={{ checked: value === o.value }}
+            aria-checked={value === o.value}
             key={o.value}
             onPress={() => onChange(o.value)}
             style={[

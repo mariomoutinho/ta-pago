@@ -3,13 +3,13 @@ import type { Prescription } from './workouts';
 import { initialSeries } from './series';
 
 export const combinationSchema = z.object({
-  method: z.enum(['bi-set', 'tri-set', 'circuit']),
+  method: z.enum(['bi-set', 'tri-set', 'circuit', 'free']),
   name: z.string().trim().min(1).max(160),
   sets: z.number().int().min(1).max(100),
   restSeconds: z.number().int().min(0).max(3600),
   internalRestSeconds: z.number().int().min(0).max(3600),
 }).strict().superRefine((value, ctx) => {
-  if (value.method !== 'circuit' && value.internalRestSeconds !== 0) ctx.addIssue({ code: 'custom', path: ['internalRestSeconds'], message: 'Bi-set e tri-set não têm intervalo interno.' });
+  if (['bi-set', 'tri-set'].includes(value.method) && value.internalRestSeconds !== 0) ctx.addIssue({ code: 'custom', path: ['internalRestSeconds'], message: 'Bi-set e tri-set não têm intervalo interno.' });
 });
 export const dropSetSchema = z.object({ stages: z.array(z.object({
   repetitions: z.string().trim().regex(/^\d+(?:\s*[-–]\s*\d+)?$/, 'Informe as repetições da etapa.'),
@@ -29,7 +29,7 @@ export const editorPreferencesSchema = z.object({
 }).strict();
 export type Combination = z.infer<typeof combinationSchema>;
 export type DropSet = z.infer<typeof dropSetSchema>;
-export const methodNames = { 'bi-set': 'Bi-set', 'tri-set': 'Tri-set', circuit: 'Circuito' } as const;
+export const methodNames = { 'bi-set': 'Bi-set', 'tri-set': 'Tri-set', circuit: 'Circuito', free: 'Combinação livre' } as const;
 export const totalSets = (item: Pick<Prescription, 'series' | 'sets'>) => item.series.length ? item.series.reduce((n, row) => n + row.sets, 0) : item.sets ?? 1;
 
 /** Grupos antigos permanecem sem classificação; nenhuma inferência pelo tamanho. */
@@ -42,17 +42,17 @@ export function methodErrors(items: Prescription[]): string[] {
     if (item.groupCompletionMode && !item.groupId) errors.push('A marcação da combinação exige um grupo.');
     if (item.dropSet && item.groupId) errors.push('Drop-set deve pertencer a um exercício individual.');
     if (item.dropSet && totalSets(item) < 1) errors.push('Drop-set exige pelo menos uma série.');
-    if (item.combination && (!item.series.length && !item.repetitions && item.durationSeconds == null || item.series.some(row => !row.repetitions && (!row.type || row.type.startsWith('repetitions'))))) errors.push('Preencha a prescrição de todos os exercícios.');
+    if (item.combination && (!item.series.length && !item.repetitions && item.durationSeconds == null || item.series.some(row => !row.repetitions && (!row.type || row.type.startsWith('repetitions')) && !(row.type === 'repetitions-time' && (row.durationSeconds ?? 0) > 0)))) errors.push('Preencha a prescrição de todos os exercícios.');
   }
   for (const members of groups.values()) {
+    if (members.some(item => (item.stage ?? 'main') !== (members[0].stage ?? 'main'))) errors.push('Todos os exercícios da combinação devem pertencer à mesma etapa.');
     if (members.some(item => (item.groupCompletionMode ?? null) !== (members[0].groupCompletionMode ?? null))) errors.push('A marcação deve ser a mesma em todos os exercícios do grupo.');
-    if (members[0].groupCompletionMode === 'together' && members.some(item => !!item.combination?.internalRestSeconds)) errors.push('A marcação conjunta exige intervalo zero entre os exercícios.');
     const config = members.find(item => item.combination)?.combination;
     if (!config) continue;
     if (members.some(item => JSON.stringify(item.combination) !== JSON.stringify(config))) errors.push('A configuração do grupo deve ser consistente em todos os membros.');
     const expected = config.method === 'bi-set' ? 2 : config.method === 'tri-set' ? 3 : null;
-    if (expected ? members.length !== expected : members.length < 3) errors.push(`${methodNames[config.method]} exige ${expected ?? 'pelo menos 3'} exercícios.`);
-    if (members.some(item => totalSets(item) !== config.sets)) errors.push('Revise as séries individuais: a quantidade deve coincidir com a combinação.');
+    if (expected ? members.length !== expected : members.length < (config.method === 'free' ? 2 : 3)) errors.push(`${methodNames[config.method]} exige ${expected ?? (config.method === 'free' ? 'pelo menos 2' : 'pelo menos 3')} exercícios.`);
+    if (config.method !== 'free' && members.some(item => totalSets(item) !== config.sets)) errors.push('Revise as séries individuais: a quantidade deve coincidir com a combinação.');
   }
   return [...new Set(errors)];
 }
@@ -94,11 +94,11 @@ export function methodExecution(items: Prescription[], item: Prescription, progr
   if (!item.groupId) return null;
   const members = items.filter(other => other.groupId === item.groupId);
   if (members.length < 2) return null;
-  if (!config) {
+  if (!config || config.method === 'free') {
     const round = combinationRound(members, progress), count = completed(item, progress);
     const hasNextRound = members.some(other => completed(other, progress) + (key(other) === key(item) ? 1 : 0) < totalSets(other));
     return { allowed: key(round[0] ?? members[0]) === key(item) && count < totalSets(item), nextId: key(round[0] ?? members[0]),
-      restSeconds: key(round[round.length - 1] ?? members[0]) === key(item) && hasNextRound ? combinationRestSeconds(members, count) : 0 };
+      restSeconds: key(round[round.length - 1] ?? members[0]) === key(item) ? (hasNextRound ? combinationRestSeconds(members, count) : 0) : config?.internalRestSeconds ?? 0 };
   }
   const minimum = Math.min(...members.map(other => completed(other, progress)));
   const active = members.find(other => completed(other, progress) === minimum);

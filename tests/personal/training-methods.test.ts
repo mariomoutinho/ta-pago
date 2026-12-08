@@ -13,7 +13,7 @@ it('a marcação individual independe do descanso e preserva a compatibilidade d
   expect(groupCompletionMode(members.map(item=>({...item,groupCompletionMode:null})))).toBe('together');
   expect(groupCompletionMode([member('a',config('circuit'))])).toBe('individual');
   expect(methodErrors(members.map((item,i)=>({...item,groupCompletionMode:i?'individual':'together'})))).not.toEqual([]);
-  expect(methodErrors([{...member('a',config('circuit')),groupCompletionMode:'together'}, {...member('b',config('circuit')),groupCompletionMode:'together'}, {...member('c',config('circuit')),groupCompletionMode:'together'}])).not.toEqual([]);
+  expect(methodErrors([{...member('a',config('circuit')),groupCompletionMode:'together'}, {...member('b',config('circuit')),groupCompletionMode:'together'}, {...member('c',config('circuit')),groupCompletionMode:'together'}])).toEqual([]);
   const copy=copyPreparedWorkout({name:'Mobilidade',subtitle:'',instructions:'',exercises:members});expect(copy.exercises.every(item=>item.groupCompletionMode==='individual')).toBe(true);
   const separated=separateExercises(members,new Set(['group:group']));expect(separated.every(item=>item.groupCompletionMode===null)).toBe(true);
 });
