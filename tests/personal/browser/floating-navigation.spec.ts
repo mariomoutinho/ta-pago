@@ -38,7 +38,7 @@ for(const theme of ['light','dark'])test(`cápsula preserva rotas, rolagem e ace
     await page.setViewportSize({width,height:852});
     await expect(bar.getByRole('tab',{name:'Perfil',exact:true})).toHaveAttribute('aria-selected','true');
     const b=(await bar.boundingBox())!;
-    expect(b.height).toBeGreaterThanOrEqual(60);expect(b.height).toBeLessThanOrEqual(68);
+    expect(b.height).toBeGreaterThanOrEqual(56);expect(b.height).toBeLessThanOrEqual(58);
     expect(b.width).toBeLessThan(width);expect(b.x).toBeGreaterThanOrEqual(16);
     expect(Math.abs(852-b.y-b.height-12)).toBeLessThan(2);
     for(const tab of await bar.getByRole('tab').all()){const bounds=(await tab.boundingBox())!;expect(bounds.width).toBeGreaterThanOrEqual(48);expect(bounds.height).toBeGreaterThanOrEqual(48);}

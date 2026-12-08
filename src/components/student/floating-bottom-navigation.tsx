@@ -1,12 +1,11 @@
 import { memo } from 'react';
-import { Platform, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 import { router, usePathname, type Href } from 'expo-router';
 import House from 'lucide-react-native/icons/house';
 import Dumbbell from 'lucide-react-native/icons/dumbbell';
 import UserRound from 'lucide-react-native/icons/user-round';
 import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Path } from 'react-native-svg';
 import { FocusNavigation } from '@/constants/focus';
-import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useThemePreference } from '@/hooks/theme-preference';
 
@@ -26,7 +25,7 @@ export const FloatingBottomNavigation = memo(function FloatingBottomNavigation({
       minHeight: FocusNavigation.height, borderRadius: FocusNavigation.radius, borderWidth: 1,
       borderColor: `${t.controlBorder}70`, backgroundColor: `${t.background}${Platform.OS === 'web' ? 'EE' : 'F2'}`,
       boxShadow: `0px 6px 22px ${t.shadow}, 0px 5px 16px ${t.brand}14`, overflow: 'hidden', zIndex: 10,
-      flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: 8, paddingVertical: 6,
+      flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: 8, paddingVertical: 3,
     }, webGlass]}>
     <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0 }}>
       <Svg width="100%" height="100%" viewBox="0 0 360 64" preserveAspectRatio="none">
@@ -53,9 +52,8 @@ export const FloatingBottomNavigation = memo(function FloatingBottomNavigation({
       return <Pressable key={href} accessibilityRole="tab" accessibilityLabel={label} aria-selected={active} accessibilityState={{ selected: active }}
         onPress={() => router.push(href as Href)}
         {...(Platform.OS === 'web' ? { dataSet: { floatingNavigationTab: 'true' } } : {})}
-        style={({ pressed }) => ({ flex: 1, minWidth: 48, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 25, opacity: pressed ? .65 : 1 })}>
+        style={({ pressed }) => ({ flex: 1, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 25, opacity: pressed ? .65 : 1 })}>
         <Icon size={22} strokeWidth={1.75} color={color} />
-        <Text style={{ fontFamily: Fonts.sans, fontSize: 11, lineHeight: 14, color, fontWeight: active ? '600' : '400' }}>{label}</Text>
       </Pressable>;
     })}
   </View>;

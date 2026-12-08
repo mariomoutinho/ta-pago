@@ -15,7 +15,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -79,11 +79,11 @@ Gradientes e halos usam laranja com baixa opacidade. Evitar neon, novas cores de
 
 ### Navegação flutuante do aluno
 
-`FloatingBottomNavigation`, montada uma vez em `StudentLayout` fora da pilha de telas, usa os ícones Lucide e as três rotas existentes. `FocusNavigation` centraliza altura mínima de 64 dp, margem lateral de 18 dp, raio de 34 dp e distância inferior de 12 dp somada à safe area. O layout mede a altura efetiva e distribui a reserva inferior por contexto; `Page` adiciona espaço rolável e as listas/compositores sociais recebem somente o ajuste de espaçamento necessário. Professor e administrador continuam no layout profissional.
+`FloatingBottomNavigation`, montada uma vez em `StudentLayout` fora da pilha de telas, mostra somente os ícones Lucide de casa, peso e pessoa para as três rotas existentes. `FocusNavigation` centraliza altura mínima de 56 dp, margem lateral de 18 dp, raio de 34 dp e distância inferior de 12 dp somada à safe area. O layout mede a altura efetiva e distribui a reserva inferior por contexto; `Page` adiciona espaço rolável e as listas/compositores sociais recebem somente o ajuste de espaçamento necessário. Professor e administrador continuam no layout profissional.
 
 O vidro usa a superfície do tema com alfa, contorno neutro e sombra discreta. Web, PWA e APK Capacitor aplicam `backdrop-filter` quando disponível. React Native e navegadores sem esse suporte mantêm a superfície translúcida de maior opacidade como fallback, sem dependência adicional. A iluminação usa `brand` em gradiente radial SVG localizado no canto inferior, reflexão em curva com gradiente vertical e sombra laranja difusa de baixa intensidade. Camadas decorativas não recebem interação. Texto/ícone ativos usam `accent`, derivado legível do laranja; inativos usam `textSecondary`.
 
-Cada aba mantém alvo de pelo menos 48 × 48 dp, rótulo e estado selecionado. O estado ativo segue as mesmas correspondências de rota anteriores, inclusive subrotas sociais e acompanhamento. As transições CSS de cor/opacidade são curtas e desligadas por `prefers-reduced-motion`; o fallback nativo não introduz animação contínua. Temas são atualizados pelo provider existente. Não há mudança em autenticação, permissões, calendário, conteúdo ou execução de treino.
+Cada aba mantém alvo de pelo menos 48 × 48 dp, nome acessível para leitores de tela e estado selecionado, sem texto visível. O estado ativo segue as mesmas correspondências de rota anteriores, inclusive subrotas sociais e acompanhamento. As transições CSS de cor/opacidade são curtas e desligadas por `prefers-reduced-motion`; o fallback nativo não introduz animação contínua. Temas são atualizados pelo provider existente. Não há mudança em autenticação, permissões, calendário, conteúdo ou execução de treino.
 
 `node scripts/branding/check-contrast.mjs` calcula 64 combinações: textos principais, secundários, discretos e de destaque sobre quatro superfícies, texto branco sobre ações, estados semânticos, contornos/foco, barras e switches. Exige AA com 4,5:1 para texto e 3:1 para indicadores relevantes. O menor contraste textual dessa matriz é 4,60:1. Isso verifica os tokens, sem presumir auditoria automática de todos os pixels ou conteúdo externo.
 
