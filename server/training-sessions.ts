@@ -235,15 +235,39 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       const session = await ownedSession(tx, String(req.params.id), account(res));
       if (session.status !== 'COMPLETED') throw new HttpError(409, 'Edite apenas atividades concluídas.');
       if (!Object.keys(data).length) throw new HttpError(400, 'Informe os dados da atividade.');
-      if (session.workoutId && ['modality', 'startedAt', 'durationSeconds'].some(key => key in data)) throw new HttpError(400, 'Neste treino, edite o nome e as observações.');
+      if (session.workoutId && ['modality', 'startedAt', 'durationSeconds'].some(key => key in data)) throw new HttpError(400, 'Neste treino, edite o nome, a data e as observações.');
       const changes: Record<string, unknown> = { ...data };
+      if (data.localDate && data.localDate > localTrainingDate(now())) throw new HttpError(400, 'Não registre uma atividade futura.');
+      if (session.workoutId && data.localDate && data.localDate !== session.localDate) {
+        if (await tx.workoutCompletion.findFirst({ where: { workoutId: session.workoutId, completedOn: data.localDate, OR: [{ sessionId: null }, { sessionId: { not: session.id } }] } })) throw new HttpError(409, 'Este treino já está registrado nesse dia. Escolha outra data.');
+        const delta = +new Date(data.localDate + 'T12:00:00Z') - +new Date(session.localDate + 'T12:00:00Z');
+        if (!(session.prescription as { legacyStartUnknown?: boolean }).legacyStartUnknown) {
+          const start = session.startedAt ? new Date(+session.startedAt + delta) : null;
+          const end = session.endedAt ? new Date(+session.endedAt + delta) : null;
+          const latest = end ?? start;
+          if (latest && +latest > now()) throw new HttpError(400, 'Não registre uma atividade futura.');
+          Object.assign(changes, { startedAt: start, endedAt: end });
+        }
+        await tx.workoutCompletion.updateMany({ where: { sessionId: session.id }, data: { completedOn: data.localDate } });
+        if (session.planId) {
+          const plan = await tx.workoutPlan.findUnique({ where: { id: session.planId } });
+          if (plan) {
+            await tx.workoutPlan.update({ where: { id: plan.id }, data: { sequenceState: { nextWorkoutId: '', processed: [], cycles: 0 }, updatedAt: plan.updatedAt } });
+            await reconcileSequence(tx, plan.id);
+          }
+        }
+      }
       if (!session.workoutId) {
-        const start = data.startedAt ? new Date(data.startedAt) : session.startedAt;
+        const delta = data.localDate ? +new Date(data.localDate + 'T12:00:00Z') - +new Date(session.localDate + 'T12:00:00Z') : 0;
+        const start = data.startedAt ? new Date(data.startedAt) : new Date(+session.startedAt! + delta);
         const duration = data.durationSeconds ?? session.durationSeconds!;
+        if (data.localDate && localTrainingDate(start) !== data.localDate) throw new HttpError(400, 'Confira a data e o horário da atividade.');
         if (+start + duration * 1000 > now()) throw new HttpError(400, 'Não registre uma atividade futura.');
         Object.assign(changes, { startedAt: start, localDate: localTrainingDate(start), durationSeconds: duration, endedAt: new Date(+start + duration * 1000) });
       }
-      return tx.trainingSession.update({ where: { id: session.id }, data: changes });
+      const updated = await tx.trainingSession.update({ where: { id: session.id }, data: changes });
+      await tx.socialPost.updateMany({ where: { sessionId: session.id, authorId: account(res), deletedAt: null }, data: { activityDate: updated.localDate, activityName: updated.name, modality: updated.modality } });
+      return updated;
     });
     res.json(serialize(result));
   });

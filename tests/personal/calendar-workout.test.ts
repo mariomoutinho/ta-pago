@@ -23,6 +23,7 @@ beforeAll(async()=>{
 afterAll(async()=>{await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
 const payload=(requestId:string,workoutId=plan.workouts[0].id,date='2026-12-04')=>({requestId,caption:'Treino realizado ontem',modality:'Musculação',visibility:'PUBLIC',shareToFeed:true,saveToCalendar:true,completedWorkout:{workoutId,startedAt:date+'T08:00:00-03:00',durationSeconds:3600}});
 const post=(data:object)=>pupil.post('/api/social/posts').set(headers).send(data);
+const edit=(id:string,data:object)=>pupil.put('/api/me/training-sessions/'+id).set(headers).send(data);
 it('publica treino anterior, atualiza calendário e próximo treino sem fabricar séries',async()=>{
   const active=await db.trainingSession.create({data:{accountId,activeKey:accountId,requestId:'unrelated-active',name:'Sessão em andamento',workoutId:plan.workouts[2].id,planId:plan.id,localDate:'2026-12-05',startedAt:new Date('2026-12-05T11:00:00Z'),prescription:{exercises:[]}}});
   const result=await post(payload('calendar-yesterday'));
@@ -61,4 +62,41 @@ it('reprocessa a sequência em ordem histórica e permite salvar sem publicar',a
   expect(result.status).toBe(200);expect(result.body.published).toBe(false);
   const next=(await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((p:any)=>p.planId===chronological.id);
   expect(next.workout.id).toBe(c.id);
+});
+it('corrige data de treino e posts vinculados, preservando execução e reprocessando a sequência',async()=>{
+  const student=await db.student.findFirstOrThrow({where:{accountId}});
+  const routine=await db.workoutPlan.create({data:{studentId:student.id,title:'Correção de data',objective:'',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',publishedAt:new Date(),workouts:{create:['A','B'].map((name,orderIndex)=>({name,orderIndex}))}},include:{workouts:{orderBy:{orderIndex:'asc'}}}});
+  const first=await post(payload('date-edit-first',routine.workouts[0].id,'2026-12-02'));
+  await post(payload('date-edit-second',routine.workouts[1].id,'2026-12-03'));
+  const id=first.body.sessionId,before=await db.trainingSession.findUniqueOrThrow({where:{id}});
+  const completion=await db.workoutCompletion.findUniqueOrThrow({where:{sessionId:id}});
+  await db.workoutCompletion.update({where:{id:completion.id},data:{loads:[{load:20}],sessionSnapshot:{version:1,exercises:[]}}});
+  const linked=await post({requestId:'date-edit-linked-post',modality:'Musculação',sessionId:id});
+  const posts=await db.socialPost.findMany({where:{sessionId:id}});
+  expect((await edit(id,{localDate:'2026-12-04'})).status).toBe(200);
+  const moved=await db.trainingSession.findUniqueOrThrow({where:{id}});
+  expect(moved.localDate).toBe('2026-12-04');expect(moved.startedAt?.toISOString()).toBe('2026-12-04T11:00:00.000Z');expect(moved.endedAt?.toISOString()).toBe('2026-12-04T12:00:00.000Z');
+  expect(moved.durationSeconds).toBe(before.durationSeconds);expect(moved.progress).toEqual(before.progress);expect(moved.prescription).toEqual(before.prescription);
+  expect(await db.workoutCompletion.findUniqueOrThrow({where:{sessionId:id}})).toMatchObject({id:completion.id,completedOn:'2026-12-04',loads:[{load:20}],sessionSnapshot:{version:1,exercises:[]}});
+  for(const original of posts){const updated=await db.socialPost.findUniqueOrThrow({where:{id:original.id}});expect(updated.activityDate).toBe('2026-12-04');expect(updated.createdAt).toEqual(original.createdAt);}
+  expect((await pupil.get('/api/social/posts/'+linked.body.id)).body.activityDate).toBe('2026-12-04');
+  expect((await pupil.get('/api/me/workout-calendar/day?date=2026-12-02')).body.some((s:any)=>s.id===id)).toBe(false);
+  expect((await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((p:any)=>p.planId===routine.id).workout.id).toBe(routine.workouts[1].id);
+  expect((await other.put('/api/me/training-sessions/'+id).set(headers).send({localDate:'2026-12-01'})).status).toBe(404);
+  for(const localDate of ['2026-02-30','04/12/2026','2099-01-01'])expect((await edit(id,{localDate})).status).toBe(400);
+  await db.workoutCompletion.create({data:{workoutId:routine.workouts[0].id,completedOn:'2026-12-01',loads:[]}});
+  expect((await edit(id,{localDate:'2026-12-01'})).status).toBe(409);
+  expect((await db.trainingSession.findUniqueOrThrow({where:{id}})).localDate).toBe('2026-12-04');
+  expect((await edit(id,{localDate:'2026-12-04'})).status).toBe(200);
+});
+it('corrige atividade livre e conclusão antiga sem inventar horário ou duplicar registros',async()=>{
+  const free=await post({requestId:'date-edit-free',saveToCalendar:true,activity:{name:'Atividade livre',startedAt:'2026-12-02T22:30:00-03:00',durationSeconds:1800}});
+  expect((await edit(free.body.sessionId,{startedAt:'2026-12-01T22:30:00-03:00'})).status).toBe(200);
+  expect((await pupil.get('/api/social/posts/'+free.body.id)).body.activityDate).toBe('2026-12-01');
+  const old=await db.workoutCompletion.create({data:{workoutId:plan.workouts[2].id,completedOn:'2026-11-01',loads:[{fixture:4}],sessionSnapshot:{fixture:'preservar'}}});
+  const converted=await pupil.post('/api/me/training-sessions/from-completion/'+old.id).set(headers).send({});
+  expect((await edit(converted.body.id,{localDate:'2026-11-02'})).status).toBe(200);
+  const detail=(await pupil.get('/api/me/training-sessions/'+converted.body.id)).body;
+  expect(detail).toMatchObject({localDate:'2026-11-02',startedAt:null,durationSeconds:null,sessionSnapshot:old.sessionSnapshot});
+  expect(await db.workoutCompletion.findUniqueOrThrow({where:{id:old.id}})).toMatchObject({completedOn:'2026-11-02',loads:old.loads,sessionSnapshot:old.sessionSnapshot});
 });

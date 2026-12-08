@@ -154,10 +154,32 @@ trait TrainingSessions {
         $this->db->update('WorkoutCompletion',$id,['sessionId'=>$s['id']]);return $this->sessionView($s);
     }
     private function trainingEdit(string $id,array $body): array {
-        $d=$this->validation->parse('activityEditSchema',$body);$s=$this->trainingOwned($id);ensure($s['status']==='COMPLETED','Edite apenas atividades concluídas.',409);ensure((bool)$d,'Informe os dados da atividade.');
-        if($s['workoutId'])foreach(['modality','startedAt','durationSeconds'] as $key)ensure(!array_key_exists($key,$d),'Neste treino, edite o nome e as observações.');
-        else {$start=strtotime($d['startedAt']??$s['startedAt']);$duration=$d['durationSeconds']??$s['durationSeconds'];ensure($start!==false&&$start+$duration<=time(),'Não registre uma atividade futura.');$d=array_merge($d,['startedAt'=>at($start),'localDate'=>$this->trainingDate(at($start)),'durationSeconds'=>$duration,'endedAt'=>at($start+$duration)]);}
-        return $this->sessionView($this->db->update('TrainingSession',$id,$d));
+        $d=$this->validation->parse('activityEditSchema',$body);$this->db->query('SELECT id FROM User WHERE id=? FOR UPDATE',[$this->user['id']]);$s=$this->trainingOwned($id);ensure($s['status']==='COMPLETED','Edite apenas atividades concluídas.',409);ensure((bool)$d,'Informe os dados da atividade.');
+        if(isset($d['localDate']))ensure($d['localDate']<=$this->trainingDate(),'Não registre uma atividade futura.');
+        if($s['workoutId']){
+            foreach(['modality','startedAt','durationSeconds'] as $key)ensure(!array_key_exists($key,$d),'Neste treino, edite o nome, a data e as observações.');
+            if(isset($d['localDate'])&&$d['localDate']!==$s['localDate']){
+                ensure(!$this->db->one('WorkoutCompletion','workoutId=? AND completedOn=? AND (sessionId IS NULL OR sessionId<>?)',[$s['workoutId'],$d['localDate'],$id]),'Este treino já está registrado nesse dia. Escolha outra data.',409);
+                $delta=strtotime($d['localDate'].'T12:00:00Z')-strtotime($s['localDate'].'T12:00:00Z');
+                if(empty($s['prescription']['legacyStartUnknown'])){
+                    $start=$s['startedAt']?strtotime($s['startedAt'])+$delta:null;$end=$s['endedAt']?strtotime($s['endedAt'])+$delta:null;
+                    ensure(($end??$start??0)<=time(),'Não registre uma atividade futura.');$d['startedAt']=$start!==null?at($start):null;$d['endedAt']=$end!==null?at($end):null;
+                }
+                $this->db->query('UPDATE WorkoutCompletion SET completedOn=? WHERE sessionId=?',[$d['localDate'],$id]);
+                if($s['planId']&&$this->db->one('WorkoutPlan','id=?',[$s['planId']])){
+                    $this->db->query('UPDATE WorkoutPlan SET sequenceState=? WHERE id=?',[encode(['nextWorkoutId'=>'','processed'=>[],'cycles'=>0]),$s['planId']]);$this->trainingSequence($s['planId']);
+                }
+            }
+        }else{
+            $delta=isset($d['localDate'])?strtotime($d['localDate'].'T12:00:00Z')-strtotime($s['localDate'].'T12:00:00Z'):0;
+            $start=isset($d['startedAt'])?strtotime($d['startedAt']):strtotime($s['startedAt'])+$delta;$duration=$d['durationSeconds']??$s['durationSeconds'];
+            ensure($start!==false&&$start+$duration<=time(),'Não registre uma atividade futura.');
+            if(isset($d['localDate']))ensure($this->trainingDate(at($start))===$d['localDate'],'Confira a data e o horário da atividade.');
+            $d=array_merge($d,['startedAt'=>at($start),'localDate'=>$this->trainingDate(at($start)),'durationSeconds'=>$duration,'endedAt'=>at($start+$duration)]);
+        }
+        $updated=$this->db->update('TrainingSession',$id,$d);
+        $this->db->query('UPDATE SocialPost SET activityDate=?,activityName=?,modality=? WHERE sessionId=? AND authorId=? AND deletedAt IS NULL',[$updated['localDate'],$updated['name'],$updated['modality'],$id,$this->user['id']]);
+        return $this->sessionView($updated);
     }
     private function trainingPhoto(string $id,array $body): array {
         $s=$this->trainingOwned($id);ensure($s['status']==='COMPLETED','Finalize a sessão antes de enviar a fotografia.',409);$request=$body['requestId']??'';ensure(is_string($request)&&strlen($request)>=8&&strlen($request)<=100,'Identificador inválido');$old=$this->db->one('TrainingSessionPhoto','sessionId=? AND requestId=?',[$id,$request]);if($old)return $this->sessionPhotos($id)[array_search($old['id'],array_column($this->sessionPhotos($id),'id'),true)];

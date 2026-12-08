@@ -104,4 +104,32 @@ foreach([null,'','Musculação','  Escalada indoor  '] as $index=>$category){
     expectSocial($edited['modality']==='','Remover categoria');
 }
 foreach([null,123,[],str_repeat('x',81)] as $index=>$invalid)callSocial('a','POST','/posts',['requestId'=>'invalid-category-php-'.$index,'modality'=>$invalid,'caption'=>'Categoria inválida'],400);
+$editDate=function(string $who,string $id,array $body,int $expected=200)use($tokens,$db,$config){
+    $_COOKIE['tapago_session_php']=$tokens[$who];
+    try{$result=(new \TaPago\App($db,$config))->handle('PUT','/me/training-sessions/'.$id,$body);expectSocial($expected===200,'Edição de data aceita');return $result;}
+    catch(\TaPago\HttpError $e){expectSocial($e->status===$expected,'Edição de data: '.$e->getMessage());return null;}
+};
+$completionBefore=$db->required('WorkoutCompletion','sessionId=?',[$retroSession['id']]);
+$postBefore=$db->required('SocialPost','id=?',[$retroPost['id']]);
+$moved=$editDate('a',$retroSession['id'],['localDate'=>'2026-02-01']);
+expectSocial($moved['localDate']==='2026-02-01'&&$moved['startedAt']==='2026-02-01T11:00:00.000Z'&&$moved['endedAt']==='2026-02-01T12:00:00.000Z','Corrigir data mantendo horário');
+expectSocial($moved['durationSeconds']===$retroSession['durationSeconds']&&$db->required('TrainingSession','id=?',[$retroSession['id']])['progress']===$retroSession['progress'],'Preservar duração e progresso');
+$completionAfter=$db->required('WorkoutCompletion','id=?',[$completionBefore['id']]);
+expectSocial($completionAfter['completedOn']==='2026-02-01'&&$completionAfter['loads']===$completionBefore['loads']&&$completionAfter['sessionSnapshot']===$completionBefore['sessionSnapshot'],'Atualizar conclusão preservando cargas e snapshot');
+$postAfter=$db->required('SocialPost','id=?',[$retroPost['id']]);
+expectSocial($postAfter['activityDate']==='2026-02-01'&&$postAfter['createdAt']===$postBefore['createdAt'],'Atualizar data da atividade publicada sem alterar criação');
+$editDate('b',$retroSession['id'],['localDate'=>'2026-01-31'],404);
+foreach(['2026-02-30','01/02/2026','2099-01-01'] as $invalidDate)$editDate('a',$retroSession['id'],['localDate'=>$invalidDate],400);
+$db->create('WorkoutCompletion',['workoutId'=>$retroWorkouts[0]['id'],'completedOn'=>'2026-01-31','loads'=>[]]);
+$editDate('a',$retroSession['id'],['localDate'=>'2026-01-31'],409);
+expectSocial($db->required('TrainingSession','id=?',[$retroSession['id']])['localDate']==='2026-02-01','Conflito não altera data');
+$legacyCompletion=$db->create('WorkoutCompletion',['workoutId'=>$retroWorkouts[2]['id'],'completedOn'=>'2026-01-01','loads'=>[['fixture'=>5]],'sessionSnapshot'=>['version'=>1,'exercises'=>[]]]);
+$_COOKIE['tapago_session_php']=$tokens['a'];
+$converted=(new \TaPago\App($db,$config))->handle('POST','/me/training-sessions/from-completion/'.$legacyCompletion['id'],[]);
+$legacyMoved=$editDate('a',$converted['id'],['localDate'=>'2026-01-02']);
+expectSocial($legacyMoved['localDate']==='2026-01-02'&&$legacyMoved['startedAt']===null&&$legacyMoved['durationSeconds']===null,'Conclusão antiga muda data sem inventar horário');
+expectSocial($db->required('WorkoutCompletion','id=?',[$legacyCompletion['id']])['loads']===$legacyCompletion['loads'],'Preservar cargas antigas');
+$freePost=callSocial('a','POST','/posts',['requestId'=>'edit-date-free-php','saveToCalendar'=>true,'activity'=>['name'=>'Atividade livre corrigida','startedAt'=>'2026-02-02T22:30:00-03:00','durationSeconds'=>1800]]);
+$editDate('a',$freePost['sessionId'],['startedAt'=>'2026-02-01T22:30:00-03:00']);
+expectSocial($db->required('SocialPost','id=?',[$freePost['id']])['activityDate']==='2026-02-01','Atividade livre sincroniza publicação');
 echo "$checks verificações sociais PHP/MySQL passaram.\n";

@@ -301,7 +301,7 @@
   },
   {
    "source_path": "src/components/student/edit-activity.tsx",
-   "sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38"
+   "sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d"
   },
   {
    "source_path": "src/components/student/execution-history.tsx",
@@ -494415,8 +494415,8 @@
       {
        "source_path": "src/components/student/edit-activity.tsx",
        "start_line": 10,
-       "end_line": 31,
-       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+       "end_line": 32,
+       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
       }
      ],
      "confidence": "observed"
@@ -494427,8 +494427,8 @@
       {
        "source_path": "src/components/student/edit-activity.tsx",
        "start_line": 10,
-       "end_line": 31,
-       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+       "end_line": 32,
+       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
       }
      ],
      "confidence": "observed"
@@ -494446,18 +494446,6 @@
      "confidence": "observed"
     },
     {
-     "description": "Associa onChange à expressão {setModality}.",
-     "evidence": [
-      {
-       "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
-       "snippet": "onChange={setModality}"
-      }
-     ],
-     "confidence": "observed"
-    },
-    {
      "description": "Associa onChange à expressão {setDate}.",
      "evidence": [
       {
@@ -494470,12 +494458,24 @@
      "confidence": "observed"
     },
     {
+     "description": "Associa onChange à expressão {setModality}.",
+     "evidence": [
+      {
+       "source_path": "src/components/student/edit-activity.tsx",
+       "start_line": 19,
+       "end_line": 19,
+       "snippet": "onChange={setModality}"
+      }
+     ],
+     "confidence": "observed"
+    },
+    {
      "description": "Associa onChangeText à expressão {setTime}.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
+       "start_line": 19,
+       "end_line": 19,
        "snippet": "onChangeText={setTime}"
       }
      ],
@@ -494486,8 +494486,8 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
+       "start_line": 19,
+       "end_line": 19,
        "snippet": "onChangeText={setDuration}"
       }
      ],
@@ -494498,21 +494498,21 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 19,
-       "end_line": 19,
+       "start_line": 20,
+       "end_line": 20,
        "snippet": "onChangeText={setComment}"
       }
      ],
      "confidence": "observed"
     },
     {
-     "description": "Associa onPress à expressão {async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}.",
+     "description": "Associa onPress à expressão {async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 21,
-       "end_line": 28,
-       "snippet": "onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
+       "start_line": 22,
+       "end_line": 29,
+       "snippet": "onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
       }
      ],
      "confidence": "observed"
@@ -494522,40 +494522,40 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 29,
-       "end_line": 29,
+       "start_line": 30,
+       "end_line": 30,
        "snippet": "onPress={cancel}"
       }
      ],
      "confidence": "observed"
     },
     {
-     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))); busy; session.startedAt.",
+     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))); busy; session.startedAt; session.workoutId.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
        "start_line": 10,
-       "end_line": 31,
-       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+       "end_line": 32,
+       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
       }
      ],
      "confidence": "observed"
     }
    ],
    "start_line": 10,
-   "end_line": 31,
+   "end_line": 32,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
      "start_line": 10,
-     "end_line": 31,
-     "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+     "end_line": 32,
+     "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -494570,11 +494570,11 @@
     },
     {
      "event": "onChange",
-     "expression": "{setModality}"
+     "expression": "{setDate}"
     },
     {
      "event": "onChange",
-     "expression": "{setDate}"
+     "expression": "{setModality}"
     },
     {
      "event": "onChangeText",
@@ -494590,7 +494590,7 @@
     },
     {
      "event": "onPress",
-     "expression": "{async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
+     "expression": "{async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
     },
     {
      "event": "onPress",
@@ -494628,7 +494628,7 @@
    "native_components": [
     "View"
    ],
-   "sha256": "a688f54b94d5fde311cb6027bca0199bcd61f0723050e1383730dda120525cc2"
+   "sha256": "5cf13382a30e63fadecd22173666ecea842490edf5a66770db1502db0d282ce6"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:function:EditActivity%2Fcallback%3AonPress",
@@ -494721,32 +494721,32 @@
    "route": null,
    "behavior": [
     {
-     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))).",
+     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))); session.workoutId.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 21,
-       "end_line": 28,
-       "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
+       "start_line": 22,
+       "end_line": 29,
+       "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 21,
-   "end_line": 28,
+   "start_line": 22,
+   "end_line": 29,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 21,
-     "end_line": 28,
-     "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
+     "start_line": 22,
+     "end_line": 29,
+     "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -494770,7 +494770,7 @@
    "uses_effect": false,
    "uses_theme": false,
    "native_components": [],
-   "sha256": "9b48ea452c2dcf85131bb604a42af547e13b957e3ef684791384fc55edc3e67c"
+   "sha256": "98e785efea2346ff8cf39b38d57dc0266fd21b40a775551d724e201d772a0603"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:function:EditActivity%2Fcallback%3AuseState",
@@ -494886,7 +494886,7 @@
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -494901,7 +494901,7 @@
    "uses_effect": false,
    "uses_theme": false,
    "native_components": [],
-   "sha256": "1589b68935aa3f4789f23fcc50143386e6ea445d2b67a4b00233108ca87e5b26"
+   "sha256": "7d7dfb39a6c5170d386e8cd02f719f1c12bc7c018b8b44f5a22afc48a9882094"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:interface-behavior:EditActivity",
@@ -495005,8 +495005,8 @@
       {
        "source_path": "src/components/student/edit-activity.tsx",
        "start_line": 10,
-       "end_line": 31,
-       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+       "end_line": 32,
+       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
       }
      ],
      "confidence": "observed"
@@ -495017,8 +495017,8 @@
       {
        "source_path": "src/components/student/edit-activity.tsx",
        "start_line": 10,
-       "end_line": 31,
-       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+       "end_line": 32,
+       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
       }
      ],
      "confidence": "observed"
@@ -495036,18 +495036,6 @@
      "confidence": "observed"
     },
     {
-     "description": "Associa onChange à expressão {setModality}.",
-     "evidence": [
-      {
-       "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
-       "snippet": "onChange={setModality}"
-      }
-     ],
-     "confidence": "observed"
-    },
-    {
      "description": "Associa onChange à expressão {setDate}.",
      "evidence": [
       {
@@ -495060,12 +495048,24 @@
      "confidence": "observed"
     },
     {
+     "description": "Associa onChange à expressão {setModality}.",
+     "evidence": [
+      {
+       "source_path": "src/components/student/edit-activity.tsx",
+       "start_line": 19,
+       "end_line": 19,
+       "snippet": "onChange={setModality}"
+      }
+     ],
+     "confidence": "observed"
+    },
+    {
      "description": "Associa onChangeText à expressão {setTime}.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
+       "start_line": 19,
+       "end_line": 19,
        "snippet": "onChangeText={setTime}"
       }
      ],
@@ -495076,8 +495076,8 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
+       "start_line": 19,
+       "end_line": 19,
        "snippet": "onChangeText={setDuration}"
       }
      ],
@@ -495088,21 +495088,21 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 19,
-       "end_line": 19,
+       "start_line": 20,
+       "end_line": 20,
        "snippet": "onChangeText={setComment}"
       }
      ],
      "confidence": "observed"
     },
     {
-     "description": "Associa onPress à expressão {async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}.",
+     "description": "Associa onPress à expressão {async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 21,
-       "end_line": 28,
-       "snippet": "onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
+       "start_line": 22,
+       "end_line": 29,
+       "snippet": "onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
       }
      ],
      "confidence": "observed"
@@ -495112,40 +495112,40 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 29,
-       "end_line": 29,
+       "start_line": 30,
+       "end_line": 30,
        "snippet": "onPress={cancel}"
       }
      ],
      "confidence": "observed"
     },
     {
-     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))); busy; session.startedAt.",
+     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))); busy; session.startedAt; session.workoutId.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
        "start_line": 10,
-       "end_line": 31,
-       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+       "end_line": 32,
+       "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
       }
      ],
      "confidence": "observed"
     }
    ],
    "start_line": 10,
-   "end_line": 31,
+   "end_line": 32,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
      "start_line": 10,
-     "end_line": 31,
-     "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
+     "end_line": 32,
+     "snippet": "export function EditActivity({ session, saved, cancel }: { session: TrainingSession & { editableComment?: string }; saved: () => Promise<void>; cancel: () => void }) {\n  const [name, setName] = useState(session.name), [comment, setComment] = useState(session.editableComment ?? session.comment);\n  const [date, setDate] = useState(session.localDate), [modality, setModality] = useState(session.modality);\n  const [time, setTime] = useState(() => session.startedAt ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(session.startedAt)) : '08:00');\n  const [duration, setDuration] = useState(String((session.durationSeconds ?? 1800) / 60));\n  const [busy, setBusy] = useState(false), [error, setError] = useState('');\n  return <View style={{ gap: 10 }}>\n    <Field label=\"Nome da atividade\" value={name} onChangeText={setName} maxLength={160} editable={!busy} />\n    <ActivityDateField value={date} onChange={setDate} disabled={busy} />\n    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format=\"time\" label=\"Horário (HH:MM)\" value={time} onChangeText={setTime} editable={!busy} /><Field label=\"Duração em minutos\" keyboardType=\"numeric\" value={duration} onChangeText={setDuration} editable={!busy} /></>}\n    <Field label=\"Observações (opcional)\" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />\n    <Notice error>{error}</Notice>\n    <Button disabled={busy} onPress={async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>\n    <Button disabled={busy} variant=\"secondary\" onPress={cancel}>Cancelar edição</Button>\n  </View>;\n}"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -495160,11 +495160,11 @@
     },
     {
      "event": "onChange",
-     "expression": "{setModality}"
+     "expression": "{setDate}"
     },
     {
      "event": "onChange",
-     "expression": "{setDate}"
+     "expression": "{setModality}"
     },
     {
      "event": "onChangeText",
@@ -495180,7 +495180,7 @@
     },
     {
      "event": "onPress",
-     "expression": "{async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
+     "expression": "{async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }}"
     },
     {
      "event": "onPress",
@@ -495218,7 +495218,7 @@
    "native_components": [
     "View"
    ],
-   "sha256": "743a04f6320567e0da18c05d7f0d1abcd713f5e9acf639ce2b232b326278d2fc"
+   "sha256": "19ad0cd314d32a72b18154fec2a71cd9432c1ee36b6f5e5a71b3a78c995f49ba"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:interface-behavior:EditActivity%2Fcallback%3AonPress",
@@ -495312,32 +495312,32 @@
    "route": null,
    "behavior": [
     {
-     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))).",
+     "description": "Condiciona execução/renderização a: !session.workoutId; !session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration))); session.workoutId.",
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 21,
-       "end_line": 28,
-       "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
+       "start_line": 22,
+       "end_line": 29,
+       "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 21,
-   "end_line": 28,
+   "start_line": 22,
+   "end_line": 29,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 21,
-     "end_line": 28,
-     "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
+     "start_line": 22,
+     "end_line": 29,
+     "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -495361,7 +495361,7 @@
    "uses_effect": false,
    "uses_theme": false,
    "native_components": [],
-   "sha256": "12f7a499253a17ceabb4e5b279ce4e31816929c73d829906873e3d1dcdd05936"
+   "sha256": "71eea59a54ec56ea624ee95b03a2d39f41f3b5d6338e31437d2ba5203474723b"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:interface-behavior:EditActivity%2Fcallback%3AuseState",
@@ -495479,7 +495479,7 @@
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -495494,7 +495494,7 @@
    "uses_effect": false,
    "uses_theme": false,
    "native_components": [],
-   "sha256": "3d23dc79ec229a4ddedb39e343d566a7f40710094fddb88d28604d130e7a7808"
+   "sha256": "8525d2a7261b337fe8f0097fe20ac8a523c4f5da7b146ecea48b0375e8ecb9ec"
   },
   {
    "id": "ta-pago.code:src/components/student/execution-history.tsx:component:ExecutionHistory",
@@ -1378493,28 +1378493,28 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 28,
-       "end_line": 28,
+       "start_line": 29,
+       "end_line": 29,
        "snippet": "Button"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 28,
-   "end_line": 28,
+   "start_line": 29,
+   "end_line": 29,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 28,
-     "end_line": 28,
+     "start_line": 29,
+     "end_line": 29,
      "snippet": "Button"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1378534,7 +1378534,7 @@
     "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
     "kind": "references"
    },
-   "sha256": "cb81c3f5294330681d5e0df77b5ee85bd9f31e806fcfe033243cbc703527057a"
+   "sha256": "7e85a36bf8783caaedd039d2c1d8173531a3c060868e5d1c93dcbf4ed670c3eb"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -1378565,28 +1378565,28 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 20,
-       "end_line": 20,
+       "start_line": 21,
+       "end_line": 21,
        "snippet": "Notice"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 20,
-   "end_line": 20,
+   "start_line": 21,
+   "end_line": 21,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 20,
-     "end_line": 20,
+     "start_line": 21,
+     "end_line": 21,
      "snippet": "Notice"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1378606,7 +1378606,7 @@
     "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
     "kind": "references"
    },
-   "sha256": "c776882c8505afb7bb0248eddc1446133061c581dd219c6d77fae3ca4e90017b"
+   "sha256": "c518dd98685ca7522500914a7a86d54858d2717159f8ace7dd39dfde3ac1ac0b"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fformatted-field.tsx%3Acomponent%3AFormattedField",
@@ -1378637,28 +1378637,28 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
+       "start_line": 19,
+       "end_line": 19,
        "snippet": "FormattedField"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 18,
-   "end_line": 18,
+   "start_line": 19,
+   "end_line": 19,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 18,
-     "end_line": 18,
+     "start_line": 19,
+     "end_line": 19,
      "snippet": "FormattedField"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1378678,7 +1378678,7 @@
     "to": "ta-pago.code:src/components/personal/formatted-field.tsx:component:FormattedField",
     "kind": "renders"
    },
-   "sha256": "29e5c4185a9789cb9b624aff11a25171d1a68b5444d1e2024c12a27eb15e752c"
+   "sha256": "702ba1460e9ae02431689a490dcf6b9f07e9bc08c602d88e350f16e9cc43c309"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AButton",
@@ -1378709,28 +1378709,28 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 21,
-       "end_line": 21,
+       "start_line": 22,
+       "end_line": 22,
        "snippet": "Button"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 21,
-   "end_line": 21,
+   "start_line": 22,
+   "end_line": 22,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 21,
-     "end_line": 21,
+     "start_line": 22,
+     "end_line": 22,
      "snippet": "Button"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1378750,7 +1378750,7 @@
     "to": "ta-pago.code:src/components/personal/ui.tsx:component:Button",
     "kind": "renders"
    },
-   "sha256": "9291395aeb205ab0fbf709a6da9859f4b505133fe521c04eab67ece0a8d0db68"
+   "sha256": "0e0a428de3ecbb45bec2cc1f88cc4d5c1946dd3995bfac52f7fc77763239d627"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3AField",
@@ -1378802,7 +1378802,7 @@
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1378822,7 +1378822,7 @@
     "to": "ta-pago.code:src/components/personal/ui.tsx:component:Field",
     "kind": "renders"
    },
-   "sha256": "09d65b1f2cf424f3a35c6f924b5ed40d6eb781928e27a42d47a06ef0d58a2a7e"
+   "sha256": "b21161595b5a330969d54029090041f9ec2ec30af7fc5c197114b343e780c600"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ANotice",
@@ -1378853,28 +1378853,28 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 20,
-       "end_line": 20,
+       "start_line": 21,
+       "end_line": 21,
        "snippet": "Notice"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 20,
-   "end_line": 20,
+   "start_line": 21,
+   "end_line": 21,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 20,
-     "end_line": 20,
+     "start_line": 21,
+     "end_line": 21,
      "snippet": "Notice"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1378894,7 +1378894,7 @@
     "to": "ta-pago.code:src/components/personal/ui.tsx:component:Notice",
     "kind": "renders"
    },
-   "sha256": "6b39780edfbe586ec88cef17e6015adb6245843380e3a339e7d151eb16765811"
+   "sha256": "703e1123350a2ffff3fedb80100963f71b6005e580f92cb7644fabe132c85daf"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Factivity-category-field.tsx%3Acomponent%3AActivityCategoryField",
@@ -1378925,28 +1378925,28 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 18,
-       "end_line": 18,
+       "start_line": 19,
+       "end_line": 19,
        "snippet": "ActivityCategoryField"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 18,
-   "end_line": 18,
+   "start_line": 19,
+   "end_line": 19,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 18,
-     "end_line": 18,
+     "start_line": 19,
+     "end_line": 19,
      "snippet": "ActivityCategoryField"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1378966,7 +1378966,7 @@
     "to": "ta-pago.code:src/components/student/activity-category-field.tsx:component:ActivityCategoryField",
     "kind": "renders"
    },
-   "sha256": "703a82b29d78cf96e966eaa9dd90c255a7b73c24da9a76d9e2c54816cff7223d"
+   "sha256": "777b6836f42977684eb30c311c24e894445ba1936bc2d9273b3d4a7b87a331d5"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity%7Crenders%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Factivity-date-field.tsx%3Acomponent%3AActivityDateField",
@@ -1379018,7 +1379018,7 @@
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1379038,7 +1379038,7 @@
     "to": "ta-pago.code:src/components/student/activity-date-field.tsx:component:ActivityDateField",
     "kind": "renders"
    },
-   "sha256": "a2312710898f79d152d2030ec9ff736d63fbcafc10971a80c657e27763323d15"
+   "sha256": "02d8acfa5618fa4ab20a4bd2ce4b6288def42f8e63529d5753bd5abb672da94f"
   },
   {
    "id": "ta-pago.code:src/components/student/edit-activity.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Afunction%3AEditActivity%252Fcallback%253AonPress%7Chandles-event%7Cta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fedit-activity.tsx%3Acomponent%3AEditActivity",
@@ -1379069,28 +1379069,28 @@
      "evidence": [
       {
        "source_path": "src/components/student/edit-activity.tsx",
-       "start_line": 21,
-       "end_line": 28,
-       "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
+       "start_line": 22,
+       "end_line": 29,
+       "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
       }
      ],
      "confidence": "observed"
     }
    ],
-   "start_line": 21,
-   "end_line": 28,
+   "start_line": 22,
+   "end_line": 29,
    "value_type": null,
    "evidence": [
     {
      "source_path": "src/components/student/edit-activity.tsx",
-     "start_line": 21,
-     "end_line": 28,
-     "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
+     "start_line": 22,
+     "end_line": 29,
+     "snippet": "async () => {\n      setBusy(true); setError('');\n      try {\n        if (!session.workoutId && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');\n        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });\n        await saved();\n      } catch (e) { setError(message(e)); } finally { setBusy(false); }\n    }"
     }
    ],
    "confidence": "observed",
    "status": "current",
-   "source_sha256": "970067643e33e0f7bc68c2b92024f252d6201f9d0f7f304772e84ade401b8c38",
+   "source_sha256": "f166aabe979bbd9f0bddec64270628b8643c2ce550598cd5fbf07c7a0285e70d",
    "extractor_version": "typescript-ast-v2",
    "chunking_version": "atomic-source-v1",
    "variant": "shared",
@@ -1379108,7 +1379108,7 @@
     "to": "ta-pago.code:src/components/student/edit-activity.tsx:component:EditActivity",
     "kind": "handles-event"
    },
-   "sha256": "63aaa3c47306a4bf6395860063995c68037d345ba7896f68f6ab17187190213c"
+   "sha256": "b9d96aa45053e1ec94c936ab9795cfcae8e75c68ac61a2cc78d8a67f6af1e1fe"
   },
   {
    "id": "ta-pago.code:src/components/student/execution-history.tsx:symbol-relation:ta-pago.code%3Asrc%2Fcomponents%2Fstudent%2Fexecution-history.tsx%3Acomponent%3AExecutionHistory%7Creferences%7Cta-pago.code%3Asrc%2Fcomponents%2Fpersonal%2Fui.tsx%3Acomponent%3ALabel",

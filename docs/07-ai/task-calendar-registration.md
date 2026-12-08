@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -44,6 +44,10 @@ Não há alteração de banco nem de contrato da API. A conclusão retroativa ut
 - Capturas sintéticas: `data/retroactive-registration-light.png` e `data/retroactive-registration-dark.png`. Nenhum registro de aluno real foi usado nos testes.
 
 ## Publicação
+
+A correção seguinte libera a data em Editar atividade para treinos vinculados à rotina. A revisão inicial é `ce2a3bf`; a branch e as alterações preexistentes permanecem as mesmas. O seletor existente foi reutilizado, o contrato recebeu localDate opcional e Express/PHP sincronizam sessão, conclusão, sequência e publicações vinculadas na mesma transação. Não há migração. A data da atividade muda sem reescrever o instante de criação da postagem, as cargas, as séries, as fotografias ou os IDs. A publicação desta correção está pendente até o recibo abaixo ser atualizado.
+
+A correção de data passou nos 287 testes das 46 suítes do aplicativo, em 213 verificações PHP/MySQL e nos seis cenários relevantes de navegador, somando categorias, registro livre e correção de rotina nos dois temas. A edição foi conferida até reabrir a sessão no novo dia e visualizar a data corrigida no feed. Typecheck do aplicativo e servidor, lint, build web/PHP, 46 arquivos PHP e oito testes de empacotamento passaram. docs:validate, code:check e knowledge:check passaram. docs:test repetiu duas falhas de links simbólicos; code:test repetiu três falhas de permissões/proveniência já existentes no Windows. A busca local permaneceu com INVALID_EVIDENCE documental. Capturas sintéticas da edição: data/edit-workout-date-light.png e data/edit-workout-date-dark.png.
 
 A extensão de categorias opcionais e personalizadas inclui Musculação no registro livre, preserva o nome da atividade ao trocar a categoria e reaproveita categorias recentes da própria conta. Os contratos compartilhados e o contrato PHP gerado foram atualizados sem migração de banco. Passaram os 285 testes das 46 suítes Express, 196 verificações PHP/MySQL e 12 cenários de navegador nos dois temas, incluindo edição e fotografias. Typecheck do aplicativo e servidor, lint dos componentes, sintaxe dos 46 arquivos PHP, build de produção, validação dos 76 arquivos e oito testes de empacotamento passaram. As suítes auxiliares docs:test e code:test continuam com as falhas conhecidas de links simbólicos e proveniência no Windows.
 

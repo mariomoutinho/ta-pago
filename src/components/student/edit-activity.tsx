@@ -15,14 +15,15 @@ export function EditActivity({ session, saved, cancel }: { session: TrainingSess
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   return <View style={{ gap: 10 }}>
     <Field label="Nome da atividade" value={name} onChangeText={setName} maxLength={160} editable={!busy} />
-    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><ActivityDateField value={date} onChange={setDate} /><FormattedField format="time" label="Horário (HH:MM)" value={time} onChangeText={setTime} editable={!busy} /><Field label="Duração em minutos" keyboardType="numeric" value={duration} onChangeText={setDuration} editable={!busy} /></>}
+    <ActivityDateField value={date} onChange={setDate} disabled={busy} />
+    {!session.workoutId && <><ActivityCategoryField value={modality} onChange={setModality} disabled={busy} /><FormattedField format="time" label="Horário (HH:MM)" value={time} onChangeText={setTime} editable={!busy} /><Field label="Duração em minutos" keyboardType="numeric" value={duration} onChangeText={setDuration} editable={!busy} /></>}
     <Field label="Observações (opcional)" value={comment} onChangeText={setComment} maxLength={2000} multiline editable={!busy} />
     <Notice error>{error}</Notice>
     <Button disabled={busy} onPress={async () => {
       setBusy(true); setError('');
       try {
         if (!session.workoutId && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !Number.isFinite(Number(duration)))) throw new Error('Confira o horário e a duração.');
-        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(!session.workoutId ? { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) } : {}) });
+        await api(`/me/training-sessions/${session.id}`, 'PUT', { name, comment, ...(session.workoutId ? { localDate: date } : { modality, startedAt: new Date(`${date}T${time}:00-03:00`).toISOString(), durationSeconds: Math.round(Number(duration) * 60) }) });
         await saved();
       } catch (e) { setError(message(e)); } finally { setBusy(false); }
     }}>{busy ? 'Salvando…' : 'Salvar alterações'}</Button>

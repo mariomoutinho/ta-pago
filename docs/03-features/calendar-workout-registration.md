@@ -31,7 +31,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -55,6 +55,10 @@ Salvar registra uma sessão concluída vinculada ao treino e à rotina, além do
 O calendário, as estatísticas e a recomendação são recarregados após a confirmação. A sequência é reprocessada cronologicamente, incluindo eventos anteriores aos já existentes. Registrar o treino A de ontem pode fazer o treino B aparecer como próxima recomendação de hoje. Uma sessão que já está em andamento é preservada: o registro pelo calendário não a finaliza nem a abandona automaticamente.
 
 ## Contrato, privacidade e consistência
+
+Editar atividade oferece o mesmo seletor de data para atividades livres e treinos vinculados à rotina. Para treinos, PUT /me/training-sessions/{id} aceita localDate em AAAA-MM-DD. A alteração move a sessão e a conclusão existentes para o novo dia, mantendo IDs, fotografias, duração, cargas e snapshot de execução. Horários conhecidos são deslocados junto com o dia, preservando o intervalo original; conclusões antigas com início desconhecido continuam sem horário ou duração inventados. A sequência da rotina é reprocessada em ordem histórica. Atividades futuras e mudança para um dia que já contém outra conclusão do mesmo treino são recusadas.
+
+As publicações não excluídas vinculadas à sessão recebem a data corrigida da atividade, inclusive quando uma atividade livre é editada. O instante original de criação da postagem é preservado; o feed mostra a correção em Realizado em DD/MM/AAAA. A edição ocorre em uma transação e exige a conta proprietária e uma sessão concluída. Ao recarregar, o calendário deixa de contar a atividade no dia antigo e passa a contá-la no novo.
 
 No registro livre e na edição de uma atividade, Categoria (opcional) oferece Sem categoria, Musculação e as sugestões existentes. Digitar outra categoria permite informar um nome com até 80 caracteres; espaços nas extremidades são removidos. O nome da atividade é independente da categoria. Categorias personalizadas das atividades recentes da própria conta também aparecem nas sugestões de novos registros. A ausência de categoria é persistida como texto vazio e apresentada como Sem categoria no histórico e no feed. Treinos vinculados à rotina continuam identificados como Musculação.
 
