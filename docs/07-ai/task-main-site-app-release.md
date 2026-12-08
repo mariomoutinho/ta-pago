@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -33,7 +33,7 @@ O destino configurado e conferido pelo conector é tapago.coletivopindorama.com.
 
 O atualizador preparado verifica destinos fixos e hashes, cria backup privado dos arquivos/configuração e snapshot consistente comprimido do banco, e admite somente as colunas aditivas de métodos, marcação e etapa ainda ausentes. Preserva arquivos desconhecidos, armazenamento, contas e sessões. Publica assets primeiro e HTML por último, verifica hashes finais e remove o próprio arquivo.
 
-A revisão automática rejeitou criar cron a cada minuto, por ser um agendamento persistente sem autorização específica e com risco de repetição. Nenhuma tarefa foi criada. A alternativa manual autenticada recebeu HTTP 403, pois o .htaccess do site permite executar PHP somente pelo front controller. Não se modificou essa proteção nem se executou o atualizador por um caminho indireto. Não há SSH configurado neste ambiente. Foi solicitada autorização específica para uma tarefa temporária, protegida por execução única e removida após conclusão. O deploy do site permanece pendente dessa resposta; os atualizadores enviados não publicaram o pacote.
+Após a rejeição inicial do agendamento e HTTP 403 na alternativa manual, o usuário autorizou explicitamente a tarefa temporária a cada minuto. O atualizador CLI com proteção de execução única publicou a revisão cfacdf9 em produção: 76 arquivos verificados, 14 alterados e uma coluna aditiva migrada. O backup privado current-cfacdf9-20261208-150504-051a9a34 teve a integridade conferida. Configuração, contas e sessões foram preservadas. O atualizador e os dois auxiliares desta publicação foram removidos, e o conector confirmou a exclusão da tarefa temporária. A listagem posterior não contém seu identificador. As rotas / e /entrar retornaram HTTP 200, com HTML, JavaScript e CSS idênticos ao manifesto do pacote. /api/health retornou HTTP 200 e status ok, incluindo consulta ao banco.
 
 ## Aplicativo
 
@@ -41,6 +41,6 @@ O Capacitor foi incrementado para 1.2.3-capacitor-poc, versionCode 10203. A inte
 
 A compilação gerou preview e upgrade; 13 testes unitários Android passaram, lint terminou com zero erros e 47 avisos. As assinaturas APK v2 foram verificadas. O certificado SHA-256 coincide com a versão 1.2.2, permitindo atualização do mesmo identificador sem desinstalação. Não havia emulador conectado; não foi realizada instalação física ou publicação em loja.
 
-O APK preview foi publicado em downloads/ta-pago-testes-1.2.3.apk, com 13.426.707 bytes e SHA-256 c30180f38578b200fbe42bb78637ca0510de420d191dbbd781c7f8a75cccddbb. O download HTTPS retornou MIME application/vnd.android.package-archive e bytes idênticos ao artefato local. Seu arquivo .sha256 também foi conferido. O pacote preserva br.com.coletivopindorama.tapago.capacitor e a versão anterior continua disponível. A variante upgrade foi apenas preparada localmente, sem distribuição ou instalação. O usuário foi consultado sobre qual aplicativo utiliza; a atualização do site continua necessária para disponibilizar os contratos novos da API em produção.
+O APK preview foi publicado em downloads/ta-pago-testes-1.2.3.apk, com 13.426.707 bytes e SHA-256 c30180f38578b200fbe42bb78637ca0510de420d191dbbd781c7f8a75cccddbb. O download HTTPS retornou MIME application/vnd.android.package-archive e bytes idênticos ao artefato local. Seu arquivo .sha256 também foi conferido. O pacote preserva br.com.coletivopindorama.tapago.capacitor e a versão anterior continua disponível. A variante upgrade foi apenas preparada localmente, sem distribuição ou instalação. O usuário confirmou utilizar Android “Tá Pago · testes”, correspondente à variante preview publicada. O backend atualizado está disponível em produção. A instalação da atualização no celular depende do usuário; não foi realizada remotamente.
 
-Credenciais de assinatura, autorizações de upload, backups e artefatos binários ficaram fora do Git. O relatório será atualizado após a resposta sobre o deploy.
+Credenciais de assinatura, autorizações de upload, backups e artefatos binários ficaram fora do Git. O main recebeu o commit cfacdf9 por push normal antes da publicação.
