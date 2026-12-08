@@ -7,6 +7,29 @@ import { separateExercises } from '../../shared/workout-groups';
 const config = (method: Combination['method'] = 'bi-set'): Combination => ({ method, name: 'Combinação A', sets: 3, internalRestSeconds: method === 'circuit' ? 15 : 0, restSeconds: 60 });
 const member = (id: string, combination = config()): Prescription => ({ ...prescriptionSchema.parse({ exerciseId: id, groupId: 'group', combination, series: [{ sets: 3, repetitions: '8-12', load: 20, restSeconds: 90 }] }), id });
 const progress = (): ExecutionProgress => ({ prescription: '', date: '2026-12-07', completedSets: [0], version: 0 });
+it('o bi-set sem método explícito usa um único descanso mesmo com descanso individual e entre exercícios preenchidos', () => {
+  const items = ['a', 'b'].map(id => ({ ...member(id), combination: null, restSeconds: 90, series: [{ type: 'repetitions-load' as const, sets: 3, repetitions: '8-12', load: 40, restSeconds: 60 }] }));
+  const values: Record<string, ExecutionProgress> = { a: progress(), b: progress() };
+  let now = 1000, timers = 0;
+  for (let round = 1; round <= 3; round++) {
+    for (const item of items) {
+      const policy = methodExecution(items, item, values)!;
+      expect(policy.allowed).toBe(true);
+      expect(policy.restSeconds).toBe(item.id === 'b' && round < 3 ? 60 : 0);
+      const previous = values[item.id!];
+      values[item.id!] = transitionExecution(item, previous, { action: 'start', revision: 1, version: previous.version, operationId: `pair-${round}-${item.id}` }, now, [], true, policy.restSeconds);
+      const pending = values[item.id!].pending;
+      if (pending) {
+        timers++; expect(item.id).toBe('b'); expect(pending.durationMs).toBe(60000);
+        now = pending.deadline;
+        values[item.id!] = transitionExecution(item, values[item.id!], { action: 'finish', revision: 1, version: values[item.id!].version, operationId: `finish-${round}`, pendingId: pending.id }, now, [], true, policy.restSeconds);
+      }
+    }
+    expect(items.map(item => values[item.id!].completedSets)).toEqual([[round], [round]]);
+  }
+  expect(timers).toBe(2);
+  expect(values.a.version).toBe(3);
+});
 it('a escolha individual de qualquer integrante impede a marcação conjunta de quatro exercícios', () => {
   const members = ['a', 'b', 'c', 'd'].map(id => ({ ...member(id), combination: null, groupCompletionMode: 'individual' as 'individual' | 'together' | null }));
   for (const first of ['together', null] as const) {

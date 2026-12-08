@@ -11,14 +11,14 @@ let server: Server, sequence = 0;
 test.beforeAll(async () => { writeFileSync(path.join(folder,'test.db'),''); execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'}); process.env.PERSONAL_APP_ORIGINS=base; server=createTestApp(db).listen(3227,'127.0.0.1'); });
 test.afterAll(async () => { await new Promise<void>(resolve=>server.close(()=>resolve())); await db.$disconnect(); rmSync(folder,{recursive:true,force:true}); });
 
-async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false, together = false, start = true) {
+async function fixture(page: Page, teacher: BrowserContext, count: number, method?: 'bi-set'|'tri-set'|'circuit', sets = 1, internal = 0, timed = false, mobility = false, together = false, start = true, groupRest = 120, legacyRest = 0, exerciseRest?: number) {
   const suffix=++sequence;
   await provisionBrowserPersonal(db,teacher.request,base,{headers,data:{name:'Professor carrossel',email:`carousel-owner-${suffix}@example.test`,password:'teste123',role:'personal'}});
   const student=(await(await teacher.request.post(base+'/api/students',{headers,data:{name:'Aluno carrossel',startDate:'2026-01-01'}})).json());
   const registration=await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno carrossel',email:`carousel-pupil-${suffix}@example.test`,password:'teste123',role:'student'}});expect(registration.status()).toBe(201);const account=(await registration.json()).user;
   await db.student.update({where:{id:student.id},data:{accountId:account.id,linkStatus:'active'}});
   const exercises=[];for(let i=1;i<=count;i++) exercises.push(await(await teacher.request.post(base+'/api/exercises',{headers,data:{name:`Exercício ${i}`,category:timed||mobility?'Mobilidade':'Musculação',videoUrl:'https://www.youtube.com/watch?v=aqz-KE-bpKQ'}})).json());
-  const response=await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina carrossel',objective:'Treino',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{name:'Treino carrossel',exercises:exercises.map(exercise=>({exerciseId:exercise.id,...(count>1?{groupId:'carousel',groupCompletionMode:together?'together':'individual'}:{}),...(method?{groupCompletionMode:together?'together':'individual',combination:{method,name:'Combinação',sets,internalRestSeconds:internal,restSeconds:120}}:{}),series:[{type:timed?'time-incline':mobility?'repetitions-time':'repetitions-load',sets,repetitions:timed?'':'8-12',load:timed||mobility?null:20,restSeconds:count>1?0:60,...(timed?{durationSeconds:1}:{})}]}))}]}});
+  const response=await teacher.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina carrossel',objective:'Treino',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{name:'Treino carrossel',exercises:exercises.map(exercise=>({exerciseId:exercise.id,...(exerciseRest===undefined?{}:{restSeconds:exerciseRest}),...(count>1?{groupId:'carousel',groupCompletionMode:together?'together':'individual'}:{}),...(method?{groupCompletionMode:together?'together':'individual',combination:{method,name:'Combinação',sets,internalRestSeconds:internal,restSeconds:groupRest}}:{}),series:[{type:timed?'time-incline':mobility?'repetitions-time':'repetitions-load',sets,repetitions:timed?'':'8-12',load:timed||mobility?null:20,restSeconds:count>1?legacyRest:60,...(timed?{durationSeconds:1}:{})}]}))}]}});
   expect(response.status(),await response.text()).toBe(201);const plan=await response.json(),workout=plan.workouts[0];
   await page.goto(base+'/treinos');const later=page.getByRole('button',{name:'Agora não',exact:true});await later.waitFor({state:'visible',timeout:2000}).catch(()=>{});if(await later.isVisible())await later.click();
   await page.getByRole('link',{name:'Abrir rotina Rotina carrossel',exact:true}).click();await page.getByRole('button',{name:'Treino carrossel',exact:true}).click();
@@ -27,6 +27,28 @@ async function fixture(page: Page, teacher: BrowserContext, count: number, metho
 }
 const counter=(page:Page,n:number,remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício ${n}: ${remaining} restantes`,exact:true});
 const position=(page:Page,n:number,total:number)=>page.getByText(`Exercício ${n} de ${total}`,{exact:true});
+
+for(const method of [undefined,'bi-set'] as const)test(`bi-set ${method ?? 'antigo'} conclui a rodada com uma única contagem automática`,async({page,browser})=>{
+  test.setTimeout(90000);const teacher=await browser.newContext();
+  try{
+    const f=await fixture(page,teacher,2,method,3,0,false,false,true,true,1,1,90);
+    const actions:string[]=[];page.on('request',request=>{if(request.method()==='POST'&&/\/workout-exercises\/[^/]+\/execution$/.test(new URL(request.url()).pathname))actions.push(request.postDataJSON().action);});
+    const group=(remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício 1 + Exercício 2: ${remaining} restantes`,exact:true});
+    for(let round=1;round<=3;round++){
+      await group(4-round).click();
+      if(round<3){
+        await expect(page.getByRole('timer')).toHaveCount(1);
+        await expect(group(3-round)).toBeEnabled({timeout:6000});
+      }
+      await expect(page.getByRole('timer')).toHaveCount(0);
+      const state=await f.state();
+      for(const item of f.workout.exercises){expect(state.progress[item.id].completedSets).toEqual([round]);expect(state.progress[item.id].pending).toBeNull();}
+      expect(actions.filter(action=>action==='start')).toHaveLength(round*2);
+      expect(actions.filter(action=>action==='finish')).toHaveLength(Math.min(round,2));
+    }
+    await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
+  }finally{await teacher.close();}
+});
 
 for (const theme of ['light','dark']) test(`marcar tudo ao final da consulta sem iniciar ou registrar séries em ${theme}`,async({page,browser})=>{
   test.setTimeout(90000);page.setDefaultTimeout(12000);const teacher=await browser.newContext();

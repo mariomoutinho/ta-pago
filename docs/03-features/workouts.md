@@ -159,7 +159,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.26.0",
+  "version": "12.27.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -433,13 +433,15 @@ O editor compartilhado entre modelos e planos individuais permite configurar bi-
 
 `combination` contém método, nome, quantidade de séries, intervalo interno e descanso após a série combinada. A mesma configuração é associada aos membros contíguos do grupo; os validadores exigem igualdade entre essas cópias e entre a quantidade total de séries dos membros. Os intervalos do grupo prevalecem na execução. Valores individuais anteriores são preservados para desfazer a combinação, mas não são apresentados como intervalos ativos do método. Grupos existentes sem `combination` também executam os membros em sequência, sem intervalo interno: o descanso de cada rodada vem da linha correspondente do último exercício. Nenhuma classificação de método ou alteração de prescrição é gravada automaticamente.
 
-Na execução atual do aluno, cada participante da combinação possui marcador individual em um carrossel horizontal. O cabeçalho resume as séries combinadas restantes sem registrar automaticamente outros participantes. Um comando confirmado avança ao próximo exercício na ordem prescrita; havendo descanso, o avanço aguarda sua conclusão. Intervalo zero libera diretamente o próximo participante. O nome do grupo sem nome configurado usa os nomes dos exercícios separados por ` + `. As opções groupCompletionMode armazenadas são preservadas por compatibilidade, mas não eliminam o registro individual exigido na interface atual.
+Na execução do aluno, groupCompletionMode determina se o grupo é marcado individualmente ou em conjunto. No modo individual, cada participante tem seu marcador, sem contador coletivo clicável. No modo conjunto do treino principal sem intervalo interno, um toque registra os participantes da rodada, com um único descanso ao final. Um comando confirmado avança na ordem prescrita; intervalo zero libera diretamente o próximo participante. O nome do grupo sem nome configurado usa os nomes dos exercícios separados por ` + `.
 
 Bi-set exige dois membros e intervalo interno zero; tri-set exige três e intervalo interno zero; circuito exige pelo menos três e aceita intervalo interno configurável. Alterar o método ou a quantidade de membros pode bloquear o salvamento até a revisão. Sincronizar séries exige confirmação, mantém todas as linhas e redistribui suas quantidades; não é permitido eliminar linhas silenciosamente. Retirar um membro pelo configurador o devolve à lista como exercício independente.
 
 `dropSet.stages` armazena de duas a dez etapas, cada uma com repetições, carga e redução percentual opcional. Cada etapa reduz a carga anterior; quando informado, o percentual deve corresponder à redução. Não pode coexistir com grupo combinado. As etapas são registradas sucessivamente na sessão existente, por `dropStage`; a contagem de séries só avança após a última etapa. O snapshot da prescrição conserva as etapas; o histórico de cargas existente continua organizado por série e não é apresentado como medição independente de cada etapa.
 
 `methodExecution` determina o membro liberado e seu intervalo a partir dos contadores confirmados da sessão. O servidor valida a sequência antes de aceitar um comando. O último exercício de cada série inicia o descanso do grupo; a última série não cria descanso adicional automático. Intervalos zero confirmam a etapa/série sem criar cronômetro. Pausa, retomada, cancelamento, desfazer, recuperação e alarmes continuam usando a infraestrutura de sessão existente. A camada PHP aplica as regras equivalentes em `TrainingMethods` e `TrainingSessions`.
+
+No bi-set antigo sem configuração explícita de método, o descanso das linhas individuais e o campo de descanso entre exercícios não criam duas contagens: o primeiro membro recebe intervalo zero e o último usa o descanso da linha correspondente. O teste de regressão cobre três séries com 60 s nas linhas e 90 s no campo entre exercícios. Os testes de navegador aguardam o término automático, sem Pular, tanto em grupos antigos quanto tipados: um único finish confirma cada rodada com intervalo, e a última rodada encerra diretamente.
 
 Presets em membros combinados exigem confirmação da adaptação: substituição das linhas, conservação de repetições/cargas e sincronização das quantidades com o grupo. Aplicação em lote também exige confirmação. O preset global permanece intacto. Linhas em quantidade superior às séries do grupo bloqueiam a adaptação. Falhas de persistência mantêm erros visíveis; confirmações de rascunho distinguem alterações locais de gravação real.
 
