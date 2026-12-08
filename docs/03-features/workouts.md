@@ -155,7 +155,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.23.0",
+  "version": "12.24.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -461,6 +461,8 @@ A migration 20261024120000_workout_groups adiciona groupId opcional em WorkoutEx
 Ao selecionar uma ocorrência, a barra normal é substituída por Combinar e Excluir, com quantidade, limpeza de seleção e separação quando aplicável. A barra não repete atalhos de Bi-set, Tri-set ou Circuito; a escolha do método permanece no configurador da combinação. A seleção usa IDs das ocorrências; duas prescrições do mesmo exercício continuam independentes. O checkbox do grupo permite selecionar ou desmarcar todos os membros.
 
 Dentro do grupo expandido, cada membro possui checkbox, handle, detalhes e menu próprios. É possível reordenar internamente, retirar um membro preservando sua prescrição, mover uma ocorrência existente para o grupo ou adicionar outra pela biblioteca e pelo formulário de prescrição existentes. Separar todos mantém os exercícios e a ordem; grupos unitários são dissolvidos. Duplicar cria outra ocorrência com cópia independente das séries. Editar usa PrescriptionForm.
+
+No aluno, a escolha explícita de marcação individual mostra um controle por exercício mesmo com a combinação recolhida. O cabeçalho desse grupo não apresenta contador conjunto clicável. Ao expandir, o carrossel mantém o controle individual do exercício visível. A marcação conjunta continua exclusiva dos grupos configurados para isso; cada clique individual registra somente o participante correspondente, respeitando a sequência e os descansos prescritos.
 
 Na janela Ver exercícios, essas operações persistem no plano existente com revisão, autorização e rollback em erro. Adicionar pela biblioteca reaproveita PlanForm com o grupo de destino e exige Salvar plano. Não há nova página ou biblioteca paralela. O servidor pode identificar a release pelo header X-TaPago-Release e envia o HTML sem cache para evitar uma shell antiga.
 

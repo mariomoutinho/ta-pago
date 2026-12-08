@@ -34,12 +34,16 @@ for(const theme of ['light','dark'])test(`combinação de mobilidade permite mar
     const response=await page.request.post(base+`/api/students/${student.id}/workout-plans`,{headers,data:{title:'Rotina mobilidade',objective:'Mobilidade',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[copyPreparedWorkout(saved)]}});expect(response.status()).toBe(201);
     await pupil.goto(base+'/treinos');const pupilLater=pupil.getByRole('button',{name:'Agora não',exact:true});await pupilLater.waitFor({state:'visible',timeout:2500}).catch(()=>{});if(await pupilLater.isVisible())await pupilLater.click();
     await pupil.getByRole('link',{name:'Abrir rotina Rotina mobilidade',exact:true}).click();await pupil.getByRole('button',{name:'Modelo mobilidade',exact:true}).click();
-    const card=pupil.getByTestId('student-execution-exercise');await pupil.getByRole('button',{name:'Expandir todos',exact:true}).click();await expect(card.getByRole('button',{name:/^Registrar s\u00e9rie de Mobilidade [1-4]:/})).toHaveCount(1);
+    const card=pupil.getByTestId('student-execution-exercise');
+    await expect(card.getByTestId('individual-combination-controls')).toBeVisible();
+    await expect(card.getByRole('button',{name:/^Registrar s\u00e9rie de Mobilidade [1-4]:/})).toHaveCount(4);
+    await expect(card.getByRole('button',{name:/^Registrar s\u00e9rie de Mobilidade 1 \+/})).toHaveCount(0);
     await pupil.getByRole('button',{name:'Iniciar treino',exact:true}).click();
     await card.getByRole('button',{name:'Registrar série de Mobilidade 1: 1 restantes',exact:true}).click();
     await expect(card.getByRole('button',{name:'Registrar série de Mobilidade 2: 1 restantes',exact:true})).toBeEnabled();
     const session=await db.trainingSession.findFirstOrThrow({where:{accountId:account.id,status:'IN_PROGRESS'}}),progress=session.progress as Record<string,{completedSets:number[]}>;
     expect(Object.values(progress).reduce((sum,value)=>sum+value.completedSets.reduce((a,b)=>a+b,0),0)).toBe(1);
+    await pupil.screenshot({path:`data/individual-combination-collapsed-${theme}.png`,animations:'disabled'});
     await pupil.reload();await pupil.getByRole('button',{name:'Expandir todos',exact:true}).click();await pupil.getByRole('button',{name:'Ver exerc\u00edcio 2 de 4',exact:true}).click();await expect(card.getByRole('button',{name:'Registrar série de Mobilidade 2: 1 restantes',exact:true})).toBeVisible();
     await pupil.screenshot({path:`data/group-marking-student-${theme}.png`,animations:'disabled'});
   }finally{await studentContext.close();}
