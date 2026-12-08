@@ -39,9 +39,9 @@ it('valida métodos no backend, preserva cópias e isola preferências por usuá
   expect((await pupil.put('/api/editor-preferences').set(headers).send({ automaticTips: false })).status).toBe(403);
 });
 
-it.each([['bi-set', 2, 0], ['tri-set', 3, 0], ['circuit', 3, 10]] as const)('executa %s com ordem validada e sem descanso final redundante', async (method, size, internalRestSeconds) => {
+it.each([['bi-set', 2, 0], ['tri-set', 3, 0], ['circuit', 3, 10], ['combined', 2, 0]] as const)('executa %s com ordem validada e sem descanso final redundante', async (method, size, internalRestSeconds) => {
   const combination = { method, name: method, sets: 2, restSeconds: 60, internalRestSeconds };
-  const response = await teacher.post(`/api/students/${studentId}/workout-plans`).set(headers).send({ title: method, objective: 'Força', difficulty: 'Iniciante', startsAt: '2026-12-01', status: 'ativo', workouts: [{ name: method, exercises: exercises.slice(0, size).map(exercise => ({ ...prescription(exercise.id), groupId: method, combination })) }] });
+  const response = await teacher.post(`/api/students/${studentId}/workout-plans`).set(headers).send({ title: method, objective: 'Força', difficulty: 'Iniciante', startsAt: '2026-12-01', status: 'ativo', workouts: [{ name: method, exercises: exercises.slice(0, size).map(exercise => ({ ...prescription(exercise.id), groupId: method, ...(method === 'combined' ? { series: [{ sets: 2, repetitions: '10', load: 20, restSeconds: 60 }] } : { combination }) })) }] });
   expect(response.status, JSON.stringify(response.body)).toBe(201);
   const workout = response.body.workouts[0], items = workout.exercises;
   const started = await pupil.post(`/api/me/workouts/${workout.id}/start`).set(headers).send({ requestId: 'start-' + method }); expect(started.status).toBe(200);

@@ -108,7 +108,7 @@ trait TrainingSessions {
             $pending=['id'=>$d['operationId'],'row'=>$row,'next'=>$counts,'load'=>$load,'repetitions'=>$d['repetitions']??null,'durationMs'=>$seconds*1000,'deadline'=>$now+$seconds*1000,'pausedMs'=>null,'kind'=>$remaining?'series':'exercise'];if($dropPending)$next['dropStage']=($next['dropStage']??0)+1;elseif(!$seconds)$confirm($pending);else $next['pending']=$pending;
         }elseif($d['action']==='undo'){
             ensure(!$next['pending'],'Cancele primeiro a marcação pendente.',409);
-            if(!empty($item['combination'])){
+            if(TrainingMethods::policy($items,$item,$s['progress'])!==null){
                 $members=array_values(array_filter($items,fn($other)=>($other['groupId']??null)===$item['groupId']));
                 $counts=array_map(fn($other)=>array_sum($s['progress'][$other['id']]['completedSets']??[]),$members);$indices=array_keys($counts,max($counts),true);
                 ensure($members[end($indices)]['id']===$id,'Desfaça a última série da sequência primeiro.',409);

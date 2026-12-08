@@ -13,7 +13,7 @@ import { studioWebProps } from '@/components/studio/controls';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import { ExerciseThumbnail } from './exercise-library';
 import { MethodConfigurator, DropSetConfigurator } from './method-configurator';
-import { methodErrors, methodNames, type Combination } from '../../../shared/training-methods';
+import { combinationTitle, methodErrors, methodNames, type Combination } from '../../../shared/training-methods';
 import { prescriptionSummary } from '../../../shared/prescription-summary';
 import { MethodRulesButton } from './method-info';
 import { EditorPreferences, useEditorPreferences } from './editor-preferences';
@@ -152,7 +152,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
           {change && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}
           {<View style={{ width: width < 430 ? 24 : 36, height: 36, overflow: 'hidden', borderRadius: 8, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{block.groupId ? <Layers size={20} color={t.accent} /> : block.items[0].exercise && <ExerciseThumbnail exercise={block.items[0].exercise} size={width < 430 ? 24 : 36} />}</View>}
           <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + name} aria-expanded={open} onPress={() => toggle(key)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}>
-            {block.groupId ? <Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: 15 }}>{config?.name ?? 'Combinação legada'}</Text> : block.items.map(item => <View key={exerciseKey(item)}><Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: compact ? 12 : 14, lineHeight: compact ? 18 : 21 }}>{item.exercise?.name ?? "Exercício indisponível"}</Text></View>)}
+            {block.groupId ? <Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: 15 }}>{config?.name ?? combinationTitle(block.items)}</Text> : block.items.map(item => <View key={exerciseKey(item)}><Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: compact ? 12 : 14, lineHeight: compact ? 18 : 21 }}>{item.exercise?.name ?? "Exercício indisponível"}</Text></View>)}
           </Pressable>
           {completion&&<View>{block.items.map(item=><View key={exerciseKey(item)}>{completion(item)}</View>)}</View>}
           {change && compact && !organizing ? <Pressable accessibilityRole="button" accessibilityLabel={"Remover do treino: " + name} disabled={disabled} onPress={() => setRemove(new Set(keys))} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Trash2 size={16} color={t.danger} /></Pressable> : change && <Pressable accessibilityRole="button" accessibilityLabel={"Ações de " + name} disabled={disabled} onPress={() => block.groupId ? setMenu({ block: key }) : openItemMenu(keys[0])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Label size={22}>⋯</Label></Pressable>}
@@ -165,7 +165,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
         </View>
         {block.groupId ? <Label size={11} muted>{block.items.map(item => item.exercise?.name ?? 'Exercício').join(' + ')}</Label> : !summary && block.items.map(item => <Label key={exerciseKey(item)} size={11} muted>{item.dropSet ? 'Drop-set · ' : ''}{prescriptionSummary(item).columns.filter(Boolean).join(' · ')}</Label>)}
         {!!block.groupId && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-          {config ? <><Badge>{methodNames[config.method]} · {block.items.length} exercícios · {config.sets} séries</Badge><Badge>Descanso: {config.restSeconds} s</Badge><Badge>{config.internalRestSeconds ? `Intervalo: ${config.internalRestSeconds} s` : 'Sem intervalo'}</Badge></> : <Label size={11} muted>Grupo legado · prescrições individuais preservadas</Label>}
+          {config ? <><Badge>{methodNames[config.method]} · {block.items.length} exercícios · {config.sets} séries</Badge><Badge>Descanso: {config.restSeconds} s</Badge><Badge>{config.internalRestSeconds ? `Intervalo: ${config.internalRestSeconds} s` : 'Sem intervalo'}</Badge></> : <Label size={11} muted>Exercícios em sequência</Label>}
           <MethodRulesButton items={block.items} />
         </View>}
         {summary && !block.groupId && block.items.map(item => <View key={exerciseKey(item)}>

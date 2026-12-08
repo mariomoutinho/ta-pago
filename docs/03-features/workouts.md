@@ -4,7 +4,7 @@
   "title": "Treinos personalizados",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-08",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -143,7 +143,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.18.0",
+  "version": "12.19.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -413,7 +413,9 @@ No editor, abrir um grupo combinado apresenta seus membros e os resumos reais de
 
 O editor compartilhado entre modelos e planos individuais permite configurar bi-set, tri-set e circuito pela seleção de exercícios existentes ou por Criar combinação → biblioteca. Drop-set é uma configuração própria de um exercício individual, acessível pelo menu. Os cards preservam seleção, estado parcial, alças de reordenação, ações individuais, presets, alternativas e comentários. Os metadados gerais ficam recolhidos na edição existente; criação e clonagem abrem esses campos. Visualizar treino apresenta uma prévia de leitura das alterações locais confirmadas.
 
-`combination` contém método, nome, quantidade de séries, intervalo interno e descanso após a série combinada. A mesma configuração é associada aos membros contíguos do grupo; os validadores exigem igualdade entre essas cópias e entre a quantidade total de séries dos membros. Os intervalos do grupo prevalecem na execução. Valores individuais anteriores são preservados para desfazer a combinação, mas não são apresentados como intervalos ativos do método. Grupos legados sem `combination` mantêm sua execução independente; o tamanho do grupo não determina automaticamente um método.
+`combination` contém método, nome, quantidade de séries, intervalo interno e descanso após a série combinada. A mesma configuração é associada aos membros contíguos do grupo; os validadores exigem igualdade entre essas cópias e entre a quantidade total de séries dos membros. Os intervalos do grupo prevalecem na execução. Valores individuais anteriores são preservados para desfazer a combinação, mas não são apresentados como intervalos ativos do método. Grupos existentes sem `combination` também executam os membros em sequência, sem intervalo interno: o descanso de cada rodada vem da linha correspondente do último exercício. Nenhuma classificação de método ou alteração de prescrição é gravada automaticamente.
+
+Na ficha do aluno, bi-set, tri-set e grupos sem intervalo interno mostram um único marcador de séries para o conjunto. Um toque registra os membros pendentes da rodada na ordem, usando os comandos autenticados, versionados e idempotentes existentes. O descanso começa somente após o último membro; a última rodada não acrescenta descanso. Falhas interrompem os registros e preservam os comandos pendentes; a retomada continua nos membros ainda não confirmados, sem repetir o primeiro exercício. Circuitos com intervalo interno mantêm registros individuais. Os descansos individuais ficam ocultos nos detalhes de membros combinados, e o resumo do grupo informa o intervalo uma única vez. O grupo sem nome configurado usa os nomes dos exercícios separados por ` + `, no lugar de nomenclatura de legado.
 
 Bi-set exige dois membros e intervalo interno zero; tri-set exige três e intervalo interno zero; circuito exige pelo menos três e aceita intervalo interno configurável. Alterar o método ou a quantidade de membros pode bloquear o salvamento até a revisão. Sincronizar séries exige confirmação, mantém todas as linhas e redistribui suas quantidades; não é permitido eliminar linhas silenciosamente. Retirar um membro pelo configurador o devolve à lista como exercício independente.
 

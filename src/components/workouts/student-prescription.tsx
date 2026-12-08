@@ -27,7 +27,7 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
   }
   return <View style={{gap:8}}>
     <PrescriptionView item={item} hideSeries />
-    {item.combination ? <Label size={12} muted>Intervalo interno: {item.combination.internalRestSeconds} s · Descanso após a série combinada: {item.combination.restSeconds} s</Label> : item.series.length > 0 && item.restSeconds != null && <Label size={12} muted>Descanso após exercício: {item.restSeconds} s</Label>}
+    {!item.groupId && item.series.length > 0 && item.restSeconds != null && <Label size={12} muted>Descanso após exercício: {item.restSeconds} s</Label>}
     {rows.some(row=>seriesFields(row.type??'repetitions-load').some(field=>field.key==='load'))&&<Label size={11} muted>Informe ou confirme a carga usada antes de registrar a série. O histórico é atualizado ao concluir o treino.</Label>}
     {rows.map((row,i)=>{
       const left=Math.max(0,row.sets-(completedSets[i]??0));
@@ -41,7 +41,7 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
           onChangeText={value=>{const next=latest.current.map((v,j)=>j===i?value:v);latest.current=next;setValues(next);setStatus('');}} />}
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
           {seriesFields(row.type??'repetitions-load').filter(f=>!['combined','load','restSeconds'].includes(f.key)).map(f=><View key={f.key}><Label size={12} bold>{f.label}</Label><Label>{seriesValue(row,f.key)||'—'}</Label></View>)}
-          {!item.combination && row.restSeconds!=null&&<Label size={12} muted>Descanso prescrito: {row.restSeconds} s</Label>}
+          {!item.groupId && row.restSeconds!=null&&<Label size={12} muted>Descanso prescrito: {row.restSeconds} s</Label>}
         </View>
         {!!row.repetitions && <Field label={`Repetições realizadas ${i+1} (opcional)`} keyboardType="number-pad" editable={editable && !progressBusy} maxLength={5} onChangeText={value => repetitions?.(item.id!,i,value)} placeholder="Informe antes de registrar a série" />}
       </View>;

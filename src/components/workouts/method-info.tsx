@@ -30,6 +30,6 @@ export function MethodRulesButton({ items }: { items: Prescription[] }) {
   const t = useTheme(), control = useRef<View>(null), [open, setOpen] = useState(false), [anchor, setAnchor] = useState<Anchor>();
   const config = items[0].combination, name = config?.name ?? items.map(item => item.exercise?.name).join(' + ');
   return <View ref={control}><IconButton label={'Regras de ' + name} tooltip="Consultar a ordem, as séries e os intervalos do grupo." onPress={() => { control.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height })); setOpen(true); }}><Info size={17} color={t.accent} /></IconButton>
-    {open && <MethodInfo title={config ? 'Regras do ' + methodNames[config.method].toLowerCase() : 'Combinação legada'} anchor={anchor} close={() => setOpen(false)}>{config ? combinationRules(config, items).map(rule => <Label key={rule} size={13}>{rule}</Label>) : <Label>Prescrições e intervalos individuais preservados. Edite a combinação para definir um método.</Label>}</MethodInfo>}
+    {open && <MethodInfo title={config ? 'Regras do ' + methodNames[config.method].toLowerCase() : items.map(item => item.exercise?.name ?? 'Exercício').join(' + ')} anchor={anchor} close={() => setOpen(false)}>{config ? combinationRules(config, items).map(rule => <Label key={rule} size={13}>{rule}</Label>) : <Label>Execute os exercícios em sequência e descanse somente após o último. Edite a combinação para personalizar o método.</Label>}</MethodInfo>}
   </View>;
 }

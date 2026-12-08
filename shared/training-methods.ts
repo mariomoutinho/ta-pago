@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Prescription } from './workouts';
+import { initialSeries } from './series';
 
 export const combinationSchema = z.object({
   method: z.enum(['bi-set', 'tri-set', 'circuit']),
@@ -64,11 +65,33 @@ export function combinationRules(config: Combination, items: Prescription[]) {
 type Progress = Record<string, { completedSets: number[]; dropStage?: number } | null | undefined>;
 const key = (item: Prescription) => item.id ?? item.clientId ?? '';
 const completed = (item: Prescription, progress: Progress) => (progress[key(item)]?.completedSets ?? []).reduce((n, count) => n + count, 0);
+export const combinationTitle = (items: Prescription[]) => items.map(item => item.exercise?.name ?? 'Exercício indisponível').join(' + ');
+export function combinationRestSeconds(items: Prescription[], round = 0) {
+  const last = items[items.length - 1];
+  if (!last) return 0;
+  if (last.combination) return last.combination.restSeconds;
+  const rows = initialSeries(last); let offset = 0;
+  const row = rows.find(value => { offset += value.sets; return round < offset; }) ?? rows[rows.length - 1];
+  return row?.restSeconds ?? last.restSeconds ?? 0;
+}
+/** Membros ainda pendentes da rodada atual; permite retomar um registro parcial. */
+export function combinationRound(items: Prescription[], progress: Progress) {
+  const pending = items.filter(item => completed(item, progress) < totalSets(item));
+  const minimum = Math.min(...pending.map(item => completed(item, progress)));
+  return pending.filter(item => completed(item, progress) === minimum);
+}
 /** A mesma política controla a interface e a autorização do comando no servidor. */
 export function methodExecution(items: Prescription[], item: Prescription, progress: Progress) {
   const config = item.combination;
-  if (!config || !item.groupId) return null;
+  if (!item.groupId) return null;
   const members = items.filter(other => other.groupId === item.groupId);
+  if (members.length < 2) return null;
+  if (!config) {
+    const round = combinationRound(members, progress), count = completed(item, progress);
+    const hasNextRound = members.some(other => completed(other, progress) + (key(other) === key(item) ? 1 : 0) < totalSets(other));
+    return { allowed: key(round[0] ?? members[0]) === key(item) && count < totalSets(item), nextId: key(round[0] ?? members[0]),
+      restSeconds: key(round[round.length - 1] ?? members[0]) === key(item) && hasNextRound ? combinationRestSeconds(members, count) : 0 };
+  }
   const minimum = Math.min(...members.map(other => completed(other, progress)));
   const active = members.find(other => completed(other, progress) === minimum);
   const index = members.indexOf(item), count = completed(item, progress);

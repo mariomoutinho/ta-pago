@@ -12,6 +12,56 @@ const folder = mkdtempSync(path.join(tmpdir(), "tapago-browser-")),
   url = `file:${folder}/test.db`;
 const db = createDb(url);
 
+for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`bi-set do aluno tem um marcador e um descanso em ${theme}`, async ({ page, browser }) => {
+  test.setTimeout(120000);
+  const headers = { 'X-Requested-With': 'TaPago' }, teacher = await browser.newContext();
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  try {
+    await provisionBrowserPersonal(db, teacher.request, base, { headers, data: { name: 'Professor Bi-set', email: `pair-teacher-${theme}@example.test`, password: 'senha-ficticia-12345', role: 'personal' } });
+    const student = await (await teacher.request.post(base + '/api/students', { headers, data: { name: 'Aluno Bi-set', mainGoal: '', startDate: '2026-12-01' } })).json();
+    await page.request.post(base + '/api/auth/register', { headers, data: { name: 'Aluno Bi-set', email: `pair-student-${theme}@example.test`, password: 'senha-ficticia-12345', role: 'student' } });
+    const invitation = await (await teacher.request.post(base + '/api/students/' + student.id + '/invite', { headers })).json();
+    expect((await page.request.post(base + '/api/me/claim', { headers, data: { code: invitation.code } })).status()).toBe(200);
+    const exercises = [];
+    for (const name of ['Supino do par', 'Remada do par']) exercises.push(await (await teacher.request.post(base + '/api/exercises', { headers, data: { name, category: 'Musculação' } })).json());
+    const config = { method: 'bi-set', name: 'Bi-set A', sets: 2, restSeconds: 45, internalRestSeconds: 0 };
+    const response = await teacher.request.post(base + '/api/students/' + student.id + '/workout-plans', { headers, data: { title: 'Programa Bi-set', objective: 'Força', difficulty: 'Iniciante', startsAt: '2026-12-01', status: 'ativo', workouts: [{ name: 'Treino do par', exercises: exercises.map((exercise,index) => ({ exerciseId: exercise.id, groupId: 'pair', ...(typed ? { combination: config } : {}), series: [{ sets: 2, repetitions: '10', load: 20, restSeconds: index ? 75 : 30 }] })) }] } });
+    expect(response.status(), await response.text()).toBe(201); const plan = await response.json(), workout = plan.workouts[0];
+    await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '/treinos');
+    const dismiss=page.getByRole('button',{name:'Agora não',exact:true});if(await dismiss.isVisible())await dismiss.click();
+    await page.getByRole('link', { name: 'Abrir rotina Programa Bi-set', exact: true }).click();
+    await page.getByRole('button', { name: 'Treino do par', exact: true }).click();
+    const card=page.getByTestId('student-execution-exercise'), name='Supino do par + Remada do par';
+    const counter=(n:number)=>page.getByRole('button',{name:`Registrar série de ${name}: ${n} restantes`,exact:true});
+    await expect(card.getByRole('button',{name:/Registrar série de/})).toHaveCount(1);
+    await expect(card.getByText(name,{exact:true})).toBeVisible();
+    await expect(card.getByText(`Descanso após os dois exercícios: ${typed?45:75} s · Sem intervalo entre exercícios`)).toBeVisible();
+    await card.getByRole('button',{name:'Detalhes de '+name,exact:true}).click();
+    await expect(card.getByText(/Descanso prescrito:|Descanso após exercício:|Intervalo interno:/)).toHaveCount(0);
+    await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();await expect(counter(2)).toBeEnabled();
+    if(!typed){
+      let fail=true;
+      await page.route('**/api/me/workout-exercises/'+workout.exercises[1].id+'/execution',route=>{if(fail){fail=false;return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Falha sintética do segundo exercício'})});}return route.continue();});
+      await counter(2).click();await expect(page.getByText('Falha sintética do segundo exercício',{exact:true})).toBeVisible();
+      await expect(page.getByRole('timer')).toHaveCount(0);await page.reload();
+    }else await counter(2).click();
+    await expect(page.getByRole('timer')).toHaveCount(1);
+    await expect(page.getByRole('timer')).toHaveAttribute('aria-label',`Descanso: ${typed?'00:45':'01:15'}`);
+    await expect(counter(2)).toBeDisabled();
+    const execution=await (await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();
+    expect(execution.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(execution.progress[workout.exercises[1].id].pending.next).toEqual([1]);
+    await page.getByRole('button',{name:'Pausar',exact:true}).click();await expect(page.getByText('Descanso pausado',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Retomar',exact:true}).click();
+    for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+    await page.screenshot({path:`data/training-methods/student-pair-${theme}.png`,fullPage:true});
+    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1)).toBeEnabled();
+    await counter(1).click();await expect(page.getByRole('timer')).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
+    const final=await (await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();
+    expect(workout.exercises.map((item:{id:string})=>final.progress[item.id].completedSets)).toEqual([[2],[2]]);
+  } finally { await teacher.close(); }
+});
+
 for (const theme of ['light', 'dark']) test(`métodos no editor: seleção, configuração, regras e responsividade em ${theme}`, async ({ page }) => {
   test.setTimeout(180000);
   page.on('pageerror', error => console.error('Editor:', error.message));
@@ -712,7 +762,7 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     const response = await teacher.request.post(base + '/api/students/' + target.id + '/workout-plans', { headers, data: { title: 'Programa Execução', objective: 'Força', difficulty: 'Iniciante', startsAt: '2026-11-26', status: 'ativo', workouts: [{ name: 'Treino execução', exercises: exercises.map((ex, i) => ({ exerciseId: ex.id, series: [{ sets: i ? 1 : 3, repetitions: '10', load: 20, restSeconds: i ? 90 : 60 }] })) }, { name: 'Treino sem descanso', exercises: [{ exerciseId: exercises[0].id, series: [{ sets: 2, repetitions: '10', restSeconds: 0 }] }] }] } });
     expect(response.status(), await response.text()).toBe(201); const plan = await response.json(), workout = plan.workouts[0];
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(base); await page.getByRole('link', { name: 'Meus treinos', exact: true }).click();
+    await page.goto(base + '/treinos');
     await page.getByRole('link', { name: 'Abrir rotina Programa Execução', exact: true }).click();
     await page.getByRole('button', { name: 'Treino execução', exact: true }).click();
     const counter = (n: number) => page.getByRole('button', { name: `Registrar série de Supino execução: ${n} restantes`, exact: true });
@@ -766,6 +816,7 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     expect((await page.request.post(base + '/api/me/workouts/' + workout.id + '/feedbacks', { headers, data: { requestId: saved.requestId, comment: saved.comment, completionId: completion.id } })).status()).toBe(201);
     expect(await db.workoutFeedback.count({ where: { workoutId: workout.id } })).toBe(1);
     expect((await page.request.post(base + '/api/me/workouts/' + workout.id + '/feedbacks', { headers, data: { requestId: 'foreign-completion-test', comment: 'Inválido', completionId: 'foreign-id' } })).status()).toBe(400);
+    await page.goto(base + '/perfil');
     await expect(page.getByTestId('student-month-total')).toHaveText('1');
     const teacherPage = await teacher.newPage(); await teacherPage.goto(base);
     const dismiss = teacherPage.getByRole('button', { name: 'Agora não', exact: true }); await teacherPage.addLocatorHandler(dismiss, async locator => { await locator.click(); });
@@ -781,6 +832,7 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     await expect(counter(2)).toBeEnabled(); await counter(2).click(); await expect(counter(1)).toBeEnabled(); await expect(page.getByRole('timer')).toHaveCount(0);
     await page.clock.fastForward(1000); await counter(1).click(); await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click(); await expect(page).toHaveURL(base + '/');
+    await page.goto(base + '/perfil');
     await expect(page.getByTestId('student-month-total')).toHaveText('2');
     expect(await db.workoutFeedback.count({ where: { workoutId: plan.workouts[1].id } })).toBe(0);
     const month = completion.completedOn.slice(0, 7);

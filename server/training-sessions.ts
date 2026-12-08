@@ -160,8 +160,8 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       let value: ExecutionProgress;
       const policy = methodExecution((session.prescription as unknown as WorkoutData).exercises, source, progress);
       if (command.action === 'start' && policy && !policy.allowed) throw new HttpError(409, 'Siga a ordem da série combinada.');
-      if (command.action === 'undo' && source.combination && Object.values(progress).some(p => p.pending)) throw new HttpError(409, 'Encerre o descanso antes de desfazer.');
-      if (command.action === 'undo' && source.combination) {
+      if (command.action === 'undo' && policy && Object.values(progress).some(p => p.pending)) throw new HttpError(409, 'Encerre o descanso antes de desfazer.');
+      if (command.action === 'undo' && policy) {
         const members = (session.prescription as unknown as WorkoutData).exercises.filter(p => p.groupId === source.groupId);
         const counts = members.map(p => (progress[p.id!]?.completedSets ?? []).reduce((n, v) => n + v, 0));
         const maximum = Math.max(...counts), last = members.findLastIndex((_, index) => counts[index] === maximum);

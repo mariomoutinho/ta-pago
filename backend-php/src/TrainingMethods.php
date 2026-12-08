@@ -33,9 +33,20 @@ final class TrainingMethods {
         }
     }
     public static function policy(array $items,array $item,array $progress): ?array {
-        $config=$item['combination']??null;if(!$config||empty($item['groupId']))return null;
+        $config=$item['combination']??null;if(empty($item['groupId']))return null;
         $members=array_values(array_filter($items,fn($other)=>($other['groupId']??null)===$item['groupId']));
+        if(count($members)<2)return null;
         $counts=array_map(fn($other)=>array_sum($progress[$other['id']]['completedSets']??[]),$members);
+        if(!$config){
+            $pending=array_keys(array_filter($members,fn($other)=>array_sum($progress[$other['id']]['completedSets']??[])<self::sets($other)));
+            $minimum=$pending?min(array_map(fn($index)=>$counts[$index],$pending)):0;
+            $round=array_values(array_filter($pending,fn($index)=>$counts[$index]===$minimum));
+            $index=array_search($item['id'],array_column($members,'id'),true);$hasNext=false;
+            foreach($members as $i=>$other)if($counts[$i]+($i===$index?1:0)<self::sets($other))$hasNext=true;
+            $last=$members[count($members)-1];$rows=$last['series']?:[['sets'=>$last['sets']??1,'restSeconds'=>$last['restSeconds']??0]];$offset=0;$rest=0;
+            foreach($rows as $row){$offset+=$row['sets'];$rest=$row['restSeconds']??$last['restSeconds']??0;if($counts[$index]<$offset)break;}
+            return ['allowed'=>$round&&$index===$round[0],'restSeconds'=>$round&&$index===$round[count($round)-1]&&$hasNext?$rest:0];
+        }
         $minimum=min($counts);$active=array_search($minimum,$counts,true);$index=array_search($item['id'],array_column($members,'id'),true);$count=$counts[$index];
         return ['allowed'=>$index===$active&&$count<$config['sets'],'restSeconds'=>$index<count($members)-1?$config['internalRestSeconds']:($count+1<$config['sets']?$config['restSeconds']:0)];
     }

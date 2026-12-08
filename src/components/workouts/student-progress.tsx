@@ -14,7 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Prescription, WorkoutData, PendingSet } from '../../../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../../../shared/workout-progress';
 import { executionTotals } from '../../../shared/workout-execution';
-import { methodExecution } from '../../../shared/training-methods';
+import { combinationRound, combinationTitle, methodExecution } from '../../../shared/training-methods';
 import { pendingMilliseconds, type ExecutionProgress, type ExecutionCommand } from '../../../shared/student-execution';
 import type { TrainingSession } from '../../../shared/training-session';
 import { SessionFinalization } from '../student/session-finalization';
@@ -41,6 +41,8 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   const [ready,setReady] = useState(false), [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [ending,setEnding] = useState(false), [left,setLeft] = useState(0);
   const [startRequest] = useState(() => `start:${Date.now()}:${Math.random().toString(36).slice(2)}`);
   const [review,setReview] = useState(false);
+  const batchLock = useRef(false);
+  const [batchBusy, setBatchBusy] = useState(false);
   const persist = useCallback(() => { void writeWorkoutSession(cacheKey, JSON.stringify({ state: latest.current, drafts: repetitionDrafts.current, queued: queued.current })).catch(() => {}); }, [cacheKey]);
   const accept = useCallback((value: ExecutionState) => { latest.current = value; offset.current = value.serverNow - Date.now(); clock.current = {server:value.serverNow,monotonic:performance.now()}; persist(); if (mounted.current) { setState(value); setReady(true); setLeft(value.active ? pendingMilliseconds(value.active.pending,value.serverNow) : 0); } },[persist]);
   const refresh = useCallback(async () => {
@@ -71,10 +73,10 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
     void syncRestAlarm(timer).then(value => { if (value.supported) setAlarmNotice(!value.exact || !value.notifications ? 'Permita notificações e alarmes precisos para avisar com a tela bloqueada.' : ''); }).catch(() => setAlarmNotice('Não foi possível agendar o alerta. Confira as permissões do aplicativo.'));
   },[state.active,state.activeSession,state.session,ready]);
   const command = useCallback(async (item: Prescription,action: ExecutionCommand['action'],automatic = false) => {
-    if (!editable || !item.id || lock.current || queued.current || !(latest.current.session?.status === 'IN_PROGRESS' || latest.current.session?.status === 'AWAITING_FINALIZATION' && action === 'undo')) return;
+    if (!editable || !item.id || lock.current || queued.current || !(latest.current.session?.status === 'IN_PROGRESS' || latest.current.session?.status === 'AWAITING_FINALIZATION' && action === 'undo')) return false;
     const previous = latest.current.progress[item.id], pending = previous?.pending;
     const row = prescribedSets(item).findIndex((n,i) => (previous?.completedSets[i] ?? 0) < n), raw = repetitionDrafts.current[item.id]?.[row]?.trim() ?? '';
-    if (action === 'start' && raw && (!/^\d+$/.test(raw) || Number(raw) > 10000)) { setError('Informe repetições inteiras entre 0 e 10000.'); return; }
+    if (action === 'start' && raw && (!/^\d+$/.test(raw) || Number(raw) > 10000)) { setError('Informe repetições inteiras entre 0 e 10000.'); return false; }
     lock.current = true; generation.current++; setBusy(true); setError('');
     recordReliabilityEvent(action === 'start' ? 'rest-start' : action === 'pause' ? 'rest-pause' : action === 'resume' ? 'rest-resume' : action === 'finish' ? 'rest-finish' : 'rest-cancel');
     const operationId = action === 'finish' && pending ? `finish:${pending.id}` : `${action}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
@@ -90,7 +92,8 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
       if (['finish','cancel','undo'].includes(action)) lastClick.current = 0;
       setNotice(action === 'finish' ? 'Descanso concluído. Próxima série liberada.' : action === 'cancel' || action === 'undo' ? 'Marcação desfeita.' : '');
       if (action === 'finish' && automatic && !nativeRestAlarm()) { sound.current?.play(); Vibration.vibrate([0,300,150,300]); }
-    } catch(e) { if (e instanceof ApiError && e.status >= 400 && e.status < 500) { queued.current = null; setPendingSync(false); } persist(); setError(message(e)); } finally { lock.current = false; if (mounted.current) setBusy(false); }
+      return true;
+    } catch(e) { if (e instanceof ApiError && e.status >= 400 && e.status < 500) { queued.current = null; setPendingSync(false); } persist(); setError(message(e)); return false; } finally { lock.current = false; if (mounted.current) setBusy(false); }
   },[editable,revision,workout.id,accept,persist]);
   useEffect(() => {
     const active = state.active; if (!active || state.session?.status !== 'IN_PROGRESS') return;
@@ -107,9 +110,22 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   const counts = (item: Prescription) => state.progress[item.id ?? '']?.completedSets ?? prescribedSets(item).map(() => 0);
   const finished = (item: Prescription) => exerciseFinished(prescribedSets(item),counts(item));
   const totals = executionTotals(workout.exercises,counts), all = workout.exercises.length > 0 && workout.exercises.every(finished);
-  const canMark = ready && !loadsBusy && !busy && !pendingSync && student?.editable && state.session?.status === 'IN_PROGRESS';
+  const canMark = ready && !loadsBusy && !busy && !batchBusy && !pendingSync && student?.editable && state.session?.status === 'IN_PROGRESS';
   const contextual = state.session?.status === 'PAUSED' ? 'Treino pausado. Seu progresso está salvo.' : state.active ? state.active.pending.pausedMs !== null ? 'Descanso pausado.' : 'Descanso em andamento.' : !state.session ? 'Pressione Iniciar treino para começar.' : all ? 'Todas as séries realizadas.' : notice || 'Registre a série após realizar o exercício.';
-  return { counts,busy,finished,hideExercises: all && !review,pendingId: state.active?.itemId, repetitions: (id: string, row: number, value: string) => { (repetitionDrafts.current[id] ??= [])[row] = value; persist(); },
+  return { counts,busy: busy || batchBusy,finished,hideExercises: all && !review,pendingId: state.active?.itemId, repetitions: (id: string, row: number, value: string) => { (repetitionDrafts.current[id] ??= [])[row] = value; persist(); },
+    groupCompletion: (items: Prescription[]) => <SetCounter name={combinationTitle(items)} remaining={Math.max(0, ...items.map(item => prescribedSets(item).reduce((n,total,i) => n + total - counts(item)[i],0)))} disabled={!canMark || !!state.active} register={() => {
+      const groupKey = 'group:' + items[0].groupId;
+      if (!canMark || latest.current.active || batchLock.current || lastItem.current === groupKey && Date.now() - lastClick.current < 450) return;
+      lastItem.current = groupKey; lastClick.current = Date.now();
+      batchLock.current = true; setBatchBusy(true); sound.current?.close(); sound.current = prepareRestSound();
+      void (async () => {
+        try {
+          for (const item of combinationRound(items, latest.current.progress)) {
+            if (!mounted.current || !await command(item,'start') || latest.current.active) break;
+          }
+        } finally { batchLock.current = false; if (mounted.current) setBatchBusy(false); }
+      })();
+    }} />,
     completion: (item: Prescription) => <View style={{ alignItems: 'center' }}>{item.dropSet && !finished(item) && <Label size={11}>Etapa {(state.progress[item.id ?? '']?.dropStage ?? 0) + 1}/{item.dropSet.stages.length}</Label>}<SetCounter stage={item.dropSet ? { current: (state.progress[item.id ?? '']?.dropStage ?? 0) + 1, total: item.dropSet.stages.length } : undefined} name={item.exercise?.name ?? 'Exercício'} remaining={prescribedSets(item).reduce((n,total,i) => n+total-counts(item)[i],0)} disabled={!canMark || !!state.active || methodExecution(workout.exercises, item, state.progress)?.allowed === false} register={() => {
       if (!canMark || state.active || lastItem.current === item.id && Date.now()-lastClick.current < 450) return;
       lastClick.current = Date.now(); lastItem.current = item.id ?? ''; sound.current?.close(); sound.current = prepareRestSound(); void command(item,'start');

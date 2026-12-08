@@ -4,7 +4,7 @@
   "title": "Entrega do editor compacto e métodos de treinamento",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-08",
   "language": "pt-BR",
   "tags": ["07-ai", "workouts", "testing"],
   "indexable": false,
@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -90,3 +90,11 @@ O atualizador exclusivo de CLI conferiu 76 arquivos, substituiu 16 e aplicou som
 O atualizador removeu a si próprio e sua ausência foi confirmada na listagem remota. O cron temporário foi excluído; restou somente o cron de notificações preexistente. A conferência HTTPS validou 49 arquivos públicos: hashes dos arquivos e, para PNGs recomprimidos pela hospedagem, dimensões e pixels idênticos ao original. `/`, `/perfil`, `/entrar` e `/api/health` responderam 200; a saúde retornou `status: ok`. O endpoint de sessão sem autenticação retornou 401. Nenhuma conta real foi utilizada para testar alterações de treino em produção.
 
 A suíte PHP completa e a validação física de alarmes permanecem limitações explícitas. As verificações documentais e de inventário passaram; a busca `knowledge:context` continuou impedida por `INVALID_EVIDENCE` ao comparar trecho documental com a fonte local, sem chamada de API paga.
+
+## Correção da ficha do aluno em 08/12/2026
+
+O responsável informou que o bi-set ainda apresentava dois marcadores. Grupos anteriores sem configuração de método mantinham intervalos individuais; a ficha também renderizava um contador por membro. A correção apresenta um único marcador para a rodada dos grupos sem intervalo interno. Um toque registra os membros em ordem; somente o último inicia o descanso. O intervalo vem da configuração do método ou, nos grupos existentes sem método, da linha correspondente do último exercício. A última rodada não gera descanso adicional. Circuitos com intervalo interno mantêm contadores individuais.
+
+Os comandos continuam versionados e idempotentes, com armazenamento da requisição pendente e retomada dos membros ainda não registrados após falha ou recarga. Nenhuma prescrição existente é regravada. Os intervalos individuais ficam ocultos nos detalhes do aluno, e os nomes dos exercícios separados por ` + ` substituem o título de combinação legada. Os parâmetros individuais continuam disponíveis ao profissional para editar ou separar o grupo.
+
+Validação: 276 testes passaram em 45 arquivos, incluindo regressões de execução, ordem, intervalo único e retomada parcial. Os 13 testes direcionados de domínio/API e o teste PHP puro passaram. A validação PHP 8.3/MySQL aprovou 156 verificações HTTP sintéticas, incluindo grupos anteriores sem método. Typechecks do aplicativo e servidor, lint dos componentes alterados e sintaxe PHP passaram. As suítes documentais e de inventário repetiram as limitações Windows já registradas. Os três cenários de navegador passaram juntos: grupo existente no tema claro com falha/recarga, bi-set configurado no tema escuro e regressão da execução individual com feedback e calendário. Os cenários antigos foram ajustados para abrir Treinos e consultar o calendário em Perfil, conforme a navegação atual. Capturas sintéticas estão em `data/training-methods/student-pair-light.png` e `student-pair-dark.png`. Build PHP, validação do pacote de 76 arquivos e oito testes de empacotamento passaram. A publicação desta correção está em preparação.
