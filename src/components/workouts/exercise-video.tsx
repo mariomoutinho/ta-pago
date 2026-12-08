@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { WebView } from "react-native-webview";
-import { Notice } from "@/components/personal/ui";
+import { Button, Notice } from "@/components/personal/ui";
 import { apiBase } from "@/features/personal/api";
 import { readSession } from "@/features/personal/session-storage";
-import type { ExerciseVideoSource } from "@/features/personal/exercise-video";
+import { exerciseVideoPlaybackUrl, exerciseVideoWatchUrl, exerciseVideoNavigationAllowed, type ExerciseVideoSource } from "@/features/personal/exercise-video";
 export function ExerciseVideo({
   source,
   title,
@@ -17,6 +17,7 @@ export function ExerciseVideo({
   onPreviewError?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const origin = new URL(apiBase()).origin;
   const privateVideo = source.kind === "file" && new URL(source.url).origin === origin && new URL(source.url).pathname.startsWith("/api/exercise-videos/");
   const [session, setSession] = useState<string | null>(null);
@@ -25,14 +26,14 @@ export function ExerciseVideo({
     if (privateVideo) void readSession().then(value => { if (active) setSession(value); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [privateVideo]);
-  const escaped = source.url
+  const escaped = exerciseVideoPlaybackUrl(source, origin)
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
   const element =
     source.kind === "youtube"
-      ? `<iframe src="${escaped}" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+      ? `<iframe src="${escaped}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
       : privateVideo
         ? `<video ${preview ? "" : "controls"} muted playsinline preload="metadata"></video><script>fetch(${JSON.stringify(source.url).replace(/</g, "\\u003c")},{headers:{Authorization:${JSON.stringify(`Bearer ${session ?? ""}`)}}}).then(function(r){if(!r.ok)throw Error('video');return r.blob()}).then(function(blob){document.querySelector('video').src=URL.createObjectURL(blob)}).catch(function(){window.ReactNativeWebView.postMessage('video-error')})</script>`
         : `<video src="${escaped}" ${preview ? "" : "controls"} muted playsinline preload="metadata"></video>`;
@@ -52,17 +53,14 @@ export function ExerciseVideo({
         }}
       >
         {(!privateVideo || session) && <WebView
+          key={attempt}
           accessibilityLabel={`${preview ? "Miniatura" : "Vídeo"}: ${title}`}
           source={{
             html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${previewScript}</body></html>`,
             baseUrl: `${origin}/`,
           }}
           originWhitelist={["*"]}
-          onShouldStartLoadWithRequest={(request) =>
-            request.url === "about:blank" ||
-            request.url === `${origin}/` ||
-            request.url === source.url
-          }
+          onShouldStartLoadWithRequest={request => exerciseVideoNavigationAllowed(request.url, source, origin)}
           allowsInlineMediaPlayback
           allowsFullscreenVideo
           mediaPlaybackRequiresUserAction
@@ -74,6 +72,10 @@ export function ExerciseVideo({
           style={{ flex: 1, backgroundColor: "#000" }}
         />}
       </View>
+      {source.kind === 'youtube' && !preview && <View style={{ gap: 8 }}>
+        <Button variant="secondary" onPress={() => { setFailed(false); setAttempt(value => value + 1); }}>Recarregar vídeo</Button>
+        <Button variant="secondary" onPress={() => { void Linking.openURL(exerciseVideoWatchUrl(source)).catch(() => setFailed(true)); }}>Abrir no YouTube</Button>
+      </View>}
       {failed && !preview && (
         <Notice error>
           Não foi possível carregar o vídeo. Verifique a conexão e o link

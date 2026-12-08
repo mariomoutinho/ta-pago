@@ -1,4 +1,29 @@
 export type ExerciseVideoSource = { kind: "youtube" | "file"; url: string };
+
+/** Identifica o site que incorpora o player, inclusive em WebViews. */
+export function exerciseVideoPlaybackUrl(source: ExerciseVideoSource, origin: string): string {
+  if (source.kind !== 'youtube') return source.url;
+  const url = new URL(source.url);
+  try {
+    const page = new URL(origin);
+    if (['http:', 'https:'].includes(page.protocol) && !page.username && !page.password) url.searchParams.set('origin', page.origin);
+  } catch { /* O player mantém a URL original quando não existe origem web. */ }
+  return url.href;
+}
+
+export function exerciseVideoWatchUrl(source: ExerciseVideoSource): string {
+  return source.kind === 'youtube' ? `https://www.youtube.com/watch?v=${new URL(source.url).pathname.split('/')[2]}` : source.url;
+}
+
+/** Aceita a navegação do mesmo player sem liberar páginas externas na WebView. */
+export function exerciseVideoNavigationAllowed(value: string, source: ExerciseVideoSource, origin: string): boolean {
+  if (value === 'about:blank' || value === `${origin}/` || value === source.url) return true;
+  if (source.kind !== 'youtube') return false;
+  try {
+    const url = new URL(value), video = new URL(source.url);
+    return url.protocol === 'https:' && !url.username && !url.password && ['www.youtube.com', 'www.youtube-nocookie.com'].includes(url.hostname) && url.pathname === video.pathname;
+  } catch { return false; }
+}
 /** Converte somente hosts/formatos conhecidos; nunca incorpora páginas arbitrárias. */
 export function exerciseVideoSource(value: string): ExerciseVideoSource | null {
   try {

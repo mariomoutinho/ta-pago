@@ -1,0 +1,46 @@
+---
+{
+  "id": "ta-pago.docs.07-ai.task-exercise-video-playback",
+  "title": "Reprodução dos vídeos de exercícios do aluno",
+  "status": "current",
+  "owner": "mariomoutinho",
+  "updated_at": "2026-12-08",
+  "language": "pt-BR",
+  "tags": ["07-ai", "video", "student"],
+  "indexable": false,
+  "sources": ["src/features/personal/exercise-video.ts", "src/components/workouts/exercise-video.web.tsx", "src/components/workouts/exercise-video.tsx", "tests/personal/video.test.ts", "tests/personal/browser/student-video.spec.ts"],
+  "repository": "mariomoutinho/ta-pago",
+  "branch": "main",
+  "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
+  "version": "1.0.0",
+  "authority": "code",
+  "audience": ["developer", "reviewer"],
+  "sensitivity": "internal",
+  "supersedes": [],
+  "related_documents": ["ta-pago.docs.03-features.workouts"],
+  "framework_version": "Expo 57",
+  "domain": "product"
+}
+---
+
+# Reprodução dos vídeos de exercícios do aluno
+
+## Objetivo e evidências
+
+O aluno relatou que não consegue reproduzir o vídeo do exercício na janela do YouTube. O trabalho começou em 5406d34 na branch feat/capacitor-mobile-platform. Os wrappers Gradle modificados e os arquivos pessoais não rastreados foram preservados. Foram consultados Expo 57, os contratos operacionais e a documentação oficial do YouTube sobre identificação da aplicação incorporadora. A busca local retornou INVALID_EVIDENCE documental; não foi usado o modo de API pago.
+
+O iframe existente usava política de referência adequada, mas não delegava autoplay nem informava origin. O filtro da WebView Expo permitia somente a URL exata do embed e poderia interromper navegações do mesmo player que alterassem parâmetros ou domínio entre YouTube e YouTube sem cookies. Não havia alternativa externa para links reconhecidos como YouTube. O bloqueio específico do usuário não foi reproduzido: um vídeo público de referência reproduziu na origem do site em navegador com tela móvel, com tempo avançando e readyState 4. As perguntas sobre plataforma, exercício e eventual erro permaneceram sem resposta até a implementação.
+
+## Alterações
+
+O player informa origin sem caminho, dados da conta ou parâmetros da página. Delega autoplay ao iframe sem ativar reprodução automática. A navegação nativa aceita somente o mesmo embed em hosts reconhecidos, preservando o bloqueio de páginas externas, outros IDs, credenciais na URL e protocolos inseguros. Recarregar vídeo remonta o player e Abrir no YouTube abre o mesmo vídeo pela página watch, em ação explícita. Os controles reutilizam Button e os tokens do tema. Não há alterações de banco, vídeos cadastrados ou autenticação de mídia privada.
+
+## Validação e limites
+
+Typecheck do aplicativo e servidor, lint dos componentes e utilitário e os 17 testes de vídeo passaram. Quatro cenários Playwright passaram: janela do aluno nos temas claro/escuro, catálogo profissional e upload/reprodução de MP4 privado. O teste do aluno usa conta e rotina sintéticas e player controlado para verificar clique, recarga e alternativa externa. O vídeo público de referência também reproduziu com a nova configuração na origem real do site, com paused false, readyState 4 e currentTime acima de quatro segundos. Isso não equivale à reprodução de todos os vídeos cadastrados nem a um teste em Android/iOS físico. O código React Native exige uma distribuição nativa futura para chegar a binários Expo existentes; a publicação web atualiza o site e os contêineres que carregam esse site remotamente.
+
+O build de produção, a validação dos 76 arquivos do pacote e os oito testes de empacotamento passaram. docs:validate e code:check passaram. docs:test repetiu duas falhas de links simbólicos e code:test três falhas de permissões/proveniência já conhecidas no Windows. Capturas sintéticas ficam em data/student-video-light.png e data/student-video-dark.png; a reprodução pública de referência está em data/youtube-live-play-after.png.
+
+## Publicação
+
+Pendente até a conferência do pacote e do recibo de deploy.

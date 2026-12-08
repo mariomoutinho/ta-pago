@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { View } from "react-native";
-import { Notice } from "@/components/personal/ui";
-import type { ExerciseVideoSource } from "@/features/personal/exercise-video";
+import { Linking, View } from "react-native";
+import { Button, Notice } from "@/components/personal/ui";
+import { exerciseVideoPlaybackUrl, exerciseVideoWatchUrl, type ExerciseVideoSource } from "@/features/personal/exercise-video";
 import { nativeMediaUrl } from '@/features/native/capacitor';
 export function ExerciseVideo({
   source,
@@ -15,14 +15,17 @@ export function ExerciseVideo({
   onPreviewError?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const playbackUrl = exerciseVideoPlaybackUrl(source, typeof window === 'undefined' ? '' : window.location.origin);
   return (
     <View style={preview ? { width: "100%", height: "100%" } : { gap: 8 }}>
       {source.kind === "youtube" ? (
         <iframe
+          key={attempt}
           title={`Vídeo: ${title}`}
-          src={nativeMediaUrl(source.url)}
+          src={nativeMediaUrl(playbackUrl)}
           loading="lazy"
-          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
           onError={() => setFailed(true)}
@@ -62,6 +65,10 @@ export function ExerciseVideo({
           }}
         />
       )}
+      {source.kind === 'youtube' && !preview && <View style={{ gap: 8 }}>
+        <Button variant="secondary" onPress={() => { setFailed(false); setAttempt(value => value + 1); }}>Recarregar vídeo</Button>
+        <Button variant="secondary" onPress={() => { void Linking.openURL(exerciseVideoWatchUrl(source)).catch(() => setFailed(true)); }}>Abrir no YouTube</Button>
+      </View>}
       {failed && !preview && (
         <Notice error>
           Não foi possível carregar o vídeo. Verifique a conexão e o link

@@ -2060,7 +2060,7 @@ test("vídeo YouTube aparece dentro da biblioteca sem navegar para outra página
   await expect(player).toBeVisible();
   await expect(player).toHaveAttribute(
     "src",
-    "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?playsinline=1&rel=0",
+    `https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?playsinline=1&rel=0&origin=${encodeURIComponent(base)}`,
   );
   await page
     .frameLocator('iframe[title="Vídeo: Supino com vídeo"]')

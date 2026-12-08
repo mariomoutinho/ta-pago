@@ -143,7 +143,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.19.0",
+  "version": "12.20.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -378,6 +378,8 @@ npm run personal:start
 A suíte tests/personal/workouts.test.ts cobre CRUD da biblioteca, atribuição sem duplicação, publicação, exercícios por tempo, ordem, duplicação, autorização cruzada, validações, concorrência, soft-delete, revogação e integridade após exclusão do acompanhamento. O cenário Playwright em tests/personal/browser/app.spec.ts percorre a criação mobile e leitura pela conta do aluno. Usam bancos temporários com todas as migrations, sem dados reais.
 
 Imagem é cadastrada por URL, sem upload de mídia. Vídeos do YouTube (watch, youtu.be, Shorts, live e embed) são convertidos para o player incorporado, sem alterar o cadastro. Vídeos diretos MP4/WebM/OGV/M4V/MOV usam controles internos. Na web são usados iframe/vídeo HTML; Android/iOS usam react-native-webview 13.16.1 compatível com Expo 57. A reprodução começa por ação do usuário. Links não reconhecidos mantêm a alternativa externa. A disponibilidade e a permissão de incorporação dependem do provedor do vídeo. A CSP permite frames somente da própria aplicação e de www.youtube-nocookie.com. Testes nativos em dispositivos Android/iOS e publicação em hospedagem não fazem parte da execução local. O lint usa ESLint 9 e eslint-config-expo 57; diagnósticos herdados de migração dos hooks permanecem como avisos nos arquivos explicitados na configuração.
+
+O player do YouTube identifica a origem web pelo parâmetro origin e conserva strict-origin-when-cross-origin. A permissão autoplay é delegada ao frame, sem iniciar reprodução automaticamente. Recarregar vídeo remonta o player; Abrir no YouTube oferece o endereço watch do mesmo vídeo como alternativa para restrições do provedor. Esses controles aparecem fora da área do player, na janela do aluno e nos demais usos do componente, sem alterar miniaturas ou arquivos privados. Na WebView Expo, a navegação aceita o mesmo embed nas origens YouTube e YouTube sem cookies, inclusive mudanças de parâmetros; páginas watch, outros IDs e hosts externos continuam bloqueados dentro da WebView. A navegação externa ocorre somente pelo botão explícito. Os requisitos de identificação e a possível recusa de vídeos incorporados são documentados pelo [YouTube](https://developers.google.com/youtube/terms/required-minimum-functionality).
 
 ## Feedbacks após o treino
 
