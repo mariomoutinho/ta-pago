@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -45,4 +45,6 @@ O build de produção, a validação dos 76 arquivos do pacote e os oito testes 
 
 A revisão f501f354a1472ee4f04ca933340665c59be07f08 foi enviada à branch atual e publicada em https://tapago.coletivopindorama.com.br. O atualizador verificou 76 arquivos e substituiu dois arquivos web. O backup privado deploy-backups/current-f501f35-20261208-041005-b302a16b foi verificado; não houve migração. Configuração, contas e sessões existentes foram preservadas. O auxiliar removeu a si próprio e seu cron temporário foi excluído, mantendo o cron de notificações.
 
-A conferência HTTPS validou 49 arquivos públicos por hash ou equivalência de pixels nos PNGs recomprimidos pela hospedagem. As rotas /, /perfil, /entrar e /api/health responderam 200. A consulta de sessão sem autenticação retornou 401 e o acesso público ao auxiliar retornou 403. Nenhuma conta ou atividade real foi modificada durante a conferência. knowledge:check também passou. O bloqueio específico relatado pelo usuário permanece sem reprodução e depende da identificação do vídeo/plataforma para investigação adicional.
+A conferência HTTPS validou 49 arquivos públicos por hash ou equivalência de pixels nos PNGs recomprimidos pela hospedagem. As rotas /, /perfil, /entrar e /api/health responderam 200. A consulta de sessão sem autenticação retornou 401 e o acesso público ao auxiliar retornou 403. Nenhuma conta ou atividade real foi modificada durante a conferência. knowledge:check também passou.
+
+Após a publicação, o usuário esclareceu que usa o site no computador e encontra o problema com qualquer vídeo do YouTube. A reprodução real foi então testada dentro da janela completa da rotina do aluno, em Chrome desktop com 1280 × 844, conta sintética e vídeo M7lc1UVf-VE. Os dois temas passaram: após clicar no controle real do YouTube, o vídeo ficou em reprodução, com tempo superior a um segundo e readyState pelo menos 3. O teste controlado passou a incluir computador e celular; YOUTUBE_LIVE=1 habilita a conferência externa real no computador, separada da execução determinística padrão. Capturas dessa conferência estão em data/student-video-live-light.png e data/student-video-live-dark.png. Typecheck e os 17 testes de vídeo passaram novamente. Não houve nova alteração da interface nem necessidade de novo deploy nesta conferência. O bloqueio específico do navegador do usuário continua sem reprodução; eventual persistência após recarregar a versão publicada exige a mensagem de erro e o navegador utilizado para diagnóstico adicional.
