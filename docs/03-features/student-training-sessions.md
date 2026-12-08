@@ -20,6 +20,7 @@
     "shared/workout-photo.ts",
     "src/app/treinos.tsx",
     "src/components/workouts/student-progress.tsx",
+    "src/components/personal/shell.tsx",
     "src/components/student/session-finalization.tsx",
     "src/components/student/home.tsx",
     "src/components/student/daily-sessions.tsx",
@@ -55,7 +56,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -67,6 +68,10 @@
 ---
 
 # Sessões, sequência de treinos e calendário particular do aluno
+
+## Progresso fixo durante a execução
+
+Na execução, o percentual de conclusão, a barra laranja e o total de séries realizadas permanecem acima da área rolável, logo abaixo do cabeçalho do aplicativo. PageTopBar insere esse resumo fora do ScrollView de Page e reserva sua altura no layout, respeitando a safe area e os temas. Os exercícios rolam abaixo dele; mensagens, controles de pausa e finalização permanecem no conteúdo. O resumo acompanha a atualização das séries e deixa de aparecer ao sair da execução. O APK de testes 1.2.6 inclui essa alteração; a atualização exige instalar o novo binário.
 
 ## Marcar todas as séries ao final
 

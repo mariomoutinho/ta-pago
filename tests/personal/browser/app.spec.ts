@@ -54,16 +54,35 @@ for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`
     await card.getByRole('button',{name:'Detalhes de '+name,exact:true}).click();
     await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
     await expect(page.getByText('Treino principal',{exact:true})).toBeVisible();
+    const progressHeader=page.getByTestId('workout-progress-header');
+    await expect(progressHeader.getByText('0%',{exact:true})).toBeVisible();
+    for(const width of [320,390,1280]){
+      await page.setViewportSize({width,height:844});
+      const before=(await progressHeader.boundingBox())!;
+      await page.getByTestId('workout-complete-all').scrollIntoViewIfNeeded();
+      const after=(await progressHeader.boundingBox())!;
+      expect(Math.abs(after.y-before.y)).toBeLessThan(1);
+      expect(after.y).toBeGreaterThanOrEqual(0);
+      const footer=(await page.getByTestId('workout-complete-all').boundingBox())!;
+      expect(footer.y).toBeGreaterThanOrEqual(after.y+after.height);
+      expect(after.x).toBeGreaterThanOrEqual(0);expect(after.x+after.width).toBeLessThanOrEqual(width);
+    }
+    await page.setViewportSize({width:390,height:844});
     await expect(card.getByRole('button',{name:/^Registrar série de /})).toHaveCount(1);
     await counter(2).click();await expect(page.getByRole('timer')).toHaveCount(1);
     const execution=await(await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();expect(execution.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(execution.progress[workout.exercises[1].id].pending.next).toEqual([1]);
-    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1)).toBeEnabled();await counter(1).click();
+    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1)).toBeEnabled();
+    await expect(progressHeader.getByText('50%',{exact:true})).toBeVisible();
+    await counter(1).click();
     await expect(page.getByRole('timer')).toHaveCount(0);await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'Rever séries realizadas',exact:true}).click();
     await expect(card.getByRole('button',{name:name+': concluído',exact:true})).toBeVisible();
     expect(await card.locator(':scope > div').first().evaluate(element=>getComputedStyle(element).backgroundColor)).toBe('rgb(198, 61, 8)');
     await card.evaluate(element=>element.scrollIntoView({block:'center'}));
     await page.screenshot({path:`data/biset-restored-${theme}.png`,fullPage:true});
+    await expect(progressHeader.getByText('100%',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Voltar à rotina',exact:true}).click();
+    await expect(progressHeader).not.toBeVisible();
   } finally { await teacher.close(); }
 });
 

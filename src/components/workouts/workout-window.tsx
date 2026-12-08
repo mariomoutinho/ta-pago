@@ -49,6 +49,7 @@ export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExerc
   }
   return <WorkoutScreen hideHeader={!!student} prescription={!!editing} title={editing ? "Editar prescrição" : current.name} backLabel={editing ? "Voltar ao treino" : "Voltar aos treinos"} back={() => { if (!busy) { if (editing) setEditing(null); else close(); } }}>
     <View style={{ gap: 12 }}>
+      {progress.header}
       {student && <StudentPageHeader compact title={current.name} back={close} backLabel="Voltar à rotina" />}
       {!student && !!current.subtitle && <Label bold>{current.subtitle}</Label>}
       <WorkoutGuidance instructions={[current.subtitle, current.instructions].filter(Boolean).join('\n\n')} />

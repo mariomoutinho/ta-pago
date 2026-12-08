@@ -4,6 +4,8 @@ import Play from 'lucide-react-native/icons/play';
 import { Fonts } from '@/constants/theme';
 import { router } from 'expo-router';
 import { Button, Dialog, Label, Notice } from '@/components/personal/ui';
+import { PageTopBar } from '@/components/personal/shell';
+import { Focus } from '@/constants/focus';
 import { api, ApiError, message } from '@/features/personal/api';
 import { useSession } from '@/features/personal/auth';
 import { onAppRecovery } from '@/features/personal/app-recovery';
@@ -170,10 +172,13 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
     }} /></View>,
     inline: (item: Prescription) => item.id === state.active?.itemId && state.active ? <RestControls pending={state.active.pending} remainingMs={left} busy={busy || state.session?.status === 'PAUSED'} act={action => void command(item,action)} /> : null,
     undo: (item: Prescription) => <Button label={`Desfazer última série de ${item.exercise?.name}`} disabled={!ready || busy || !student?.editable || !['IN_PROGRESS','AWAITING_FINALIZATION'].includes(state.session?.status ?? '') || !!state.active || !counts(item).some(Boolean) && !state.progress[item.id ?? '']?.dropStage} variant="secondary" onPress={() => void command(item,'undo')}>Desfazer última série</Button>,
-    notice: student && <View style={{ gap: 9 }}>
+    header: student && <PageTopBar><View testID="workout-progress-header" style={{ width: '100%', maxWidth: Focus.executionWidth, alignSelf: 'center', paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 10, gap: 5, backgroundColor: t.canvas, borderBottomWidth: 1, borderBottomColor: t.border }}>
       <View style={{ flexDirection: 'row',justifyContent: 'space-between' }}><Label size={12}>Progresso</Label><Label size={13} bold>{totals.percent}%</Label></View>
       <View accessibilityRole="progressbar" accessibilityLabel="Progresso do treino" accessibilityValue={{ min: 0,max: totals.total,now: totals.done }} style={{ height: 4,borderRadius: 2,backgroundColor: t.border,overflow: 'hidden' }}><View style={{ height: 4,width: `${totals.percent}%`,backgroundColor: t.accent }} /></View>
-      <Label size={11} muted>{totals.done} de {totals.total} séries realizadas</Label>{!all && <View accessibilityLiveRegion="polite"><Label size={11}>{contextual}</Label>{!state.active && workout.exercises.filter(item => item.combination && methodExecution(workout.exercises, item, state.progress)?.allowed).map(item => <Label key={item.id} size={12} bold>Próximo: {item.exercise?.name}</Label>)}</View>}
+      <Label size={11} muted>{totals.done} de {totals.total} séries realizadas</Label>
+    </View></PageTopBar>,
+    notice: student && <View style={{ gap: 9 }}>
+      {!all && <View accessibilityLiveRegion="polite"><Label size={11}>{contextual}</Label>{!state.active && workout.exercises.filter(item => item.combination && methodExecution(workout.exercises, item, state.progress)?.allowed).map(item => <Label key={item.id} size={12} bold>Próximo: {item.exercise?.name}</Label>)}</View>}
       {!state.session && !state.activeSession && !workout.exercises.some(item => workoutStage(item) !== 'main') && <Pressable accessibilityRole="button" accessibilityLabel="Iniciar treino" disabled={!ready || busy || !student.editable} onPress={() => void sessionAction('start')} style={({pressed})=>({minHeight:48,borderRadius:11,backgroundColor:t.primaryAction,opacity:!ready||busy||!student.editable?0.45:pressed?0.75:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10})}><Play size={21} color="#FFFFFF" /><Text style={{color:'#FFFFFF',fontFamily:Fonts.sans,fontSize:14,fontWeight:'700'}}>Iniciar treino</Text></Pressable>}
       {state.session && !all && <><Label size={11} bold>{state.session.status === 'PAUSED' ? 'Treino pausado' : 'Treino em andamento'}</Label><View style={{ flexDirection: 'row',gap: 8 }}><View style={{ flex: 1 }}><Button disabled={busy} variant="secondary" onPress={() => void sessionAction(state.session?.status === 'PAUSED' ? 'resume' : 'pause')}>{state.session.status === 'PAUSED' ? 'Continuar treino' : 'Pausar treino'}</Button></View><View style={{ flex: 1 }}><Button disabled={busy} variant="danger" onPress={() => setEnding(true)}>Encerrar treino</Button></View></View></>}
       {!state.session && state.activeSession && <><Notice>Você tem um treino em andamento. Seu progresso está preservado.</Notice><Button variant="secondary" onPress={() => router.push({ pathname: '/treinos',params: { rotina: state.activeSession!.planId!,treino: state.activeSession!.workoutId! } })}>Continuar treino em andamento</Button></>}
