@@ -4,6 +4,14 @@ import { moveToStage, organizeStages, workoutStage } from '../../shared/workout-
 import { methodErrors, methodExecution } from '../../shared/training-methods';
 
 const item = (id: string, sets = 1) => ({ ...prescriptionSchema.parse({ exerciseId: id, series: [{ type: 'repetitions-time', sets, repetitions: '10', load: null, restSeconds: 0 }] }), id });
+it('separa preparação e aquecimento e permite mover um exercício sem agrupar os demais', () => {
+  const source = [item('principal'), { ...item('aquecer'), stage: 'warmup' as const }, { ...item('preparar'), stage: 'preparation' as const }, item('outro')];
+  const moved = moveToStage(source, new Set(['outro']), 'preparation');
+  expect(moved.map(value => value.id)).toEqual(['preparar', 'outro', 'aquecer', 'principal']);
+  expect(moved.find(value => value.id === 'outro')).toMatchObject({ stage: 'preparation', series: source[3].series });
+  expect(moved.every(value => !value.groupId)).toBe(true);
+  expect(source[3].stage).toBeUndefined();
+});
 it('preserva a etapa antiga, move blocos inteiros sem mudar métodos ou prescrições e copia a etapa', () => {
   const first = item('a'), members = [item('b'), item('c')].map(value => ({ ...value, groupId: 'g' }));
   expect(workoutStage(first)).toBe('main');

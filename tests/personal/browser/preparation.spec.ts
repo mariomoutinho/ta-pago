@@ -14,6 +14,51 @@ test.beforeAll(async () => { writeFileSync(path.join(folder, 'test.db'), ''); ex
 test.afterAll(async () => { await new Promise<void>(resolve => server.close(() => resolve())); await db.$disconnect(); rmSync(folder, { recursive: true, force: true }); });
 async function later(page: Page) { const button = page.getByRole('button', { name: 'Agora não', exact: true }); await button.waitFor({ state: 'visible', timeout: 2000 }).catch(() => {}); if (await button.isVisible()) await button.click(); }
 
+for (const theme of ['light', 'dark']) test(`mover combinação e exercício individual cria seções visíveis e persiste em ${theme}`, async ({ page, browser }) => {
+  test.setTimeout(120000); page.setDefaultTimeout(15000);
+  const suffix = ++sequence;
+  await provisionBrowserPersonal(db, page.request, base, { headers, data: { name: 'Professor etapas', email: `stage-move-${suffix}@example.test`, password: 'teste123', role: 'personal' } });
+  const exercises = [];
+  for (let index = 1; index <= 5; index++) exercises.push(await (await page.request.post(base + '/api/exercises', { headers, data: { name: `Etapa ${index}`, category: 'Musculação' } })).json());
+  const template = await (await page.request.post(base + '/api/workout-templates', { headers, data: { name: 'Mover etapas', exercises: exercises.map((exercise, index) => ({ exerciseId: exercise.id, stage: index === 0 ? 'preparation' : 'main', ...(index === 1 || index === 2 ? { groupId: 'stage-group', groupCompletionMode: 'individual', combination: { method: 'bi-set', name: 'Par', sets: 2, restSeconds: 60, internalRestSeconds: 0 } } : {}), series: [{ sets: 2, repetitions: '10', load: 20, restSeconds: 0 }] })) } })).json();
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme); await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto(base + '/treinos-preparados'); await later(page); await page.getByRole('button', { name: 'Editar treino Mover etapas', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Selecionar Etapa 2 + Etapa 3', exact: true }).check();
+  await page.getByRole('button', { name: 'Mover para etapa', exact: true }).click();
+  let fail = true;
+  await page.route(`**/api/workout-templates/${template.id}`, route => { if (fail && route.request().method() === 'PUT') { fail = false; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Falha sintética ao mover' }) }); } return route.continue(); });
+  await page.getByRole('button', { name: 'Aquecimento', exact: true }).click();
+  await expect(page.getByText('Falha sintética ao mover', { exact: true }).last()).toBeVisible();
+  await page.getByRole('button', { name: 'Aquecimento', exact: true }).click();
+  await expect(page.getByTestId('workout-stage-warmup')).toHaveText('Aquecimento');
+  await expect(page.getByText('Exercícios movidos para Aquecimento.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Mover Etapa 4 para etapa', exact: true }).click();
+  await page.getByRole('button', { name: 'Aquecimento', exact: true }).click();
+  await page.getByRole('button', { name: 'Ações de Etapa 4', exact: true }).click();
+  await page.getByRole('button', { name: 'Mover para etapa', exact: true }).click();
+  await page.getByRole('button', { name: 'Preparação', exact: true }).click();
+  const saved = (await (await page.request.get(base + '/api/workout-templates')).json()).find((value: any) => value.id === template.id);
+  expect(saved.exercises.map((item: any) => item.stage)).toEqual(['preparation', 'preparation', 'warmup', 'warmup', 'main']);
+  expect(saved.exercises.find((item: any) => item.exerciseId === exercises[3].id).groupId ?? null).toBeNull();
+  expect(saved.exercises.filter((item: any) => item.groupId).every((item: any) => item.combination.method === 'bi-set' && item.groupCompletionMode === 'individual' && item.series[0].load === 20)).toBe(true);
+  await page.reload(); await page.getByRole('button', { name: 'Editar treino Mover etapas', exact: true }).click();
+  for (const stage of ['preparation', 'warmup', 'main']) await expect(page.getByTestId('workout-stage-' + stage)).toBeVisible();
+  await page.screenshot({ path: `data/move-stage-teacher-${theme}.png`, fullPage: true });
+  const pupilContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const pupil = await pupilContext.newPage(); await pupil.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+    const account = (await (await pupil.request.post(base + '/api/auth/register', { headers, data: { name: 'Aluno etapas', email: `stage-pupil-${suffix}@example.test`, password: 'teste123', role: 'student' } })).json()).user;
+    const owner = await db.workoutTemplate.findUniqueOrThrow({ where: { id: template.id } });
+    const student = await db.student.create({ data: { personalId: owner.ownerId, accountId: account.id, name: 'Aluno etapas', mainGoal: '', startDate: '2026-01-01', linkStatus: 'active' } });
+    expect((await page.request.post(base + `/api/students/${student.id}/workout-plans`, { headers, data: { title: 'Rotina etapas', objective: 'Treino', difficulty: 'Iniciante', startsAt: '2026-01-01', status: 'ativo', workouts: [copyPreparedWorkout(saved)] } })).status()).toBe(201);
+    await pupil.goto(base + '/treinos'); await later(pupil); await pupil.getByRole('link', { name: 'Abrir rotina Rotina etapas', exact: true }).click(); await pupil.getByRole('button', { name: 'Mover etapas', exact: true }).click();
+    await expect(pupil.getByTestId('student-stage-preparation')).toHaveText('Preparação');
+    await expect(pupil.getByTestId('student-stage-warmup')).toHaveText('Aquecimento');
+    await expect(pupil.getByTestId('student-preparation').getByRole('button', { name: 'Detalhes da preparação: Etapa 4', exact: true })).toBeVisible();
+    await pupil.screenshot({ path: `data/move-stage-student-${theme}.png`, fullPage: true });
+  } finally { await pupilContext.close(); }
+});
+
 for (const theme of ['light', 'dark']) test(`preparação individual, resumo, carrossel, recarga e desfazer em ${theme}`, async ({ page, browser }) => {
   test.setTimeout(120000); page.setDefaultTimeout(15000);
   const teacher = await browser.newContext();

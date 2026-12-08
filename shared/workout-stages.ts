@@ -7,7 +7,7 @@ export const workoutStage = (item: Prescription): WorkoutStage => item.stage ?? 
 /** Ordenação estável por seção, mantendo os blocos e IDs existentes. */
 export function organizeStages(items: Prescription[]) {
   const blocks = exerciseBlocks(items);
-  return [...blocks.filter(block => workoutStage(block.items[0]) !== 'main'), ...blocks.filter(block => workoutStage(block.items[0]) === 'main')].flatMap(block => block.items);
+  return (Object.keys(stageNames) as WorkoutStage[]).flatMap(stage => blocks.filter(block => workoutStage(block.items[0]) === stage).flatMap(block => block.items));
 }
 /** Uma seleção interna move o grupo inteiro para não partir sua prescrição. */
 export function moveToStage(items: Prescription[], keys: Set<string>, stage: WorkoutStage) {

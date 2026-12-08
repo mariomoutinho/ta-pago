@@ -7,7 +7,7 @@ import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import { Button, Label } from '@/components/personal/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { exerciseBlocks, exerciseKey } from '../../../shared/workout-groups';
-import { workoutStage } from '../../../shared/workout-stages';
+import { organizeStages, stageNames, workoutStage } from '../../../shared/workout-stages';
 import { initialSeries } from '../../../shared/series';
 import { methodNames, totalSets } from '../../../shared/training-methods';
 import { StudentExerciseList } from './student-exercise-list';
@@ -27,7 +27,7 @@ type Props = ComponentProps<typeof StudentExerciseList> & {
 export function StudentWorkoutStages(props: Props) {
   const { items, finished, counts, completion, details, undo, rest, expected, navigation } = props;
   const t = useTheme();
-  const prep = items.filter(item => workoutStage(item) !== 'main'), main = items.filter(item => workoutStage(item) === 'main');
+  const prep = organizeStages(items.filter(item => workoutStage(item) !== 'main')), main = items.filter(item => workoutStage(item) === 'main');
   const blocks = exerciseBlocks(prep), done = !!prep.length && prep.every(finished);
   const [collapsed, setCollapsed] = useState(false);
   const [selection, setSelection] = useState<{ id: string; observed: typeof navigation; focus: NonNullable<typeof navigation> }>();
@@ -46,7 +46,7 @@ export function StudentWorkoutStages(props: Props) {
       </View>
       <ExerciseExpansion open={!collapsed}>
         <View style={{ gap: 10 }}>
-          {blocks.map(block => {
+          {blocks.map((block, blockIndex) => {
             const config = block.items[0].combination;
             const completed = block.items.map(item => counts(item).reduce((sum, value) => sum + value, 0));
             const series = Math.min(...block.items.filter(item => !finished(item)).map(item => counts(item).reduce((sum, value) => sum + value, 0)));
@@ -54,6 +54,7 @@ export function StudentWorkoutStages(props: Props) {
             const max = Math.max(...block.items.map(totalSets));
             const progress = block.items.filter((item, index) => completed[index] > current || finished(item)).length;
             return <View key={block.id} style={{ gap: 6, borderRadius: 10, padding: 6, backgroundColor: t.backgroundElement }}>
+              {(blockIndex === 0 || workoutStage(block.items[0]) !== workoutStage(blocks[blockIndex - 1].items[0])) && <View testID={'student-stage-' + workoutStage(block.items[0])} accessibilityRole="header" style={{ borderBottomWidth: 1, borderBottomColor: t.accent, paddingVertical: 6 }}><Label bold size={14}>{stageNames[workoutStage(block.items[0])]}</Label></View>}
               <Label size={12} bold>{config ? methodNames[config.method] : block.groupId ? 'Combinação livre' : 'Exercício individual'} · {max} {max === 1 ? 'série' : 'séries'}</Label>
               {config && <Label size={11} muted>{config.internalRestSeconds ? `Intervalo: ${config.internalRestSeconds} s` : 'Sem intervalo entre exercícios'}{config.restSeconds ? ` · Entre séries: ${config.restSeconds} s` : ''}</Label>}
               {max > 1 && <Label size={11} muted>Série {Math.min(current + 1, max)} de {max} · {progress} de {block.items.length} exercícios concluídos nesta série</Label>}
