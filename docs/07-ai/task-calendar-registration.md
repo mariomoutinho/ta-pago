@@ -12,7 +12,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -45,4 +45,8 @@ Não há alteração de banco nem de contrato da API. A conclusão retroativa ut
 
 ## Publicação
 
-Push e deploy no subdomínio existente seguem a autorização persistente da sessão. O pacote está validado; a publicação e as verificações remotas serão registradas após a confirmação.
+Push e deploy no subdomínio existente seguiram a autorização persistente da sessão. A revisão `87ea1fd2daba11e92edc5c196c60e0fe916a16d7` foi enviada à branch atual e publicada em `https://tapago.coletivopindorama.com.br`.
+
+O atualizador verificou 76 arquivos e substituiu dois arquivos da interface, sem alteração de esquema ou backend. O backup privado `deploy-backups/current-87ea1fd-20261208-032303-e4920a17` foi verificado. Configuração, contas e sessões existentes permaneceram iguais. O atualizador removeu a si próprio e o cron temporário foi excluído; as listagens remotas confirmaram a limpeza e a preservação do cron de notificações.
+
+A conferência HTTPS verificou os 49 arquivos públicos por hash ou equivalência de pixels para PNGs recomprimidos pela hospedagem. `/`, `/perfil`, `/entrar` e `/api/health` responderam 200; a API retornou `status: ok`. O endpoint de sessão sem autenticação retornou 401. Nenhuma atividade de conta real foi criada durante as verificações remotas. Em rollback, restaurar somente os arquivos necessários do backup, preservando os dados atuais.
