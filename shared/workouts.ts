@@ -212,5 +212,6 @@ export const executionCommandSchema = z.object({
   revision: z.number().int().positive(), version: z.number().int().min(0),
   operationId: z.string().min(8).max(100),
   action: z.enum(['start', 'pause', 'resume', 'finish', 'cancel', 'undo']),
+  undoGroup: z.array(z.object({ id: z.string().min(1).max(100), version: z.number().int().min(0) }).strict()).length(2).optional(),
   pendingId: z.string().min(8).max(100).optional(),
 }).strict();

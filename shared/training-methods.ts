@@ -65,7 +65,7 @@ export function combinationRules(config: Combination, items: Prescription[]) {
     'Após a última série, avance sem descanso adicional automático.',
   ];
 }
-type Progress = Record<string, { completedSets: number[]; dropStage?: number } | null | undefined>;
+type Progress = Record<string, { completedSets: number[]; dropStage?: number; pending?: {next:number[]} | null } | null | undefined>;
 const key = (item: Prescription) => item.id ?? item.clientId ?? '';
 const completed = (item: Prescription, progress: Progress) => (progress[key(item)]?.completedSets ?? []).reduce((n, count) => n + count, 0);
 export const combinationTitle = (items: Prescription[]) => items.map(item => item.exercise?.name ?? 'Exercício indisponível').join(' + ');
@@ -79,6 +79,17 @@ export function groupCompletionMode(items: Prescription[]): GroupCompletionMode 
 export function combinedExecutionControl(items: Prescription[]) {
   return items.length > 1 && !!items[0].groupId && items.every(item => (item.stage ?? 'main') === 'main')
     && groupCompletionMode(items) === 'together' && !items.some(item => item.combination?.internalRestSeconds);
+}
+/** Bi-set explícito ou par legado com marcação conjunta; preparação continua individual. */
+export function bisetUndoControl(items: Prescription[]) {
+  return items.length === 2 && !!items[0].groupId && items.every(item => item.groupId === items[0].groupId && (item.stage ?? 'main') === 'main')
+    && (items.every(item => item.combination?.method === 'bi-set') || items.every(item => !item.combination) && groupCompletionMode(items) === 'together');
+}
+/** Desfaz somente a rodada mais recente, inclusive quando ela ainda está incompleta. */
+export function bisetUndoRound(items: Prescription[], progress: Progress) {
+  const marked = (item: Prescription) => { const value=progress[key(item)];return (value?.pending?.next ?? value?.completedSets ?? []).reduce((sum,count)=>sum+count,0); };
+  const maximum = Math.max(0, ...items.map(marked));
+  return maximum ? items.filter(item => marked(item) === maximum).reverse() : [];
 }
 export function combinationRestSeconds(items: Prescription[], round = 0) {
   const last = items[items.length - 1];

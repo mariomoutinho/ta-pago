@@ -3,10 +3,27 @@ import { executionCommandSchema, type Prescription, type PendingSet } from './wo
 import { nextSet, undoSet } from './workout-execution';
 import { captureLoadSamples, validLoad } from './load-evolution';
 import { prescribedSets, exerciseFinished } from './workout-progress';
+import { bisetUndoControl, bisetUndoRound } from './training-methods';
 
 export type ExecutionProgress = NonNullable<Prescription['studentProgress']>;
 export type ExecutionCommand = z.infer<typeof executionCommandSchema>;
 export const pendingMilliseconds = (pending: PendingSet, now: number) => pending.pausedMs ?? Math.max(0, pending.deadline - now);
+
+/** Uma única transição transacional para a rodada do bi-set, sem alterar séries anteriores. */
+export function undoBisetExecution(items: Prescription[], progress: Record<string, ExecutionProgress>, command: ExecutionCommand, now: number) {
+  if (command.action !== 'undo' || !bisetUndoControl(items)) throw new Error('Desfazer conjunto disponível somente para bi-set.');
+  if (Object.entries(progress).some(([id,value]) => value.pending && !items.some(item=>item.id===id))) throw new Error('Encerre o descanso antes de desfazer.');
+  const versions = new Map(command.undoGroup?.map(member => [member.id, member.version]));
+  if (versions.size !== items.length || items.some(item => versions.get(item.id!) !== (progress[item.id!]?.version ?? 0))) throw new Error('Progresso atualizado em outra sessão. Atualize o treino.');
+  const targets = bisetUndoRound(items, progress);
+  if (!targets.length) throw new Error('Nenhuma série confirmada para desfazer.');
+  const updated = { ...progress };
+  for (const item of targets) {
+    const previous = progress[item.id!]!;
+    updated[item.id!] = previous.pending ? { ...previous, pending: null, version: previous.version + 1, lastOperation: command.operationId } : transitionExecution(item, previous, { ...command, version: previous.version }, now, [], false);
+  }
+  return updated;
+}
 
 /** Registro retrospectivo: preserva dados confirmados e não inventa carga ou repetições realizadas. */
 export function completeRemainingExecution(item: Prescription, previous: ExecutionProgress): ExecutionProgress {

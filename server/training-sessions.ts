@@ -6,7 +6,7 @@ import { HttpError } from './evaluations';
 import { activityEditSchema, activitySchema, completedWorkoutSchema, completeRemainingSchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
 import { executionCommandSchema, type Prescription, type WorkoutData } from '../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../shared/workout-progress';
-import { completeRemainingExecution, transitionExecution, type ExecutionProgress } from '../shared/student-execution';
+import { completeRemainingExecution, transitionExecution, undoBisetExecution, type ExecutionProgress } from '../shared/student-execution';
 import { methodExecution } from '../shared/training-methods';
 import { completionLoads } from '../shared/load-evolution';
 import { completionSnapshot } from '../shared/workout-sessions';
@@ -144,7 +144,7 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       const session = await tx.trainingSession.findUnique({ where: { activeKey: account(res) } });
       if (!session || command.sessionId !== session.id) throw new HttpError(409, 'Inicie ou retome a sessão correta antes de registrar séries.');
       const stored = (session.progress as Progress)[String(req.params.id)];
-      if (stored?.lastOperation === command.operationId) return { progress: stored, serverNow: now(), sessionStatus: session.status };
+      if (stored?.lastOperation === command.operationId) return { progress: stored, ...(command.undoGroup ? { groupProgress: session.progress } : {}), serverNow: now(), sessionStatus: session.status };
       if (session.status !== 'IN_PROGRESS' && !(session.status === 'AWAITING_FINALIZATION' && command.action === 'undo')) throw new HttpError(409, 'Retome o treino antes de registrar séries.');
       const item = await tx.workoutExercise.findFirst({ where: { id: String(req.params.id), workout: ownedWorkout(account(res), session.workoutId!) }, include: { workout: { include: { plan: true } } } });
       if (!item || item.deletedAt) throw new HttpError(404, 'Exercício não encontrado');
@@ -153,6 +153,17 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       const progress = session.progress as Progress;
       if (command.action === 'start' && Object.entries(progress).some(([id, p]) => id !== item.id && p.pending)) throw new HttpError(409, 'Encerre ou cancele a série pendente primeiro.');
       const previous = progress[item.id] ?? { prescription: signature(source), date: session.localDate, completedSets: prescribedSets(source).map(() => 0), version: 0, loadSamples: [] };
+      if (command.undoGroup) {
+        let updated: Progress;
+        try {
+          if (previous.version !== command.version) throw new Error('Progresso atualizado em outra sessão. Atualize o treino.');
+          const members = (session.prescription as unknown as WorkoutData).exercises.filter(p => !!source.groupId && p.groupId === source.groupId);
+          updated = undoBisetExecution(members, progress, command, now());
+          if (updated[item.id] === progress[item.id]) throw new Error('Selecione a última série do bi-set.');
+        } catch (e) { throw new HttpError(409, (e as Error).message); }
+        await tx.trainingSession.update({ where: { id: session.id }, data: { progress: updated, status: 'IN_PROGRESS' } });
+        return { progress: updated[item.id], groupProgress: updated, serverNow: now(), sessionStatus: 'IN_PROGRESS' };
+      }
       const saved = item.studentLoads as Prescription['studentLoads'];
       const loadHash = createHash('sha256').update(JSON.stringify([item.series, item.load])).digest('hex');
       const loads = saved?.prescription === loadHash ? saved.loads : [];

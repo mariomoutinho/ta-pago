@@ -93,4 +93,22 @@ foreach($bulkProgress as $value)verifyPlan(empty($value['pending'])&&empty($valu
 $again=planCall('p','POST',$bulkEndpoint,['revision'=>$bulkPlan['revision']]);verifyPlan((array)$again['progress']===$bulkProgress,'Repetir marcação integral não duplica progresso');
 for($i=0;$i<2;$i++)planCall('p','POST','/me/training-sessions/'.$bulkSession['id'].'/finalize',[]);
 verifyPlan(count($db->rows('WorkoutCompletion','sessionId=?',[$bulkSession['id']]))===1,'Finalização integral gera uma única conclusão');
+$undoConfig=['method'=>'bi-set','name'=>'Bi-set','sets'=>3,'internalRestSeconds'=>0,'restSeconds'=>0];
+$undoRows=array_fill(0,2,['exerciseId'=>$exercise['id'],'groupId'=>'undo-bi','groupCompletionMode'=>'individual','combination'=>$undoConfig,'series'=>[['sets'=>3,'repetitions'=>'10','restSeconds'=>0]]]);
+$undoPlan=planCall('b','POST','/students/'.$student['id'].'/workout-plans',['title'=>'Desfazer bi-set','objective'=>'Treino','difficulty'=>'Iniciante','startsAt'=>'2026-01-01','status'=>'ativo','workouts'=>[['name'=>'Bi-set','exercises'=>$undoRows]]],201);
+$undoWorkout=$undoPlan['workouts'][0];$undoSession=planCall('p','POST','/me/workouts/'.$undoWorkout['id'].'/start',['requestId'=>'undo-biset-session']);
+foreach(range(1,3) as $round)foreach($undoWorkout['exercises'] as $member)planCall('p','POST','/me/workout-exercises/'.$member['id'].'/execution',['sessionId'=>$undoSession['id'],'revision'=>$undoPlan['revision'],'version'=>$round-1,'action'=>'start','operationId'=>'undo-bi-start-'.$round.'-'.$member['id'],'repetitions'=>10]);
+$undoMembers=$undoWorkout['exercises'];$anchor=$undoMembers[1]['id'];$undoEndpoint='/me/workout-exercises/'.$anchor.'/execution';$versions=array_map(fn($member)=>['id'=>$member['id'],'version'=>3],$undoMembers);
+$undoBody=['sessionId'=>$undoSession['id'],'revision'=>$undoPlan['revision'],'version'=>3,'action'=>'undo','operationId'=>'undo-biset-round','undoGroup'=>$versions];
+$before=$db->required('TrainingSession','id=?',[$undoSession['id']])['progress'];$stale=$undoBody;$stale['undoGroup'][0]['version']=2;
+planCall('p','POST',$undoEndpoint,$stale,409);verifyPlan($db->required('TrainingSession','id=?',[$undoSession['id']])['progress']===$before,'Versão divergente não altera nenhum membro do bi-set');
+planCall('a','POST',$undoEndpoint,$undoBody,403);
+$undone=planCall('p','POST',$undoEndpoint,$undoBody);verifyPlan($undone['sessionStatus']==='IN_PROGRESS','Desfazer bi-set reabre execução após última série');
+foreach((array)$undone['groupProgress'] as $p){verifyPlan($p['completedSets']===[2],'Um botão desfaz a série dos dois membros');verifyPlan(count($p['repetitionSamples'][0])===2,'Desfazer preserva amostras das séries anteriores');}
+$replayed=planCall('p','POST',$undoEndpoint,$undoBody);verifyPlan((array)$replayed['groupProgress']===(array)$undone['groupProgress'],'Resposta perdida não desfaz outra rodada');
+$partial=(array)$undone['groupProgress'];$partial[$anchor]['completedSets']=[1];$partial[$anchor]['pending']=['next'=>[2]];
+$pendingBody=$undoBody;$pendingBody['undoGroup']=array_map(fn($member)=>['id'=>$member['id'],'version'=>4],$undoMembers);
+$cancelled=\TaPago\TrainingMethods::undoBiset($undoMembers,$partial,$pendingBody,$anchor);
+verifyPlan($cancelled[$anchor]['pending']===null&&$cancelled[$anchor]['completedSets']===[1]&&$cancelled[$undoMembers[0]['id']]['completedSets']===[1],'Desfazer bi-set durante descanso cancela a rodada inteira');
+planCall('p','POST','/me/training-sessions/'.$undoSession['id'].'/abandon');
 echo $checks." verificações PHP de rotinas e marcação aprovadas.\n";

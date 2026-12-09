@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Prescription, WorkoutData, PendingSet } from '../../../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../../../shared/workout-progress';
 import { executionTotals } from '../../../shared/workout-execution';
-import { methodExecution, combinedExecutionControl, combinationRound, combinationTitle, groupCompletionMode } from '../../../shared/training-methods';
+import { methodExecution, combinedExecutionControl, combinationRound, combinationTitle, groupCompletionMode, bisetUndoRound, bisetUndoControl } from '../../../shared/training-methods';
 import { workoutStage } from '../../../shared/workout-stages';
 import { pendingMilliseconds, type ExecutionProgress, type ExecutionCommand } from '../../../shared/student-execution';
 import type { TrainingSession } from '../../../shared/training-session';
@@ -35,6 +35,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   const [state,setState] = useState<ExecutionState>({ progress: {}, serverNow: 0, active: null });
   const latest = useRef(state), lock = useRef(false), mounted = useRef(true), offset = useRef(0), lastClick = useRef(0), lastItem = useRef('');
   const batchLock = useRef(false);
+  const lastGroupUndo = useRef(0);
   const [batchBusy, setBatchBusy] = useState(false);
   const generation = useRef(0), request = useRef(0), sound = useRef<ReturnType<typeof prepareRestSound> | null>(null);
   const clock = useRef<{server:number;monotonic:number} | null>(null);
@@ -82,7 +83,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
     if (!ready || !clock.current) return;
     void syncRestAlarm(timer).then(value => { if (value.supported) setAlarmNotice(!value.exact || !value.notifications ? 'Permita notificações e alarmes precisos para avisar com a tela bloqueada.' : ''); }).catch(() => setAlarmNotice('Não foi possível agendar o alerta. Confira as permissões do aplicativo.'));
   },[state.active,state.activeSession,state.session,ready,batchBusy]);
-  const command = useCallback(async (item: Prescription,action: ExecutionCommand['action'],automatic = false) => {
+  const command = useCallback(async (item: Prescription,action: ExecutionCommand['action'],automatic = false, undoGroup?: Prescription[]) => {
     if (!editable || !item.id || lock.current || queued.current || !(latest.current.session?.status === 'IN_PROGRESS' || latest.current.session?.status === 'AWAITING_FINALIZATION' && action === 'undo')) return false;
     const previous = latest.current.progress[item.id], pending = previous?.pending;
     const row = prescribedSets(item).findIndex((n,i) => (previous?.completedSets[i] ?? 0) < n), raw = repetitionDrafts.current[item.id]?.[row]?.trim() ?? '';
@@ -91,17 +92,17 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
     recordReliabilityEvent(action === 'start' ? 'rest-start' : action === 'pause' ? 'rest-pause' : action === 'resume' ? 'rest-resume' : action === 'finish' ? 'rest-finish' : 'rest-cancel');
     const operationId = action === 'finish' && pending ? `finish:${pending.id}` : `${action}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
     try {
-      const payload = { sessionId: latest.current.session!.id, repetitions: raw ? Number(raw) : null, revision, version: previous?.version ?? 0, operationId, action, ...(pending ? { pendingId: pending.id } : {}) };
+      const payload = { sessionId: latest.current.session!.id, repetitions: raw ? Number(raw) : null, revision, version: previous?.version ?? 0, operationId, action, ...(pending ? { pendingId: pending.id } : {}), ...(undoGroup ? { undoGroup: undoGroup.map(member => ({ id: member.id!, version: latest.current.progress[member.id!]?.version ?? 0 })) } : {}) };
       if (['pause','cancel','undo','finish'].includes(action)) void syncRestAlarm(null).catch(() => {});
       queued.current = { itemId: item.id, payload }; setPendingSync(true); persist();
-      const result = await api<{ progress: ExecutionProgress; serverNow: number; sessionStatus: string }>(`/me/workout-exercises/${item.id}/execution`,'POST',payload);
+      const result = await api<{ progress: ExecutionProgress; groupProgress?: ExecutionState['progress']; serverNow: number; sessionStatus: string }>(`/me/workout-exercises/${item.id}/execution`,'POST',payload);
       queued.current = null;
       setPendingSync(false);
       const active = result.progress.pending ? { workoutId: workout.id!, planId: latest.current.session!.planId!, itemId: item.id, pending: result.progress.pending } : null;
-      accept({ ...latest.current, session: { ...latest.current.session!, status: result.sessionStatus }, progress: { ...latest.current.progress,[item.id]: result.progress }, active, serverNow: result.serverNow });
+      accept({ ...latest.current, session: { ...latest.current.session!, status: result.sessionStatus }, progress: result.groupProgress ?? { ...latest.current.progress,[item.id]: result.progress }, active, serverNow: result.serverNow });
       if ((item.groupId || workoutStage(item) !== 'main') && ['start','finish','undo','cancel'].includes(action)) {
         const members = item.groupId ? workout.exercises.filter(other => other.groupId === item.groupId) : [];
-        const target = action === 'undo' || action === 'cancel' || result.progress.pending ? item : members.find(other => methodExecution(workout.exercises, other, latest.current.progress)?.allowed) ?? (workoutStage(item) !== 'main' ? workout.exercises.find(other => workoutStage(other) !== 'main' && !exerciseFinished(prescribedSets(other), latest.current.progress[other.id!]?.completedSets ?? []) && methodExecution(workout.exercises, other, latest.current.progress)?.allowed !== false) : undefined) ?? item;
+        const target = !undoGroup && action === 'undo' || action === 'cancel' || result.progress.pending ? item : members.find(other => methodExecution(workout.exercises, other, latest.current.progress)?.allowed) ?? (workoutStage(item) !== 'main' ? workout.exercises.find(other => workoutStage(other) !== 'main' && !exerciseFinished(prescribedSets(other), latest.current.progress[other.id!]?.completedSets ?? []) && methodExecution(workout.exercises, other, latest.current.progress)?.allowed !== false) : undefined) ?? item;
         setNavigation(previous => ({itemId: target.id!, token: (previous?.token ?? 0) + 1}));
       }
       if (['finish','cancel','undo'].includes(action)) lastClick.current = 0;
@@ -170,8 +171,12 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
       if (!canMark || state.active || batchLock.current || lastItem.current === item.id && Date.now()-lastClick.current < 450) return;
       lastClick.current = Date.now(); lastItem.current = item.id ?? ''; sound.current?.close(); sound.current = prepareRestSound(); void command(item,'start');
     }} /></View>,
-    inline: (item: Prescription) => item.id === state.active?.itemId && state.active ? <RestControls pending={state.active.pending} remainingMs={left} busy={busy || state.session?.status === 'PAUSED'} act={action => void command(item,action)} /> : null,
-    undo: (item: Prescription) => <Button label={`Desfazer última série de ${item.exercise?.name}`} disabled={!ready || busy || !student?.editable || !['IN_PROGRESS','AWAITING_FINALIZATION'].includes(state.session?.status ?? '') || !!state.active || !counts(item).some(Boolean) && !state.progress[item.id ?? '']?.dropStage} variant="secondary" onPress={() => void command(item,'undo')}>Desfazer última série</Button>,
+    inline: (item: Prescription) => item.id === state.active?.itemId && state.active ? <RestControls hideUndo={bisetUndoControl(workout.exercises.filter(other=>!!item.groupId&&other.groupId===item.groupId))} pending={state.active.pending} remainingMs={left} busy={busy || state.session?.status === 'PAUSED'} act={action => void command(item,action)} /> : null,
+    undo: (item: Prescription | Prescription[]) => {
+      const group = Array.isArray(item) ? item : null, target = group ? bisetUndoRound(group,state.progress)[0] : item as Prescription;
+      if (group && !target) return null;
+      return <Button label={group ? 'Desfazer última série do bi-set' : `Desfazer última série de ${target.exercise?.name}`} disabled={!ready || busy || batchBusy || pendingSync || loadsBusy || !student?.editable || !['IN_PROGRESS','AWAITING_FINALIZATION'].includes(state.session?.status ?? '') || !!state.active && (!group || !group.some(member=>member.id===state.active?.itemId)) || !target || !group && !counts(target).some(Boolean) && !state.progress[target.id ?? '']?.dropStage} variant="secondary" onPress={() => { if (group && Date.now() - lastGroupUndo.current < 450) return; if (group) lastGroupUndo.current = Date.now(); const selected = group ? bisetUndoRound(group,latest.current.progress)[0] : target; if (selected) void command(selected,'undo',false,group ?? undefined); }}>{group ? 'Desfazer última série do bi-set' : 'Desfazer última série'}</Button>;
+    },
     header: student && <PageTopBar><View testID="workout-progress-header" style={{ width: '100%', maxWidth: Focus.executionWidth, alignSelf: 'center', paddingHorizontal: Focus.padding, paddingTop: 8, paddingBottom: 10, gap: 5, backgroundColor: t.canvas, borderBottomWidth: 1, borderBottomColor: t.border }}>
       <View style={{ flexDirection: 'row',justifyContent: 'space-between' }}><Label size={12}>Progresso</Label><Label size={13} bold>{totals.percent}%</Label></View>
       <View accessibilityRole="progressbar" accessibilityLabel="Progresso do treino" accessibilityValue={{ min: 0,max: totals.total,now: totals.done }} style={{ height: 4,borderRadius: 2,backgroundColor: t.border,overflow: 'hidden' }}><View style={{ height: 4,width: `${totals.percent}%`,backgroundColor: t.accent }} /></View>

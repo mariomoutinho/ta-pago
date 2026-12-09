@@ -4,7 +4,7 @@
   "title": "Execução do aluno e controles de descanso",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-29",
+  "updated_at": "2026-12-09",
   "language": "pt-BR",
   "tags": [
     "03-features",
@@ -26,6 +26,12 @@
     "src/components/workouts/completion-dialog.tsx",
     "src/components/workouts/rest-timer.tsx",
     "shared/student-execution.ts",
+    "shared/training-methods.ts",
+    "backend-php/src/TrainingMethods.php",
+    "backend-php/generated/contracts.json",
+    "tests/personal/biset-undo.test.ts",
+    "tests/personal/browser/execution-carousel.spec.ts",
+    "backend-php/tests/plan-lifecycle.php",
     "shared/workouts.ts",
     "shared/workout-execution.ts",
     "shared/load-evolution.ts",
@@ -46,7 +52,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -89,6 +95,14 @@ O comportamento anterior gravava a série no clique e compensava visualmente o c
 | finish natural ou Pular | Confirma uma série e sua amostra; remove pending |
 | cancel / Desfazer | Cancela apenas a marcação pendente, sem alterar séries anteriores |
 | undo / Desfazer última série | Reverte a última série confirmada daquele exercício e sua amostra |
+
+### Desfazer a rodada do bi-set
+
+No treino principal, bi-sets explícitos e pares legados com marcação conjunta apresentam um único botão Desfazer última série do bi-set, no card do grupo. Não é necessário navegar pelos participantes. A ação também atende bi-sets explícitos com marcação individual, sem modificar a escolha do professor para registrar as séries. Preparação e combinações livres individuais preservam seus controles por exercício.
+
+A rodada mais recente é desfeita em uma única transação: quando ambos estão no mesmo número de séries, reverte uma série de cada; se a rodada está incompleta, reverte apenas os participantes adiantados. Durante o descanso desse bi-set, cancela a marcação pendente e reverte os participantes já confirmados na mesma rodada, preservando a rodada anterior. O descanso perde o controle individual Desfazer para manter somente o botão do grupo; outros controles continuam disponíveis. Descanso de outro exercício bloqueia a ação.
+
+O comando undo recebe opcionalmente undoGroup, uma lista de dois IDs e suas versões. Express e PHP validam conta, sessão ativa, vínculo, prescrição/revisão, tipo do grupo e as versões dos dois participantes antes de gravar. Versões divergentes não alteram nenhum membro. operationId torna a repetição após perda da resposta idempotente; o estado e as amostras anteriores são preservados. O frontend guarda a operação pendente no mecanismo existente de recuperação, aplica groupProgress e volta ao primeiro exercício liberado. Desfazer a última rodada abre novamente a execução em vez de manter a finalização. Não há alteração de schema ou migração.
 
 A carga é capturada do valor confirmado pelo aluno na data e assinatura válidas no momento de start. Alterar o campo enquanto há uma marcação pendente não muda retroativamente essa carga. Cancelar não adiciona amostras; desfazer uma série confirmada remove sua amostra. completionLoads mantém a regra de maior carga efetivamente confirmada; snapshot, gráficos, planilha, feedbacks, calendário e contagem de execuções usam os registros persistidos existentes.
 

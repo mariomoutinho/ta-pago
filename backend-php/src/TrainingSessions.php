@@ -86,11 +86,17 @@ trait TrainingSessions {
     }
     private function trainingCommand(string $id,array $body): array {
         $d=$this->validation->parse('executionCommandSchema',$body);$this->db->query('SELECT id FROM User WHERE id=? FOR UPDATE',[$this->user['id']]);$s=$this->db->one('TrainingSession','activeKey=?',[$this->user['id']],true);ensure($s&&$s['id']===($d['sessionId']??null),'Inicie ou retome a sessão correta.',409);$now=floor(microtime(true)*1000);
-        $old=$s['progress'][$id]??null;if(($old['lastOperation']??null)===$d['operationId'])return ['progress'=>$old,'serverNow'=>$now,'sessionStatus'=>$s['status']];
+        $old=$s['progress'][$id]??null;if(($old['lastOperation']??null)===$d['operationId'])return ['progress'=>$old,...(isset($d['undoGroup'])?['groupProgress'=>(object)$s['progress']]:[]),'serverNow'=>$now,'sessionStatus'=>$s['status']];
         ensure($s['status']==='IN_PROGRESS'||($s['status']==='AWAITING_FINALIZATION'&&$d['action']==='undo'),'Retome o treino antes de registrar séries.',409);
         $stored=$this->db->required('WorkoutExercise','id=? AND workoutId=? AND deletedAt IS NULL',[$id,$s['workoutId']]);$w=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$s['workoutId']]);$plan=$this->db->required('WorkoutPlan',"id=? AND status='ativo' AND publishedAt IS NOT NULL",[$w['planId']]);$student=$this->student($plan['studentId'],true);ensure($student['linkStatus']==='active','Vínculo encerrado',403);ensure($plan['revision']===$s['revision']&&$d['revision']===$s['revision'],'Prescrição alterada. Encerre esta sessão antes de iniciar o treino atualizado.',409);
         $items=$this->sessionSource($s);$matches=array_values(array_filter($items,fn($i)=>$i['id']===$id));ensure((bool)$matches,'Exercício não encontrado',404);$item=$matches[0];$rows=$item['series']?:[['sets'=>$item['sets']??1,'restSeconds'=>$item['restSeconds']??0]];
         $old=$old??['prescription'=>$this->progressPrescription($item),'date'=>$s['localDate'],'completedSets'=>array_fill(0,count($rows),0),'version'=>0,'loadSamples'=>[],'repetitionSamples'=>[]];ensure($old['version']===$d['version'],'Progresso atualizado. Atualize o treino.',409);
+        if(isset($d['undoGroup'])){
+            $members=array_values(array_filter($items,fn($other)=>!empty($item['groupId'])&&($other['groupId']??null)===$item['groupId']));
+            $progress=TrainingMethods::undoBiset($members,$s['progress'],$d,$id);
+            $this->db->update('TrainingSession',$s['id'],['progress'=>$progress,'status'=>'IN_PROGRESS']);
+            return ['progress'=>$progress[$id],'groupProgress'=>(object)$progress,'serverNow'=>$now,'sessionStatus'=>'IN_PROGRESS'];
+        }
         $next=$old;$next['version']++;$next['lastOperation']=$d['operationId'];$next['pending']=$next['pending']??null;
         $confirm=function(array $pending)use(&$next){$r=$pending['row'];$next['loadSamples'][$r][]=$pending['load'];$next['repetitionSamples'][$r][]=$pending['repetitions']??null;$next['completedSets']=$pending['next'];$next['pending']=null;$next['dropStage']=0;};
         if($d['action']==='start'){

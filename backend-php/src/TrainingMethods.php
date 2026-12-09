@@ -4,6 +4,26 @@ namespace TaPago;
 
 /** Paridade de domínio com shared/training-methods.ts; legado sem classificação. */
 final class TrainingMethods {
+    public static function undoBiset(array $members,array $progress,array $command,string $anchor): array {
+        $explicit=count($members)===2;$legacy=$explicit;$together=true;
+        foreach($members as $member){
+            ensure(!empty($member['groupId'])&&$member['groupId']===$members[0]['groupId']&&($member['stage']??'main')==='main','Desfazer conjunto disponível somente para bi-set.',409);
+            $explicit=$explicit&&($member['combination']['method']??null)==='bi-set';$legacy=$legacy&&empty($member['combination']);$together=$together&&($member['groupCompletionMode']??null)!=='individual';
+        }
+        ensure($command['action']==='undo'&&($explicit||($legacy&&$together)),'Desfazer conjunto disponível somente para bi-set.',409);
+        foreach($progress as $id=>$value)ensure(empty($value['pending'])||in_array($id,array_column($members,'id'),true),'Encerre o descanso antes de desfazer.',409);
+        $versions=array_column($command['undoGroup']??[],'version','id');ensure(count($versions)===count($members),'Progresso atualizado. Atualize o treino.',409);
+        foreach($members as $member)ensure(isset($versions[$member['id']])&&$versions[$member['id']]===($progress[$member['id']]['version']??0),'Progresso atualizado. Atualize o treino.',409);
+        $counts=array_map(fn($member)=>array_sum($progress[$member['id']]['pending']['next']??$progress[$member['id']]['completedSets']??[]),$members);$maximum=max($counts);ensure($maximum>0,'Nenhuma série confirmada para desfazer.',409);$changed=[];
+        foreach(array_reverse($members) as $member){$id=$member['id'];if(array_sum($progress[$id]['pending']['next']??$progress[$id]['completedSets']??[])!==$maximum)continue;
+            $value=$progress[$id];
+            if(!empty($value['pending']))$value['pending']=null;
+            else {$row=null;foreach($value['completedSets'] as $r=>$count)if($count>0)$row=$r;
+                $value['completedSets'][$row]--;if(isset($value['loadSamples'][$row]))array_pop($value['loadSamples'][$row]);if(isset($value['repetitionSamples'][$row]))array_pop($value['repetitionSamples'][$row]);}
+            $value['version']++;$value['lastOperation']=$command['operationId'];$progress[$id]=$value;$changed[]=$id;
+        }
+        ensure(in_array($anchor,$changed,true),'Selecione a última série do bi-set.',409);return $progress;
+    }
     public static function sets(array $item): int { return $item['series'] ? (int)array_sum(array_column($item['series'],'sets')) : ($item['sets']??1); }
     public static function validate(array $items): void {
         $groups=[];

@@ -32,6 +32,39 @@ async function fixture(page: Page, teacher: BrowserContext, count: number, metho
 const counter=(page:Page,n:number,remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício ${n}: ${remaining} restantes`,exact:true});
 const position=(page:Page,n:number,_total:number)=>page.locator(`[data-execution-panel][data-execution-position="${n}"][data-execution-visible="true"]`);
 
+for(const scenario of [{method:'bi-set' as const,together:true},{method:'bi-set' as const,together:false},{method:undefined,together:true}])test(`um botão desfaz a rodada do bi-set ${scenario.method??'antigo'} ${scenario.together?'conjunto':'individual'}`,async({page,browser})=>{
+  const teacher=await browser.newContext();try{
+    await page.setViewportSize({width:390,height:844});const {workout,state}=await fixture(page,teacher,2,scenario.method,3,0,false,false,scenario.together,true,0);
+    const group=page.getByRole('button',{name:'Registrar série de Exercício 1 + Exercício 2: 3 restantes',exact:true});
+    for(let round=0;round<2;round++){
+      if(scenario.together)await page.getByRole('button',{name:`Registrar série de Exercício 1 + Exercício 2: ${3-round} restantes`,exact:true}).click();
+      else {await counter(page,1,3-round).click();await counter(page,2,3-round).click();}
+      if(round===0)await page.waitForTimeout(460);
+    }
+    const undo=page.getByRole('button',{name:'Desfazer última série do bi-set',exact:true});await expect(undo).toHaveCount(1);await expect(page.getByRole('button',{name:/Desfazer última série de Exercício/})).toHaveCount(0);
+    const commands:any[]=[];page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/execution'))commands.push(request.postDataJSON());});
+    await undo.dblclick();
+    await expect.poll(async()=>{const saved=await state();return workout.exercises.map((item:any)=>saved.progress[item.id]?.completedSets[0]);}).toEqual([1,1]);
+    expect(commands.filter(command=>command.undoGroup)).toHaveLength(1);
+    let saved=await state();for(const item of workout.exercises)expect(saved.progress[item.id].loadSamples[0]).toHaveLength(1);
+    await page.reload();await page.getByRole('button',{name:'Expandir todos',exact:true}).click();await expect(undo).toBeEnabled();
+    // Perda da resposta depois do commit: atualizar repete a mesma operação sem retirar outra série.
+    let lose=true;await page.route('**/api/me/workout-exercises/*/execution',async route=>{if(lose&&route.request().postDataJSON()?.undoGroup){lose=false;await route.fetch();return route.abort('failed');}return route.continue();});
+    await undo.click();await expect(page.getByRole('button',{name:'Atualizar treino',exact:true})).toBeVisible();await page.getByRole('button',{name:'Atualizar treino',exact:true}).click();
+    await expect.poll(async()=>{const result=await state();return workout.exercises.map((item:any)=>result.progress[item.id]?.completedSets[0]);}).toEqual([0,0]);
+    await expect(undo).toHaveCount(0);saved=await state();expect(saved.session.status).toBe('IN_PROGRESS');expect(saved.active).toBeNull();await expect(group).toHaveCount(scenario.together?1:0);
+  }finally{await teacher.close();}
+});
+
+test('um botão desfaz o bi-set durante o descanso e cancela a rodada inteira',async({page,browser})=>{
+ const teacher=await browser.newContext();try{
+  await page.setViewportSize({width:390,height:844});const {workout,state}=await fixture(page,teacher,2,'bi-set',3,0,false,false,true,true,60);
+  await page.getByRole('button',{name:'Registrar série de Exercício 1 + Exercício 2: 3 restantes',exact:true}).click();await expect(page.getByRole('timer')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Desfazer',exact:true})).toHaveCount(0);const undo=page.getByRole('button',{name:'Desfazer última série do bi-set',exact:true});await expect(undo).toBeEnabled();await undo.click();
+  await expect(page.getByRole('timer')).toHaveCount(0);await expect(undo).toHaveCount(0);const saved=await state();for(const item of workout.exercises){expect(saved.progress[item.id]?.completedSets??[0]).toEqual([0]);expect(saved.progress[item.id]?.pending??null).toBeNull();}
+ }finally{await teacher.close();}
+});
+
 for (const theme of ['light','dark']) for (const count of [2,3,5]) test(`navegação integrada mostra vizinhos e extremidades com ${count} cards em ${theme}`, async ({page,browser}) => {
   const teacher=await browser.newContext();
   try {
@@ -211,7 +244,7 @@ for(const theme of ['light','dark']) test(`carrossel bi-set compacto, dados, aju
     await page.screenshot({path:`data/execution-carousel-biset-first-${theme}.png`,fullPage:true});
     await counter(page,1,3).click();await expect(position(page,2,2)).toBeVisible();await expect(page.getByRole('timer')).toHaveCount(0);
     let saved=await state();expect(saved.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(saved.progress[workout.exercises[1].id]?.completedSets??[0]).toEqual([0]);
-    await page.getByTestId('exercise-combination-carousel').focus();await page.keyboard.press('ArrowLeft');await first.getByRole('button',{name:'Desfazer última série de Exercício 1',exact:true}).click();await expect(counter(page,1,3)).toBeEnabled();
+    await page.getByTestId('exercise-combination-carousel').focus();await page.keyboard.press('ArrowLeft');await page.getByRole('button',{name:'Desfazer última série do bi-set',exact:true}).click();await expect(counter(page,1,3)).toBeEnabled();
     await counter(page,1,3).click();await expect(position(page,2,2)).toBeVisible();await second.evaluate(element=>element.scrollIntoView({block:'center',inline:'nearest'}));await page.screenshot({path:`data/execution-carousel-biset-second-${theme}.png`,fullPage:true});
     await counter(page,2,3).click();await expect(page.getByRole('timer')).toHaveCount(1);await expect(second.getByRole('button',{name:'Registrar série de Exercício 2: 3 restantes',exact:true})).toBeDisabled();
     await page.getByRole('button',{name:'Pausar',exact:true}).click();await expect(page.getByText('Descanso pausado',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Retomar',exact:true}).click();
