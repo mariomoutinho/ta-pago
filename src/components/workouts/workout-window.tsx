@@ -1,3 +1,4 @@
+import { StudentAlternative } from './student-alternative';
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { Button, Label, Notice } from "@/components/personal/ui";
@@ -19,56 +20,56 @@ import { StudentWorkoutStages } from './student-workout-stages';
 import { EditorToast } from './editor-toast';
 
 export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExercises, addToGroup, student }: {
-  student?: { revision: number; editable: boolean; reload: () => Promise<void> };
-  addToGroup?: (groupId: string) => void;
-  saveSeries?: (index: number, rows: SeriesRow[]) => Promise<void>;
-  saveExercises?: (items: Prescription[], operation: WorkoutChange) => Promise<void>;
-  workout: WorkoutData; close: () => void; edit?: () => void; add?: () => void;
+ student?: { revision: number; editable: boolean; reload: () => Promise<void> };
+ addToGroup?: (groupId: string) => void;
+ saveSeries?: (index: number, rows: SeriesRow[]) => Promise<void>;
+ saveExercises?: (items: Prescription[], operation: WorkoutChange) => Promise<void>;
+ workout: WorkoutData; close: () => void; edit?: () => void; add?: () => void;
 }) {
-  const [optimistic, setOptimistic] = useState<WorkoutData | null>(null);
-  const current = optimistic ?? workout;
-  const savingLoads = useRef(new Set<string>());
-  const [loadsBusy, setLoadsBusy] = useState(false);
-  const progress=useStudentProgress(current,student,loadsBusy);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const lock = useRef(false);
-  const dirty = useRef(new Set<string>());
-  const [hasDirty, setHasDirty] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  async function change(items: Prescription[], operation: WorkoutChange) {
-    if (lock.current) throw new Error("Aguarde o salvamento atual.");
-    lock.current = true; setBusy(true); setError(""); setSuccess("");
-    setOptimistic({ ...current, exercises: items });
-    try {
-      await saveExercises?.(items, operation);
-      setSuccess(operation === "order" ? "Ordem salva." : operation === "combine" ? "Exercícios combinados." : operation === "separate" ? "Exercícios separados." : operation === "delete" ? "Exercícios removidos deste treino." : "Treino atualizado.");
-    } catch (e) { setOptimistic(null); setError(message(e)); throw e; }
-    finally { setOptimistic(null); lock.current = false; setBusy(false); }
-  }
-  return <WorkoutScreen hideHeader={!!student} prescription={!!editing} title={editing ? "Editar prescrição" : current.name} backLabel={editing ? "Voltar ao treino" : "Voltar aos treinos"} back={() => { if (!busy) { if (editing) setEditing(null); else close(); } }}>
-    <View style={{ gap: 12 }}>
-      {progress.header}
-      {student && <StudentPageHeader compact title={current.name} back={close} backLabel="Voltar à rotina" />}
-      {!student && !!current.subtitle && <Label bold>{current.subtitle}</Label>}
-      <WorkoutGuidance instructions={[current.subtitle, current.instructions].filter(Boolean).join('\n\n')} />
-      <Notice error>{error}</Notice>{!student && <EditorToast message={success} />}
-      {progress.notice}
-      {!current.exercises.length && <Notice>Este treino ainda não possui exercícios. Adicione exercícios pela biblioteca.</Notice>}
-      {student ? !progress.hideExercises && <StudentWorkoutStages compactCompletion={item => progress.completion(item, true)} counts={progress.counts} startPreparation={progress.startPreparation} sessionRunning={progress.sessionRunning} busy={progress.busy} items={current.exercises} completion={progress.completion} summary={progress.summary} navigation={progress.navigation} expected={progress.expected} finished={progress.finished} pendingId={progress.pendingId} rest={progress.inline} undo={progress.undo} details={(item, context) => <StudentPrescription context={context} draftKey={progress.draftKey} sessionId={progress.sessionId} sessionRunning={progress.sessionRunning} repetitionValue={progress.repetitionValue} item={item} {...student} repetitions={progress.repetitions} completedSets={progress.counts(item)} progressBusy={progress.busy} savingChange={saving => { const key = exerciseKey(item); if(saving)savingLoads.current.add(key); else savingLoads.current.delete(key); setLoadsBusy(savingLoads.current.size>0); }} />} /> : <View style={editing ? { display: "none" } : undefined}><WorkoutExerciseList items={current.exercises} disabled={busy || hasDirty || !!editing} change={saveExercises ? change : undefined} editItem={saveExercises ? setEditing : undefined} addToGroup={addToGroup} normalActions={(edit || add) && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {edit && <Button disabled={busy || hasDirty || !!editing} variant="secondary" onPress={edit}>Editar e reordenar</Button>}
-        {add && <Button disabled={busy || hasDirty || !!editing} onPress={add}>Adicionar exercício</Button>}
-      </View>} summary={!student ? item => <ProfessionalExerciseSummary item={item} workoutId={current.id ?? current.name} disabled={busy || hasDirty || !!editing} /> : undefined} details={(item, index) => saveSeries ? <>
-        {item.exercise && <ExerciseDetails exercise={item.exercise} compact />}
-        {!!item.notes && <Notice>{item.notes}</Notice>}
-        {item.alternativeExercise && <Notice>{"Alternativa: " + item.alternativeExercise.name}</Notice>}
-        <SeriesEditor item={item} disabled={busy || !!editing} onDirty={value => { const key = exerciseKey(item); if (value) dirty.current.add(key); else dirty.current.delete(key); setHasDirty(dirty.current.size > 0); }} save={rows => saveSeries(index, rows)} />
-      </> : <PrescriptionView item={item} />} /></View>}
-      {editing && <PrescriptionForm item={current.exercises.find(item => exerciseKey(item) === editing)!} cancel={() => setEditing(null)} done={async item => { await change(current.exercises.map(previous => exerciseKey(previous) === editing ? item : previous), "edit"); setEditing(null); }} />}
-      {progress.dialog}
-      <WorkoutFeedbacks workout={current} canSend={!!student?.editable} reload={student?.reload ?? (async()=>{})} executionView={!!student} />
-      {progress.footer}
-    </View>
-  </WorkoutScreen>;
+ const [optimistic, setOptimistic] = useState<WorkoutData | null>(null);
+ const current = optimistic ?? workout;
+ const savingLoads = useRef(new Set<string>());
+ const [loadsBusy, setLoadsBusy] = useState(false);
+ const progress=useStudentProgress(current,student,loadsBusy);
+ const [editing, setEditing] = useState<string | null>(null);
+ const [busy, setBusy] = useState(false);
+ const lock = useRef(false);
+ const dirty = useRef(new Set<string>());
+ const [hasDirty, setHasDirty] = useState(false);
+ const [error, setError] = useState("");
+ const [success, setSuccess] = useState("");
+ async function change(items: Prescription[], operation: WorkoutChange) {
+  if (lock.current) throw new Error("Aguarde o salvamento atual.");
+  lock.current = true; setBusy(true); setError(""); setSuccess("");
+  setOptimistic({ ...current, exercises: items });
+  try {
+   await saveExercises?.(items, operation);
+   setSuccess(operation === "order" ? "Ordem salva." : operation === "combine" ? "Exercícios combinados." : operation === "separate" ? "Exercícios separados." : operation === "delete" ? "Exercícios removidos deste treino." : "Treino atualizado.");
+  } catch (e) { setOptimistic(null); setError(message(e)); throw e; }
+  finally { setOptimistic(null); lock.current = false; setBusy(false); }
+ }
+ return <WorkoutScreen hideHeader={!!student} prescription={!!editing} title={editing ? "Editar prescrição" : current.name} backLabel={editing ? "Voltar ao treino" : "Voltar aos treinos"} back={() => { if (!busy) { if (editing) setEditing(null); else close(); } }}>
+  <View style={{ gap: 12 }}>
+   {progress.header}
+   {student && <StudentPageHeader compact title={current.name} back={close} backLabel="Voltar à rotina" />}
+   {!student && !!current.subtitle && <Label bold>{current.subtitle}</Label>}
+   <WorkoutGuidance instructions={[current.subtitle, current.instructions].filter(Boolean).join('\n\n')} />
+   <Notice error>{error}</Notice>{!student && <EditorToast message={success} />}
+   {progress.notice}
+   {!current.exercises.length && <Notice>Este treino ainda não possui exercícios. Adicione exercícios pela biblioteca.</Notice>}
+   {student ? !progress.hideExercises && <StudentWorkoutStages compactCompletion={item => progress.completion(item, true)} counts={progress.counts} startPreparation={progress.startPreparation} sessionRunning={progress.sessionRunning} busy={progress.busy} items={current.exercises} completion={progress.completion} summary={progress.summary} navigation={progress.navigation} expected={progress.expected} finished={progress.finished} pendingId={progress.pendingId} rest={progress.inline} undo={progress.undo} details={(item, context) => {const Component=item.alternativeExercise&&!item.dropSet?StudentAlternative:StudentPrescription;return <Component completion={progress.completion} select={progress.selectAlternative} values={progress.alternativeValues} context={context} draftKey={progress.draftKey} sessionId={progress.sessionId} sessionRunning={progress.sessionRunning} repetitionValue={progress.repetitionValue} item={item} {...student} repetitions={progress.repetitions} completedSets={progress.counts(item)} progressBusy={progress.busy} savingChange={saving => { const key = exerciseKey(item); if(saving)savingLoads.current.add(key); else savingLoads.current.delete(key); setLoadsBusy(savingLoads.current.size>0); }} />;}} /> : <View style={editing ? { display: "none" } : undefined}><WorkoutExerciseList items={current.exercises} disabled={busy || hasDirty || !!editing} change={saveExercises ? change : undefined} editItem={saveExercises ? setEditing : undefined} addToGroup={addToGroup} normalActions={(edit || add) && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    {edit && <Button disabled={busy || hasDirty || !!editing} variant="secondary" onPress={edit}>Editar e reordenar</Button>}
+    {add && <Button disabled={busy || hasDirty || !!editing} onPress={add}>Adicionar exercício</Button>}
+   </View>} summary={!student ? item => <ProfessionalExerciseSummary item={item} workoutId={current.id ?? current.name} disabled={busy || hasDirty || !!editing} /> : undefined} details={(item, index) => saveSeries ? <>
+    {item.exercise && <ExerciseDetails exercise={item.exercise} compact />}
+    {!!item.notes && <Notice>{item.notes}</Notice>}
+    {item.alternativeExercise && <Notice>{"Alternativa: " + item.alternativeExercise.name}</Notice>}
+    <SeriesEditor item={item} disabled={busy || !!editing} onDirty={value => { const key = exerciseKey(item); if (value) dirty.current.add(key); else dirty.current.delete(key); setHasDirty(dirty.current.size > 0); }} save={rows => saveSeries(index, rows)} />
+   </> : <PrescriptionView item={item} />} /></View>}
+   {editing && <PrescriptionForm item={current.exercises.find(item => exerciseKey(item) === editing)!} cancel={() => setEditing(null)} done={async item => { await change(current.exercises.map(previous => exerciseKey(previous) === editing ? item : previous), "edit"); setEditing(null); }} />}
+   {progress.dialog}
+   <WorkoutFeedbacks workout={current} canSend={!!student?.editable} reload={student?.reload ?? (async()=>{})} executionView={!!student} />
+   {progress.footer}
+  </View>
+ </WorkoutScreen>;
 }

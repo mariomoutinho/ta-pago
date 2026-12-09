@@ -55,7 +55,10 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
       if(!item)throw new HttpError(404,'Prescrição não encontrada');
       if(item.workout.plan.revision!==data.revision)throw new HttpError(409,'O professor atualizou o treino. Abra novamente antes de salvar.');
       if(data.loads.length!==Math.max(1,(item.series as unknown[]).length))throw new HttpError(400,'Quantidade de cargas inválida');
-      const value={prescription:loadPrescription(item),date:brazilToday(),loads:data.loads};
+      const old=item.studentLoads as Prescription['studentLoads'];
+      const alt=data.performedExerciseId&&data.performedExerciseId!==item.exerciseId;
+      if(alt&&data.performedExerciseId!==item.alternativeExerciseId)throw new HttpError(400,'Alternativa não autorizada');
+      const value=alt?{prescription:loadPrescription(item),date:brazilToday(),loads:old?.prescription===loadPrescription(item)?old.loads:[],alternative:{exerciseId:data.performedExerciseId!,prescription:JSON.stringify(item.alternativeConfiguration??null),loads:data.loads}}:{prescription:loadPrescription(item),date:brazilToday(),loads:data.loads,...(old?.alternative?{alternative:old.alternative}:{})};
       await tx.workoutExercise.update({where:{id:item.id},data:{studentLoads:value}});return value;
     });res.json(saved);
   });
@@ -357,11 +360,11 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
           if (prescriptionId)
             await tx.workoutExercise.update({
               where: { id: prescriptionId },
-              data: { ...fields, combination: fields.combination ?? DbNull, dropSet: fields.dropSet ?? DbNull, groupId: fields.groupId ?? null, groupCompletionMode: fields.groupCompletionMode ?? null, orderIndex: position },
+              data: { ...fields, alternativeConfiguration: fields.alternativeConfiguration ?? DbNull, combination: fields.combination ?? DbNull, dropSet: fields.dropSet ?? DbNull, groupId: fields.groupId ?? null, groupCompletionMode: fields.groupCompletionMode ?? null, orderIndex: position },
             });
           else
             await tx.workoutExercise.create({
-              data: { ...fields, combination: fields.combination ?? DbNull, dropSet: fields.dropSet ?? DbNull, groupId: fields.groupId ?? null, groupCompletionMode: fields.groupCompletionMode ?? null, orderIndex: position, workoutId: workout.id },
+              data: { ...fields, alternativeConfiguration: fields.alternativeConfiguration ?? DbNull, combination: fields.combination ?? DbNull, dropSet: fields.dropSet ?? DbNull, groupId: fields.groupId ?? null, groupCompletionMode: fields.groupCompletionMode ?? null, orderIndex: position, workoutId: workout.id },
             });
         }
       }

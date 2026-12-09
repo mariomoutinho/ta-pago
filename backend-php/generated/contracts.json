@@ -896,6 +896,53 @@
       "rpe"
     ]
   },
+  "alternativeConfigurationSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "instructions": {
+        "default": "",
+        "type": "string",
+        "maxLength": 10000
+      },
+      "custom": {
+        "default": false,
+        "type": "boolean"
+      },
+      "repetitions": {
+        "default": "",
+        "type": "string",
+        "pattern": "^(?:\\d+(?:\\s*[-–]\\s*\\d+)?)?$"
+      },
+      "load": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "durationSeconds": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
   "catalogOrganizeSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -1069,6 +1116,23 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "performedExerciseId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 191
+      },
+      "load": {
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "sessionId": {
         "type": "string",
         "minLength": 8,
@@ -1483,6 +1547,59 @@
                       {
                         "type": "string",
                         "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "alternativeConfiguration": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "instructions": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 10000
+                          },
+                          "custom": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "repetitions": {
+                            "default": "",
+                            "type": "string",
+                            "pattern": "^(?:\\d+(?:\\s*[-–]\\s*\\d+)?)?$"
+                          },
+                          "load": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "durationSeconds": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
                       },
                       {
                         "type": "null"
@@ -2151,6 +2268,59 @@
           }
         ]
       },
+      "alternativeConfiguration": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "instructions": {
+                "default": "",
+                "type": "string",
+                "maxLength": 10000
+              },
+              "custom": {
+                "default": false,
+                "type": "boolean"
+              },
+              "repetitions": {
+                "default": "",
+                "type": "string",
+                "pattern": "^(?:\\d+(?:\\s*[-–]\\s*\\d+)?)?$"
+              },
+              "load": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "durationSeconds": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "series": {
         "default": [],
         "maxItems": 50,
@@ -2744,6 +2914,11 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "performedExerciseId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 191
+      },
       "revision": {
         "type": "integer",
         "exclusiveMinimum": 0,
@@ -3086,6 +3261,59 @@
                 {
                   "type": "string",
                   "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "alternativeConfiguration": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "instructions": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 10000
+                    },
+                    "custom": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "repetitions": {
+                      "default": "",
+                      "type": "string",
+                      "pattern": "^(?:\\d+(?:\\s*[-–]\\s*\\d+)?)?$"
+                    },
+                    "load": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "durationSeconds": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 },
                 {
                   "type": "null"
@@ -3512,6 +3740,59 @@
                 {
                   "type": "string",
                   "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "alternativeConfiguration": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "instructions": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 10000
+                    },
+                    "custom": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "repetitions": {
+                      "default": "",
+                      "type": "string",
+                      "pattern": "^(?:\\d+(?:\\s*[-–]\\s*\\d+)?)?$"
+                    },
+                    "load": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "durationSeconds": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 },
                 {
                   "type": "null"
@@ -4774,6 +5055,59 @@
                       {
                         "type": "string",
                         "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "alternativeConfiguration": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "instructions": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 10000
+                          },
+                          "custom": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "repetitions": {
+                            "default": "",
+                            "type": "string",
+                            "pattern": "^(?:\\d+(?:\\s*[-–]\\s*\\d+)?)?$"
+                          },
+                          "load": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "durationSeconds": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
                       },
                       {
                         "type": "null"

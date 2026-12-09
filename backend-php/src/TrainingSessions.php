@@ -26,9 +26,14 @@ trait TrainingSessions {
         $exercises=[];$loads=[];
         foreach($this->sessionSource($s) as $item){$p=$s['progress'][$item['id']]??[];$sets=[];$modes=[];
             foreach($item['series']?:[['sets'=>$item['sets']??1,'repetitions'=>$item['repetitions']??'']] as $r=>$row){$mode=$this->loadMode($row['type']??null);
-                for($i=0;$i<min($row['sets'],$p['completedSets'][$r]??0);$i++){$load=$mode?($p['loadSamples'][$r][$i]??null):null;$sets[]=['repetitions'=>$p['repetitionSamples'][$r][$i]??null,'prescribedRepetitions'=>$row['repetitions']??'','load'=>$load];if(is_numeric($load))$modes[$mode]=isset($modes[$mode])?max($modes[$mode],$load):$load;}}
+                for($i=0;$i<min($row['sets'],$p['completedSets'][$r]??0);$i++){
+                    $record=$p['executionSamples'][$r][$i]??null;$load=$mode?($p['loadSamples'][$r][$i]??null):null;
+                    $set=['repetitions'=>$p['repetitionSamples'][$r][$i]??null,'prescribedRepetitions'=>$record['prescribedRepetitions']??$row['repetitions']??'','load'=>$load];
+                    if($record)$set=[...$set,'performedExerciseId'=>$record['performedExerciseId'],'performedName'=>$record['name'],'alternativeExerciseId'=>$record['alternativeExerciseId'],'completedAt'=>$record['completedAt'],'durationSeconds'=>$record['durationSeconds'],'row'=>$r,'set'=>$i+1];$sets[]=$set;
+                    if(is_numeric($load)){$eid=$record['performedExerciseId']??$item['exerciseId'];$key=$eid.':'.$mode;$modes[$key]=['prescriptionId'=>$item['id'],'exerciseId'=>$eid,'name'=>$record['name']??$item['exercise']['name'],'mode'=>$mode,'load'=>max($modes[$key]['load']??0,$load)];}
+                }}
             if($sets)$exercises[]=['prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'],'sets'=>$sets];
-            foreach($modes as $mode=>$load)$loads[]=['prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'],'mode'=>$mode,'load'=>$load];
+            foreach($modes as $value)$loads[]=$value;
         }return ['snapshot'=>['version'=>1,'exercises'=>$exercises],'loads'=>$loads];
     }
     private function trainingRemove(string $id,bool $deleteFromFeed=false): void {
@@ -98,14 +103,18 @@ trait TrainingSessions {
             return ['progress'=>$progress[$id],'groupProgress'=>(object)$progress,'serverNow'=>$now,'sessionStatus'=>'IN_PROGRESS'];
         }
         $next=$old;$next['version']++;$next['lastOperation']=$d['operationId'];$next['pending']=$next['pending']??null;
-        $confirm=function(array $pending)use(&$next){$r=$pending['row'];$next['loadSamples'][$r][]=$pending['load'];$next['repetitionSamples'][$r][]=$pending['repetitions']??null;$next['completedSets']=$pending['next'];$next['pending']=null;$next['dropStage']=0;};
+        $confirm=function(array $pending)use(&$next){$r=$pending['row'];$next['loadSamples'][$r][]=$pending['load'];$next['repetitionSamples'][$r][]=$pending['repetitions']??null;while(count($next['executionSamples'][$r]??[])<($next['completedSets'][$r]??0))$next['executionSamples'][$r][]=null;$next['executionSamples'][$r][]=$pending['execution']??null;$next['completedSets']=$pending['next'];$next['pending']=null;$next['dropStage']=0;};
         if($d['action']==='start'){
-            ensure(!$next['pending'],'Há uma série pendente.',409);$hasOther=false;foreach($items as $other){if($other['id']===$id)continue;$p=$s['progress'][$other['id']]??[];ensure(empty($p['pending']),'Encerre a série pendente primeiro.',409);foreach($other['series']?:[['sets'=>$other['sets']??1]] as $r=>$row)if(($p['completedSets'][$r]??0)<$row['sets'])$hasOther=true;}
+            $performed=TrainingMethods::performed($item,$d['performedExerciseId']??null);ensure(!$next['pending'],'Há uma série pendente.',409);$hasOther=false;foreach($items as $other){if($other['id']===$id)continue;$p=$s['progress'][$other['id']]??[];ensure(empty($p['pending']),'Encerre a série pendente primeiro.',409);foreach($other['series']?:[['sets'=>$other['sets']??1]] as $r=>$row)if(($p['completedSets'][$r]??0)<$row['sets'])$hasOther=true;}
             $row=null;foreach($rows as $r=>$value)if(($next['completedSets'][$r]??0)<$value['sets']){$row=$r;break;}ensure($row!==null,'Exercício já concluído.',409);$counts=$next['completedSets'];$counts[$row]++;$remaining=array_sum(array_column($rows,'sets'))-array_sum($counts);$seconds=$remaining?($rows[$row]['restSeconds']??0):($hasOther?($item['restSeconds']??$rows[$row]['restSeconds']??0):0);
             $policy=TrainingMethods::policy($items,$item,$s['progress']);if($policy){ensure($policy['allowed'],'Siga a ordem da série combinada.',409);$seconds=$policy['restSeconds'];}
             $dropPending=!empty($item['dropSet'])&&($next['dropStage']??0)<count($item['dropSet']['stages'])-1;
             $saved=$stored['studentLoads'];$load=($saved['prescription']??null)===$this->loadPrescription($stored)?($saved['loads'][$row]??null):null;
-            $pending=['id'=>$d['operationId'],'row'=>$row,'next'=>$counts,'load'=>$load,'repetitions'=>$d['repetitions']??null,'durationMs'=>$seconds*1000,'deadline'=>$now+$seconds*1000,'pausedMs'=>null,'kind'=>$remaining?'series':'exercise'];if($dropPending)$next['dropStage']=($next['dropStage']??0)+1;elseif(!$seconds)$confirm($pending);else $next['pending']=$pending;
+            if(($performed['exerciseId']??null)!==$item['exerciseId'])$load=($saved['alternative']['exerciseId']??null)===$performed['exerciseId']&&($saved['alternative']['prescription']??null)===encode($item['alternativeConfiguration']??null)?($saved['alternative']['loads'][$row]??null):null;
+            if(array_key_exists('load',$d))$load=$d['load'];
+            $performedRow=$performed['series'][$row]??$performed;
+            $execution=['performedExerciseId'=>$performed['exerciseId'],'name'=>$performed['exercise']['name']??'Exercício','alternativeExerciseId'=>$performed['exerciseId']===$item['exerciseId']?null:$performed['exerciseId'],'load'=>$load,'repetitions'=>$d['repetitions']??null,'durationSeconds'=>$performedRow['durationSeconds']??$performed['durationSeconds']??null,'prescribedRepetitions'=>$performedRow['repetitions']??'','completedAt'=>now(),'row'=>$row,'set'=>$counts[$row]];
+            $pending=['execution'=>$execution,'id'=>$d['operationId'],'row'=>$row,'next'=>$counts,'load'=>$load,'repetitions'=>$d['repetitions']??null,'durationMs'=>$seconds*1000,'deadline'=>$now+$seconds*1000,'pausedMs'=>null,'kind'=>$remaining?'series':'exercise'];if($dropPending)$next['dropStage']=($next['dropStage']??0)+1;elseif(!$seconds)$confirm($pending);else $next['pending']=$pending;
         }elseif($d['action']==='undo'){
             ensure(!$next['pending'],'Cancele primeiro a marcação pendente.',409);
             if(TrainingMethods::policy($items,$item,$s['progress'])!==null){
@@ -115,7 +124,7 @@ trait TrainingSessions {
                 foreach($s['progress'] as $p)ensure(empty($p['pending']),'Encerre o descanso antes de desfazer.',409);
             }
             if(!empty($next['dropStage']))$next['dropStage']--;
-            else { $row=null;foreach($next['completedSets'] as $r=>$count)if($count>0)$row=$r;ensure($row!==null,'Nenhuma série para desfazer.',409);$next['completedSets'][$row]--;if(isset($next['loadSamples'][$row]))array_pop($next['loadSamples'][$row]);if(isset($next['repetitionSamples'][$row]))array_pop($next['repetitionSamples'][$row]); }
+            else { $row=null;foreach($next['completedSets'] as $r=>$count)if($count>0)$row=$r;ensure($row!==null,'Nenhuma série para desfazer.',409);$next['completedSets'][$row]--;if(isset($next['loadSamples'][$row]))array_pop($next['loadSamples'][$row]);if(isset($next['repetitionSamples'][$row]))array_pop($next['repetitionSamples'][$row]);if(isset($next['executionSamples'][$row]))array_pop($next['executionSamples'][$row]); }
         }else{
             $pending=$next['pending'];ensure($pending&&$pending['id']===($d['pendingId']??null),'Descanso atualizado. Atualize o treino.',409);
             if($d['action']==='cancel')$next['pending']=null;if($d['action']==='finish')$confirm($pending);
@@ -136,13 +145,14 @@ trait TrainingSessions {
                 $key=$item['id'];$totals=array_map(fn($row)=>$row['sets'],$item['series']?:[['sets'=>$item['sets']??1]]);
                 $previous=$progress[$key]??['prescription'=>$this->progressPrescription($item),'date'=>$s['localDate'],'completedSets'=>array_fill(0,count($totals),0),'version'=>0];
                 if(empty($previous['pending'])&&empty($previous['dropStage'])&&$previous['completedSets']===$totals)continue;
-                $pending=$previous['pending']??null;$confirmed=$pending['next']??$previous['completedSets'];$loads=[];$repetitions=[];
+                $pending=$previous['pending']??null;$confirmed=$pending['next']??$previous['completedSets'];$loads=[];$repetitions=[];$executions=[];
                 foreach($totals as $row=>$total){$loads[$row]=[];$repetitions[$row]=[];for($index=0;$index<$total;$index++){
                     $existing=$index<($previous['completedSets'][$row]??0);$fromPending=$pending&&$row===$pending['row']&&$index<($confirmed[$row]??0)&&!$existing;
                     $loads[$row][]=$existing?($previous['loadSamples'][$row][$index]??null):($fromPending?($pending['load']??null):null);
+                    $executions[$row][]=$existing?($previous['executionSamples'][$row][$index]??null):($fromPending?($pending['execution']??null):null);
                     $repetitions[$row][]=$existing?($previous['repetitionSamples'][$row][$index]??null):($fromPending?($pending['repetitions']??null):null);
                 }}
-                $progress[$key]=[...$previous,'completedSets'=>$totals,'pending'=>null,'dropStage'=>0,'version'=>$previous['version']+1,'lastOperation'=>'complete-remaining:'.$key,'loadSamples'=>$loads,'repetitionSamples'=>$repetitions];
+                $progress[$key]=[...$previous,'completedSets'=>$totals,'pending'=>null,'dropStage'=>0,'version'=>$previous['version']+1,'lastOperation'=>'complete-remaining:'.$key,'loadSamples'=>$loads,'repetitionSamples'=>$repetitions,'executionSamples'=>$executions];
             }
             return $this->sessionView($this->db->update('TrainingSession',$id,['progress'=>$progress,'status'=>'AWAITING_FINALIZATION','pausedAt'=>null,'pausedSeconds'=>$s['pausedSeconds']+($s['status']==='PAUSED'?(int)max(0,floor(($now-strtotime($s['pausedAt'])*1000)/1000)):0)]));
         }

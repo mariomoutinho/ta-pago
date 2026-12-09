@@ -4,6 +4,18 @@ namespace TaPago;
 
 /** Paridade de domínio com shared/training-methods.ts; legado sem classificação. */
 final class TrainingMethods {
+    public static function performed(array $item,?string $id=null): array {
+        $id=$id??$item['exerciseId'];if($id===$item['exerciseId'])return $item;
+        ensure($id===($item['alternativeExerciseId']??null)&&!empty($item['alternativeExercise']),'Exercício alternativo não autorizado para esta prescrição.',409);
+        ensure(empty($item['dropSet']),'A alternativa não possui cargas por etapa de drop-set. Utilize o principal ou peça uma prescrição específica.',409);
+        $config=$item['alternativeConfiguration']??[];$custom=!empty($config['custom']);$load=$custom?($config['load']??null):null;
+        $item['exerciseId']=$id;$item['exercise']=$item['alternativeExercise'];$item['load']=$load;$item['notes']=$config['instructions']??'';
+        if($custom&&!empty($config['repetitions']))$item['repetitions']=$config['repetitions'];
+        if($custom&&isset($config['durationSeconds']))$item['durationSeconds']=$config['durationSeconds'];
+        if(!$item['series'])$item['series']=[['sets'=>$item['sets']??1,'repetitions'=>$item['repetitions']??'','restSeconds'=>$item['restSeconds']??null,'durationSeconds'=>$item['durationSeconds']??null]];
+        foreach($item['series'] as &$row){$row['load']=$load;if($custom&&!empty($config['repetitions']))$row['repetitions']=$config['repetitions'];if($custom&&isset($config['durationSeconds'])){$row['durationSeconds']=$config['durationSeconds'];$row['durationSecondsMax']=null;}}unset($row);
+        return $item;
+    }
     /** Nunca realizados primeiro; depois a realização mais antiga, com desempate pela rotina. */
     public static function recommendWorkout(array $ids,array $events): ?array {
         if(!$ids)return null;$latest=[];$counts=array_fill_keys($ids,0);$seen=[];
@@ -30,7 +42,7 @@ final class TrainingMethods {
             $value=$progress[$id];
             if(!empty($value['pending']))$value['pending']=null;
             else {$row=null;foreach($value['completedSets'] as $r=>$count)if($count>0)$row=$r;
-                $value['completedSets'][$row]--;if(isset($value['loadSamples'][$row]))array_pop($value['loadSamples'][$row]);if(isset($value['repetitionSamples'][$row]))array_pop($value['repetitionSamples'][$row]);}
+                $value['completedSets'][$row]--;if(isset($value['loadSamples'][$row]))array_pop($value['loadSamples'][$row]);if(isset($value['repetitionSamples'][$row]))array_pop($value['repetitionSamples'][$row]);if(isset($value['executionSamples'][$row]))array_pop($value['executionSamples'][$row]);}
             $value['version']++;$value['lastOperation']=$command['operationId'];$progress[$id]=$value;$changed[]=$id;
         }
         ensure(in_array($anchor,$changed,true),'Selecione a última série do bi-set.',409);return $progress;

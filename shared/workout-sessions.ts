@@ -4,7 +4,7 @@ import { validLoad, loadMode, type LoadSnapshot } from './load-evolution';
 
 export type SessionExercise = {
   prescriptionId: string; exerciseId: string; name: string;
-  sets: { repetitions: number | null; prescribedRepetitions: string; load: number | null }[];
+  sets: { performedExerciseId?:string; performedName?:string; alternativeExerciseId?:string|null; completedAt?:string; durationSeconds?:number|null; row?:number; set?:number; repetitions: number | null; prescribedRepetitions: string; load: number | null }[];
 };
 export type SessionSnapshot = { version: 1; exercises: SessionExercise[] };
 export type WorkoutSession = {
@@ -19,7 +19,8 @@ export function completionSnapshot(items: Prescription[], date: string): Session
     const progress = item.studentProgress;
     if (!item.id || !item.exercise || progress?.date !== date) return [];
     const sets = initialSeries(item).flatMap((row, i) => Array.from({ length: Math.min(row.sets, progress.completedSets[i] ?? 0) }, (_, j) => ({
-      repetitions: progress.repetitionSamples?.[i]?.[j] ?? null, prescribedRepetitions: row.repetitions,
+      ...(progress.executionSamples?.[i]?.[j]?{performedExerciseId:progress.executionSamples[i][j]!.performedExerciseId,performedName:progress.executionSamples[i][j]!.name,alternativeExerciseId:progress.executionSamples[i][j]!.alternativeExerciseId,completedAt:progress.executionSamples[i][j]!.completedAt,durationSeconds:progress.executionSamples[i][j]!.durationSeconds,row:i,set:j+1}:{}),
+      repetitions: progress.repetitionSamples?.[i]?.[j] ?? null, prescribedRepetitions: progress.executionSamples?.[i]?.[j]?.prescribedRepetitions ?? row.repetitions,
       load: loadMode(row.type) && validLoad(progress.loadSamples?.[i]?.[j]) ? progress.loadSamples![i][j] : null,
     })));
     return sets.length ? [{ prescriptionId: item.id, exerciseId: item.exerciseId, name: item.exercise.name, sets }] : [];

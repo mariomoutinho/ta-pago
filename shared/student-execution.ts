@@ -1,3 +1,5 @@
+import { performedPrescription } from './exercise-alternative';
+import { initialSeries } from './series';
 import type { z } from 'zod';
 import { executionCommandSchema, type Prescription, type PendingSet } from './workouts';
 import { nextSet, undoSet } from './workout-execution';
@@ -33,7 +35,7 @@ export function completeRemainingExecution(item: Prescription, previous: Executi
   const loads = pending ? captureLoadSamples(previous.completedSets, confirmed, previous.loadSamples ?? [], confirmed.map((_, row) => row === pending.row ? pending.load : null)) : previous.loadSamples ?? [];
   const repetitions = pending ? captureLoadSamples(previous.completedSets, confirmed, previous.repetitionSamples ?? [], confirmed.map((_, row) => row === pending.row ? pending.repetitions ?? null : null)) : previous.repetitionSamples ?? [];
   return { ...previous, completedSets: totals, pending: null, dropStage: 0, version: previous.version + 1,
-    lastOperation: `complete-remaining:${item.id}`, loadSamples: captureLoadSamples(confirmed, totals, loads, []), repetitionSamples: captureLoadSamples(confirmed, totals, repetitions, []) };
+    lastOperation: `complete-remaining:${item.id}`, executionSamples: totals.map((count,row)=>Array.from({length:count},(_,index)=>index<(previous.completedSets[row]??0)?previous.executionSamples?.[row]?.[index]??null:pending&&row===pending.row&&index<(confirmed[row]??0)?pending.execution??null:null)), loadSamples: captureLoadSamples(confirmed, totals, loads, []), repetitionSamples: captureLoadSamples(confirmed, totals, repetitions, []) };
 }
 
 /** Transições puras: só finish (ou intervalo zero) altera séries e amostras. */
@@ -45,10 +47,12 @@ export function transitionExecution(item: Prescription, previous: ExecutionProgr
     const captured = next.completedSets.map((_, i) => i === pending.row ? pending.load : null);
     next.loadSamples = captureLoadSamples(next.completedSets, pending.next, next.loadSamples ?? [], captured);
     next.repetitionSamples = captureLoadSamples(next.completedSets, pending.next, next.repetitionSamples ?? [], next.completedSets.map((_,i) => i === pending.row ? pending.repetitions ?? null : null));
+    next.executionSamples = pending.next.map((count,row)=>Array.from({length:count},(_,index)=>index<(next.completedSets[row]??0)?next.executionSamples?.[row]?.[index]??null:pending.execution??null));
     next.completedSets = pending.next; next.pending = null; next.dropStage = 0;
   };
   if (command.action === 'start') {
     if (next.pending) throw new Error('Há uma série pendente. Encerre o descanso atual.');
+    const performed = performedPrescription(item, command.performedExerciseId);
     const action = nextSet(item, next.completedSets, hasOtherExercise);
     if (!action) throw new Error('Exercício já concluído.');
     if (item.dropSet && (next.dropStage ?? 0) < item.dropSet.stages.length - 1) {
@@ -57,6 +61,9 @@ export function transitionExecution(item: Prescription, previous: ExecutionProgr
     }
     if (methodRest !== undefined) action.restSeconds = methodRest;
     const pending: PendingSet = { id: command.operationId, row: action.row, next: action.next, load: validLoad(loads[action.row]) ? loads[action.row] : null, durationMs: action.restSeconds * 1000, deadline: now + action.restSeconds * 1000, pausedMs: null, kind: action.next.reduce((n, count) => n + count, 0) === (item.series.length ? item.series.reduce((n, row) => n + row.sets, 0) : item.sets ?? 1) ? 'exercise' : 'series' };
+    pending.load = command.load !== undefined ? command.load : pending.load;
+    const performedRow=initialSeries(performed)[action.row];
+    pending.execution={performedExerciseId:performed.exerciseId,name:performed.exercise?.name??'Exercício',alternativeExerciseId:performed.exerciseId===item.exerciseId?null:performed.exerciseId,load:pending.load,repetitions:command.repetitions??null,durationSeconds:performedRow.durationSeconds??performed.durationSeconds??null,prescribedRepetitions:performedRow.repetitions,completedAt:new Date(now).toISOString(),row:action.row,set:action.next[action.row]};
     pending.repetitions = command.repetitions ?? null;
     if (action.restSeconds === 0) confirm(pending); else next.pending = pending;
   } else if (command.action === 'undo') {
@@ -64,6 +71,7 @@ export function transitionExecution(item: Prescription, previous: ExecutionProgr
     if (next.dropStage) { next.dropStage--; return next; }
     const counts = undoSet(item, next.completedSets);
     if (!counts) throw new Error('Nenhuma série confirmada para desfazer.');
+    next.executionSamples = counts.map((count,row)=>(next.executionSamples?.[row]??[]).slice(0,count));
     next.repetitionSamples = captureLoadSamples(next.completedSets, counts, next.repetitionSamples ?? [], []);
     next.loadSamples = captureLoadSamples(next.completedSets, counts, next.loadSamples ?? [], []); next.completedSets = counts;
   } else {

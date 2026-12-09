@@ -158,7 +158,7 @@ trait Workouts {
         return hash('sha256',json_encode([$item['series'],$item['load']],JSON_THROW_ON_ERROR));
     }
     private function studentLoads(string $id,array $body): array {
-        $this->pupil(); ensure(!array_diff(array_keys($body),['revision','loads']),'Informe somente as cargas');
+        $this->pupil(); ensure(!array_diff(array_keys($body),['revision','loads','performedExerciseId']),'Informe somente as cargas');
         $d=$this->validation->parse('studentLoadsSchema',$body);
         $item=$this->db->required('WorkoutExercise','id=? AND deletedAt IS NULL',[$id],true);
         $w=$this->db->required('Workout','id=? AND deletedAt IS NULL',[$item['workoutId']],true);
@@ -167,6 +167,8 @@ trait Workouts {
         ensure($p['revision']===$d['revision'],'O professor atualizou o treino. Abra novamente antes de salvar.',409);
         ensure(count($d['loads'])===max(1,count($item['series'])),'Quantidade de cargas inválida');
         $value=['prescription'=>$this->loadPrescription($item),'date'=>(new \DateTimeImmutable('now',new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d'),'loads'=>$d['loads']];
+        $old=$item['studentLoads']??[];$performed=$d['performedExerciseId']??$item['exerciseId'];
+        if($performed!==$item['exerciseId']){ensure($performed===($item['alternativeExerciseId']??null),'Alternativa não autorizada');$value['loads']=($old['prescription']??null)===$this->loadPrescription($item)?($old['loads']??[]):[];$value['alternative']=['exerciseId'=>$performed,'prescription'=>encode($item['alternativeConfiguration']??null),'loads'=>$d['loads']];}elseif(isset($old['alternative']))$value['alternative']=$old['alternative'];
         $this->db->update('WorkoutExercise',$id,['studentLoads'=>$value]);return $value;
     }
     private function feedback(string $id,array $body): array {
@@ -326,14 +328,16 @@ trait Workouts {
         $plan=$this->db->required('WorkoutPlan',"id=? AND publishedAt IS NOT NULL AND status IN ('ativo','arquivado')",[$workout['planId']]);
         $this->student($plan['studentId'],true);
         $sessions=$this->db->rows('WorkoutCompletion','workoutId=?',[$id],'completedOn ASC');$exercises=[];
-        foreach($this->hydrateItems($this->db->rows('WorkoutExercise','workoutId=? AND deletedAt IS NULL',[$id],'orderIndex ASC')) as $item){
+        $positions=[];foreach($this->hydrateItems($this->db->rows('WorkoutExercise','workoutId=? AND deletedAt IS NULL',[$id],'orderIndex ASC')) as $base){$positions[]=$base;if(!empty($base['alternativeExercise'])&&empty($base['dropSet'])){$variant=TrainingMethods::performed($base,$base['alternativeExerciseId']);$variant['_alternative']=true;$positions[]=$variant;}}
+        foreach($positions as $item){
             $modes=[];foreach($this->loadRows($item) as $row){$mode=$this->loadMode($row['type']??null);if($mode)$modes[$mode]=true;}
             if(!$modes)$modes=['none'=>true];
             foreach(array_keys($modes) as $mode){$points=[];foreach($sessions as $session)foreach($session['loads']??[] as $snapshot){
                 if(($snapshot['prescriptionId']??null)===$item['id']&&($snapshot['exerciseId']??null)===$item['exerciseId']&&($snapshot['mode']??null)===$mode&&isset($snapshot['load'])&&is_numeric($snapshot['load'])&&$snapshot['load']>=0&&$snapshot['load']<=1000000){$points[]=['completionId'=>$session['id'],'date'=>$session['completedOn'],'load'=>$snapshot['load']];break;}
             }
-            $exercises[]=['id'=>$item['id'].':'.$mode,'prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'].(count($modes)>1?($mode==='repetitions-load-time'?' · Com tempo':' · Sem tempo'):''),'mode'=>$mode,'points'=>$points];}
+            $exercises[]=['id'=>$item['id'].':'.(!empty($item['_alternative'])?$item['exerciseId'].':':'').$mode,'prescriptionId'=>$item['id'],'exerciseId'=>$item['exerciseId'],'name'=>$item['exercise']['name'].(count($modes)>1?($mode==='repetitions-load-time'?' · Com tempo':' · Sem tempo'):''),'mode'=>$mode,'points'=>$points];}
         }
+        foreach($sessions as $session)foreach($session['loads']??[] as $snapshot){if(!isset($snapshot['exerciseId'],$snapshot['prescriptionId'],$snapshot['mode'],$snapshot['load']))continue;$found=false;foreach($exercises as $e)if($e['prescriptionId']===$snapshot['prescriptionId']&&$e['exerciseId']===$snapshot['exerciseId']&&$e['mode']===$snapshot['mode'])$found=true;if($found)continue;$points=[];foreach($sessions as $history)foreach($history['loads']??[] as $v)if(($v['prescriptionId']??null)===$snapshot['prescriptionId']&&($v['exerciseId']??null)===$snapshot['exerciseId']&&($v['mode']??null)===$snapshot['mode'])$points[]=['completionId'=>$history['id'],'date'=>$history['completedOn'],'load'=>$v['load']];$exercises[]=['id'=>$snapshot['prescriptionId'].':'.$snapshot['exerciseId'].':'.$snapshot['mode'],'prescriptionId'=>$snapshot['prescriptionId'],'exerciseId'=>$snapshot['exerciseId'],'name'=>$snapshot['name'],'mode'=>$snapshot['mode'],'points'=>$points];}
         return ['workoutId'=>$id,'exercises'=>$exercises];
     }
     private function closePlanSessions(string $planId): void {

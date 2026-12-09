@@ -161,7 +161,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.29.0",
+  "version": "12.30.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -180,6 +180,8 @@
 ---
 
 # Treinos personalizados
+
+A prescrição e execução de alternativas com carga independente, registro por série e animação 3D estão descritas em [Exercícios alternativos](exercise-alternatives.md).
 
 ## Arquivamento e exclusão de rotinas
 

@@ -160,7 +160,8 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       }
       const saved = item.studentLoads as Prescription['studentLoads'];
       const loadHash = createHash('sha256').update(JSON.stringify([item.series, item.load])).digest('hex');
-      const loads = saved?.prescription === loadHash ? saved.loads : [];
+      const alternative=command.performedExerciseId&&command.performedExerciseId!==source.exerciseId;
+      const loads = alternative ? saved?.alternative?.exerciseId===command.performedExerciseId&&saved?.alternative?.prescription===JSON.stringify(source.alternativeConfiguration??null)?saved?.alternative?.loads??[]:[] : saved?.prescription === loadHash ? saved.loads : [];
       const hasOther = (session.prescription as unknown as WorkoutData).exercises.some(p => p.id !== item.id && !exerciseFinished(prescribedSets(p), progress[p.id!]?.completedSets ?? []));
       let value: ExecutionProgress;
       const policy = methodExecution((session.prescription as unknown as WorkoutData).exercises, source, progress);

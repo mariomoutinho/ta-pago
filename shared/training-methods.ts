@@ -119,7 +119,7 @@ export function methodExecution(items: Prescription[], item: Prescription, progr
   }
   const minimum = Math.min(...members.map(other => completed(other, progress)));
   const active = members.find(other => completed(other, progress) === minimum);
-  const index = members.indexOf(item), count = completed(item, progress);
-  return { allowed: active === item && count < config.sets, nextId: key(active ?? members[0]),
+  const index = members.findIndex(member=>key(member)===key(item)), count = completed(item, progress);
+  return { allowed: !!active && key(active) === key(item) && count < config.sets, nextId: key(active ?? members[0]),
     restSeconds: index < members.length - 1 ? config.internalRestSeconds : count + 1 < config.sets ? config.restSeconds : 0 };
 }

@@ -1455,6 +1455,12 @@
   },
   "WorkoutExercise": {
     "fields": {
+      "alternativeConfiguration": {
+        "type": "Json",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
+      },
       "stage": {
         "type": "String",
         "nullable": true,

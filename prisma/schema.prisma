@@ -300,6 +300,7 @@ model Exercise {
   @@index([ownerId,status])
 }
 model WorkoutExercise {
+  alternativeConfiguration Json?
   stage String?
   groupCompletionMode String?
   combination Json?

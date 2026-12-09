@@ -18,32 +18,27 @@ export function captureLoadSamples(before: number[], after: number[], samples: (
 export function completionLoads(items: Prescription[], date: string): LoadSnapshot[] {
   return items.flatMap(item => {
     if (!item.id || !item.exercise || item.studentProgress?.date !== date) return [];
-    const groups = new Map<string, number[]>();
+    const groups = new Map<string, LoadSnapshot>();
     initialSeries(item).forEach((row, i) => {
-      const mode = loadMode(row.type);
-      if (!mode) return;
-      const values = (item.studentProgress?.loadSamples?.[i] ?? []).filter(validLoad);
-      groups.set(mode, [...(groups.get(mode) ?? []), ...values]);
+      const mode = loadMode(row.type); if(!mode)return;
+      (item.studentProgress?.loadSamples?.[i]??[]).forEach((load,j)=>{
+        if(!validLoad(load))return;
+        const record=item.studentProgress?.executionSamples?.[i]?.[j],exerciseId=record?.performedExerciseId??item.exerciseId,name=record?.name??item.exercise!.name;
+        const key=exerciseId+':'+mode,previous=groups.get(key);
+        groups.set(key,{prescriptionId:item.id!,exerciseId,name,mode,load:Math.max(previous?.load??0,load)});
+      });
     });
-    return [...groups].filter(([, values]) => values.length).map(([mode, values]) => ({
-      prescriptionId: item.id!, exerciseId: item.exerciseId, name: item.exercise!.name, mode, load: Math.max(...values),
-    }));
+    return [...groups.values()];
   });
 }
 
 export function buildLoadHistory(workout: WorkoutData, sessions: { id: string; completedOn: string; loads: unknown }[]): LoadHistory {
-  const exercises = workout.exercises.flatMap(item => {
-    const modes = [...new Set(initialSeries(item).map(row => loadMode(row.type)).filter(mode => mode !== null))];
-    return (modes.length ? modes : ['none']).map(mode => {
-      const points = sessions.flatMap(session => {
-        const snapshots = Array.isArray(session.loads) ? session.loads as LoadSnapshot[] : [];
-        const snapshot = snapshots.find(value => value && value.prescriptionId === item.id && value.exerciseId === item.exerciseId && value.mode === mode && validLoad(value.load));
-        return snapshot ? [{ completionId: session.id, date: session.completedOn, load: snapshot.load }] : [];
-      }).sort((a, b) => a.date.localeCompare(b.date));
-      return { id: `${item.id}:${mode}`, prescriptionId: item.id!, exerciseId: item.exerciseId,
-        name: (item.exercise?.name ?? 'Exercício') + (modes.length > 1 ? mode === 'repetitions-load-time' ? ' · Com tempo' : ' · Sem tempo' : ''), mode, points };
-    });
-  });
+  const positions: {id:string;exerciseId:string;name:string;modes:string[]}[] = workout.exercises.flatMap(item=>[{id:item.id!,exerciseId:item.exerciseId,name:item.exercise?.name??'Exercício',modes:initialSeries(item).map(row=>loadMode(row.type)).filter((m):m is NonNullable<ReturnType<typeof loadMode>>=>m!==null)},...(item.alternativeExercise?[{id:item.id!,exerciseId:item.alternativeExercise.id,name:item.alternativeExercise.name,modes:initialSeries(item).map(row=>loadMode(row.type)).filter((m):m is NonNullable<ReturnType<typeof loadMode>>=>m!==null)}]:[])]);
+  for(const session of sessions)if(Array.isArray(session.loads))for(const sample of session.loads as LoadSnapshot[])if(sample&&validLoad(sample.load)&&!positions.some(p=>p.id===sample.prescriptionId&&p.exerciseId===sample.exerciseId))positions.push({id:sample.prescriptionId,exerciseId:sample.exerciseId,name:sample.name,modes:[sample.mode]});
+  const exercises=positions.flatMap(position=>[...new Set(position.modes.length?position.modes:['none'])].map(mode=>({
+    id:position.id+':'+(workout.exercises.find(item=>item.id===position.id)?.exerciseId===position.exerciseId?'':position.exerciseId+':')+mode,prescriptionId:position.id,exerciseId:position.exerciseId,name:position.name+(new Set(position.modes).size>1?mode==='repetitions-load-time'?' · Com tempo':' · Sem tempo':''),mode,
+    points:sessions.flatMap(session=>{const sample=(Array.isArray(session.loads)?session.loads as LoadSnapshot[]:[]).find(s=>s&&s.prescriptionId===position.id&&s.exerciseId===position.exerciseId&&s.mode===mode&&validLoad(s.load));return sample?[{completionId:session.id,date:session.completedOn,load:sample.load}]:[];}).sort((a,b)=>a.date.localeCompare(b.date))
+  })));
   return { workoutId: workout.id!, exercises };
 }
 

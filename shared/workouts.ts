@@ -58,6 +58,10 @@ export const prescriptionSettingsSchema = z.object({
 export const prescriptionPresetSchema = z.object({ name, series: z.array(seriesRowSchema).max(50), configuration: prescriptionSettingsSchema.nullable().default(null) });
 export type SeriesRow = z.infer<typeof seriesRowSchema>;
 export type PrescriptionPreset = z.infer<typeof prescriptionPresetSchema> & { id: string };
+export const alternativeConfigurationSchema = z.object({
+  instructions: text, custom: z.boolean().default(false), repetitions: z.string().trim().regex(/^(?:\d+(?:\s*[-–]\s*\d+)?)?$/).default(''),
+  load: number, durationSeconds: number.refine(v=>v===null||Number.isInteger(v)),
+}).strict();
 export const prescriptionSchema = z.object({
   stage: z.enum(['preparation', 'warmup', 'main']).nullable().optional(),
   groupCompletionMode: z.enum(['individual', 'together']).nullable().optional(),
@@ -66,6 +70,7 @@ export const prescriptionSchema = z.object({
   groupId: z.string().min(1).max(100).nullable().optional(),
   clientId: z.string().min(1).max(100).optional(),
   alternativeExerciseId: z.string().min(1).nullable().default(null),
+  alternativeConfiguration: alternativeConfigurationSchema.nullable().optional(),
   series: z.array(seriesRowSchema).max(50).default([]),
   id: z.string().optional(),
   exerciseId: z.string().min(1),
@@ -164,8 +169,8 @@ export const planSchema = z
 export type ExerciseData = z.infer<typeof exerciseSchema>;
 export type Exercise = ExerciseData & { id: string; favorite?: boolean };
 export type Prescription = z.infer<typeof prescriptionSchema> & {
-  studentLoads?: { prescription: string; date?: string; loads: (number | null)[] } | null;
-  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number; dropStage?: number; loadSamples?: (number | null)[][]; repetitionSamples?: (number | null)[][]; pending?: PendingSet | null; lastOperation?: string } | null;
+  studentLoads?: { prescription: string; date?: string; loads: (number | null)[]; alternative?: { exerciseId:string; prescription:string; loads:(number|null)[] } } | null;
+  studentProgress?: { prescription: string; date: string; completedSets: number[]; version: number; dropStage?: number; loadSamples?: (number | null)[][]; repetitionSamples?: (number | null)[][]; executionSamples?: (ExecutionSample|null)[][]; pending?: PendingSet | null; lastOperation?: string } | null;
   exercise?: Exercise;
   alternativeExercise?: Exercise | null;
 };
@@ -195,6 +200,7 @@ export const workoutFeedbackSchema = z.object({
 export type WorkoutFeedback = { id: string; comment: string; photo?: string; groupId?: string | null; completionId?: string | null; createdAt: string };
 
 export const studentLoadsSchema = z.object({
+  performedExerciseId: z.string().min(1).max(191).optional(),
   revision: z.number().int().positive(),
   loads: z.array(z.number().finite().min(0).max(1000000).nullable()).min(1).max(50),
 }).strict();
@@ -205,8 +211,11 @@ export const studentProgressSchema = z.object({
   completedSets: z.array(z.number().int().min(0).max(100)).min(1).max(50),
 }).strict();
 
-export type PendingSet = { id: string; row: number; next: number[]; load: number | null; repetitions?: number | null; durationMs: number; deadline: number; pausedMs: number | null; kind: 'series' | 'exercise' };
+export type ExecutionSample = { performedExerciseId:string; name:string; alternativeExerciseId:string|null; load:number|null; repetitions:number|null; durationSeconds:number|null; prescribedRepetitions:string; completedAt:string; row:number; set:number };
+export type PendingSet = { id: string; row: number; next: number[]; load: number | null; repetitions?: number | null; execution?:ExecutionSample; durationMs: number; deadline: number; pausedMs: number | null; kind: 'series' | 'exercise' };
 export const executionCommandSchema = z.object({
+  performedExerciseId: z.string().min(1).max(191).optional(),
+  load: z.number().finite().min(0).max(1000000).nullable().optional(),
   sessionId: z.string().min(8).max(100).optional(),
   repetitions: z.number().int().min(0).max(10000).nullable().optional(),
   revision: z.number().int().positive(), version: z.number().int().min(0),
