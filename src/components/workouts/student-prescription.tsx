@@ -17,7 +17,8 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
   completedSets: number[]; progressBusy: boolean; context?: string; draftKey: string; sessionId?: string; sessionRunning: boolean;
   savingChange?: (saving: boolean) => void; repetitions?: (id: string, row: number, value: string) => void; repetitionValue: (id: string, row: number) => string;
 }) {
-  const t = useTheme(), { fontScale } = useWindowDimensions();
+  const t = useTheme(), { fontScale, width } = useWindowDimensions(), mobile = width < 768;
+  const displayItem = mobile && /^carga indicada no equipamento\.?$/i.test(item.notes?.trim() ?? '') ? { ...item, notes: '' } : item;
   const rows = initialSeries(item), initial = rows.map((row,i) => String(item.studentLoads?.loads[i] ?? row.load ?? ''));
   const [values,setValues] = useState(initial), [reps,setReps] = useState(() => rows.map((_,i) => repetitionValue(item.id!,i))), [error,setError] = useState(''), [status,setStatus] = useState('');
   const latest = useRef(initial), saved = useRef(JSON.stringify(initial)), focused = useRef(false), pending = useRef(0), queue = useRef(Promise.resolve());
@@ -33,7 +34,7 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
   }
   const inputStyle = { minHeight: 44, borderWidth: 1, borderColor: t.controlBorder, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: t.text, backgroundColor: t.background, fontFamily: Fonts.sans, fontSize: 14 };
   return <View style={{ gap: 8 }}>
-    <PrescriptionView item={item} hideSeries />
+    <PrescriptionView item={displayItem} hideSeries />
     {rows.map((row,i) => {
       const left = Math.max(0,row.sets - (completedSets[i] ?? 0)), fields = seriesFields(row.type ?? 'repetitions-load');
       const hasLoad = fields.some(field => field.key === 'load') && !(!row.type && /alongamento|mobilidade/i.test(item.exercise?.category ?? '') && row.load == null && item.load == null), duration = row.durationSeconds ?? item.durationSeconds;
@@ -47,7 +48,7 @@ export function StudentPrescription({ item, revision, editable, completedSets, p
             onChangeText={value => { const next = latest.current.map((v,j) => j === i ? value : v); latest.current = next; setValues(next); setStatus(''); void writeWorkoutSession(storageKey,JSON.stringify(next)).catch(() => {}); }} /></View>}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{fields.filter(f => !['combined','load','restSeconds'].includes(f.key) && !(timedOnly && f.key === 'durationSeconds') && seriesValue(row,f.key) !== '').map(f => <View key={f.key}><Label size={11} muted>{f.label}</Label><Label size={13}>{seriesValue(row,f.key) || '—'}</Label></View>)}{!item.groupId && row.restSeconds != null && <Label size={11} muted>Descanso prescrito: {row.restSeconds} s</Label>}</View>
-        {!!row.repetitions && <Field label={`Repetições realizadas ${i+1} (opcional)`} value={reps[i] || repetitionValue(item.id!,i)} keyboardType="number-pad" editable={editable && !progressBusy} maxLength={5} onChangeText={value => { setReps(old => rows.map((_,j) => i === j ? value : old[j] ?? '')); repetitions?.(item.id!,i,value); }} placeholder="Informe as repetições" style={{ minHeight: 44 }} />}
+        {!mobile && !!row.repetitions && <Field label={`Repetições realizadas ${i+1} (opcional)`} value={reps[i] || repetitionValue(item.id!,i)} keyboardType="number-pad" editable={editable && !progressBusy} maxLength={5} onChangeText={value => { setReps(old => rows.map((_,j) => i === j ? value : old[j] ?? '')); repetitions?.(item.id!,i,value); }} placeholder="Informe as repetições" style={{ minHeight: 44 }} />}
         {duration != null && duration > 0 && <ExecutionDuration key={`${sessionId}:${i}:${completedSets[i] ?? 0}`} seconds={duration} running={sessionRunning} storageKey={`${draftKey}.time.${sessionId}.${item.id}.${i}.${completedSets[i] ?? 0}`} />}
       </View>;
     })}

@@ -4,7 +4,7 @@
   "title": "Sessões, sequência de treinos e calendário particular do aluno",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-09",
   "language": "pt-BR",
   "tags": ["03-features", "student", "workout"],
   "indexable": true,
@@ -20,6 +20,7 @@
     "shared/workout-photo.ts",
     "src/app/treinos.tsx",
     "src/components/workouts/student-progress.tsx",
+    "src/components/workouts/student-prescription.tsx",
     "src/components/personal/shell.tsx",
     "src/components/student/session-finalization.tsx",
     "src/components/student/home.tsx",
@@ -56,7 +57,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -68,6 +69,10 @@
 ---
 
 # Sessões, sequência de treinos e calendário particular do aluno
+
+## Card expandido no celular
+
+Em larguras inferiores a 768 px, StudentPrescription omite a observação quando seu conteúdo completo é “Carga indicada no equipamento.” e não apresenta o campo opcional de repetições realizadas nem seu placeholder. A mudança vale para exercícios individuais e combinados na execução do aluno. As repetições prescritas, a edição da carga, as séries restantes, o descanso, os vídeos e outras orientações do professor permanecem disponíveis. A observação cadastrada não é apagada e a interface desktop conserva o campo opcional e a observação original. Não há alteração de registros históricos ou do contrato da API.
 
 ## Progresso fixo durante a execução
 
