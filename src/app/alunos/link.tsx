@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
-import { View, Linking } from "react-native";
+import { View, Linking, Text, Pressable, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Page } from "@/components/personal/shell";
 import {
   Button,
-  Card,
   Choices,
   Confirm,
   Dialog,
@@ -17,8 +16,13 @@ import {
 } from "@/components/personal/ui";
 import {
   EnrollmentSummaryView,
-  ChainIcon,
 } from "@/components/personal/enrollment-fields";
+import LinkIcon from 'lucide-react-native/icons/link';
+import { useTheme } from '@/hooks/use-theme';
+import { Fonts } from '@/constants/theme';
+import { useProfessionalBreadcrumb } from '@/components/studio/professional-breadcrumb';
+import { AuroraLines, GlowingIcon, PremiumSurface } from '@/components/studio/atmosphere';
+import { EnrollmentLinkPanel } from '@/components/studio/enrollment-link-panel';
 import { api, message, formatDate } from "@/features/personal/api";
 import { useResource } from "@/features/personal/use-resource";
 import { useSession } from "@/features/personal/auth";
@@ -39,6 +43,8 @@ import {
 export default function EnrollmentLinkPage({ reviewOnly = false }: { reviewOnly?: boolean } = {}) {
   const {cadastro}=useLocalSearchParams<{cadastro?:string}>();
   const { user } = useSession();
+  const t=useTheme(), {width}=useWindowDimensions();
+  useProfessionalBreadcrumb(reviewOnly?'Cadastros recebidos':'Link de cadastro');
   const link = useResource<LinkInfo | null>(reviewOnly ? null : "/enrollment/link");
   const contacts = useResource<EnrollmentSummary[]>("/enrollment/requests");
   const [tab, setTab] = useState(reviewOnly ? "Contatos" : "Link"),
@@ -110,167 +116,25 @@ export default function EnrollmentLinkPage({ reviewOnly = false }: { reviewOnly?
         .includes(search.toLocaleLowerCase("pt-BR")),
   );
   return (
-    <Page>
-      <Button
-        variant="secondary"
-        onPress={() => router.push((reviewOnly ? "/" : "/alunos") as Href)}
-      >
-        {reviewOnly ? "← Início" : "← Meus alunos"}
-      </Button>
-      <Heading
-        title={reviewOnly ? "Cadastros recebidos" : "Link de Cadastro"}
-        subtitle={reviewOnly ? "Confira a ficha e aprove ou recuse cada solicitação." : "Receba fichas e aprove cada novo acompanhamento."}
-      />
+    <Page contentStyle={reviewOnly?undefined:{maxWidth:'100%',padding:width<600?16:32,paddingTop:28}}>
+      {!reviewOnly&&<View pointerEvents="none" style={{position:'absolute',top:0,right:0,left:0,height:350}}><AuroraLines/></View>}
+      {reviewOnly?<Heading title="Cadastros recebidos" subtitle="Confira a ficha e aprove ou recuse cada solicitação."/>:<View style={{gap:24,marginBottom:18}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:18}}><GlowingIcon><LinkIcon size={30} color={t.accent}/></GlowingIcon><View style={{flex:1}}><Text accessibilityRole="header" style={{fontFamily:Fonts.sans,fontSize:width<600?28:36,fontWeight:'700',color:t.text}}>Link de Cadastro</Text><Label muted>Receba fichas e aprove cada novo acompanhamento.</Label></View></View>
+        <View style={{flexDirection:'row',gap:12,alignItems:'center',flexWrap:'wrap'}}>{['Link','Contatos'].map(value=><Pressable key={value} accessibilityRole="tab" accessibilityLabel={value} accessibilityState={{selected:tab===value}} onPress={()=>setTab(value)} style={({pressed})=>({minWidth:100,minHeight:44,paddingHorizontal:22,alignItems:'center',justifyContent:'center',borderRadius:9,borderWidth:1,borderColor:tab===value?t.accent:t.border,backgroundColor:tab===value?t.accentSoft:t.background,opacity:pressed?.8:1,boxShadow:tab===value?'inset 0 -2px 3px '+t.brand+'55':undefined})}><Text style={{fontFamily:Fonts.sans,fontSize:13,fontWeight:tab===value?'700':'500',color:tab===value?t.accent:t.text}}>{value}</Text></Pressable>)}<Pressable accessibilityRole="link" accessibilityLabel="Voltar aos alunos" onPress={()=>router.push('/alunos')} style={{minHeight:44,justifyContent:'center',paddingHorizontal:8,marginLeft:'auto'}}><Label size={12} muted>← Alunos</Label></Pressable></View>
+      </View>}
       {reviewOnly&&!!cadastro&&<Button variant="secondary" onPress={()=>router.replace('/alunos/cadastros')}>Ver todos os cadastros recebidos</Button>}
-      {!reviewOnly && <Choices
-        label="Seção"
-        value={tab}
-        onChange={setTab}
-        options={["Link", "Contatos"].map((value) => ({ value, label: value }))}
-      />}
+      <View style={{gap:16}}>
       <Notice error>{error || link.error || contacts.error}</Notice>
       <Notice>{feedback}</Notice>
       {!reviewOnly && tab === "Link" ? (
-        <Card>
-          <ChainIcon />
-          <Label size={22} bold>
-            Seu próximo aluno começa aqui
-          </Label>
-          <Label>
-            Compartilhe o formulário para receber os dados diretamente no seu
-            painel. Cada cadastro aguarda sua aprovação.
-          </Label>
-          <Notice>
-            {contacts.data?.length ?? 0} cadastros recebidos ·{" "}
-            {contacts.data?.filter((x) => x.status === "pending").length ?? 0}{" "}
-            pendentes
-          </Notice>
-          {link.data ? (
-            <>
-              <Badge>
-                {link.data.active ? "Link ativo" : "Link desativado"}
-              </Badge>
-              <Field
-                label="URL de cadastro"
-                value={link.data.url}
-                editable={false}
-                selectTextOnFocus
-              />
-              <Label muted>
-                Responsável: {link.data.publicName} · Contato:{" "}
-                {link.data.contact}
-              </Label>
-              {link.data.local && (
-                <Notice>
-                  Modo local: este endereço funciona no computador que executa o
-                  Tá Pago. Para acesso por outro dispositivo, configure o
-                  endereço da rede local.
-                </Notice>
-              )}
-              <View style={s.row}>
-                <Button
-                  disabled={busy || !link.data.active}
-                  onPress={() =>
-                    void action(
-                      () => copyEnrollmentLink(link.data!.url),
-                      "Link copiado.",
-                    )
-                  }
-                >
-                  Copiar link
-                </Button>
-                <Button
-                  disabled={busy || !link.data.active}
-                  variant="secondary"
-                  onPress={() =>
-                    void action(() => whatsappEnrollment(link.data!.url))
-                  }
-                >
-                  Enviar pelo WhatsApp
-                </Button>
-                <Button
-                  disabled={busy || !link.data.active}
-                  variant="secondary"
-                  onPress={() =>
-                    void action(async () =>
-                      setFeedback(await shareEnrollmentLink(link.data!.url)),
-                    )
-                  }
-                >
-                  Compartilhar
-                </Button>
-                <Button
-                  disabled={!link.data.active}
-                  variant="secondary"
-                  onPress={() =>
-                    void action(() => Linking.openURL(link.data!.url))
-                  }
-                >
-                  Visualizar formulário
-                </Button>
-              </View>
-              <View style={{ marginTop: 20 }}>
-                {link.data.active && (
-                  <Button
-                    variant="danger"
-                    onPress={() =>
-                      setConfirmation({
-                        title: "Desativar link",
-                        description:
-                          "O formulário deixará de aceitar novos cadastros. As fichas recebidas serão preservadas.",
-                        run: async () => {
-                          await api("/enrollment/link", "DELETE");
-                          await reload();
-                        },
-                      })
-                    }
-                  >
-                    Desativar link
-                  </Button>
-                )}
-              </View>
-            </>
-          ) : (
-            <Notice>
-              Defina seu nome público e um contato para dúvidas sobre a ficha.
-              Ambos aparecerão no formulário.
-            </Notice>
-          )}
-          <View style={{ marginTop: 24 }}>
-            <Field
-              label="Nome público do personal"
-              value={name}
-              onChangeText={setName}
-            />
-            <Field
-              label="Contato público para privacidade (e-mail ou telefone)"
-              value={contact}
-              onChangeText={setContact}
-            />
-            <Button
-              disabled={busy || !name.trim() || !contact.trim()}
-              onPress={() => {
-                const run = async () => {
-                  await api("/enrollment/link", "POST", {
-                    publicName: name,
-                    contact,
-                  });
-                  await reload();
-                };
-                if (link.data)
-                  setConfirmation({
-                    title: "Gerar novo link",
-                    description:
-                      "O endereço anterior será invalidado imediatamente. Os cadastros já recebidos serão preservados.",
-                    run,
-                  });
-                else void action(run, "Link criado.");
-              }}
-            >
-              {link.data ? "Gerar novo link" : "Gerar meu link"}
-            </Button>
-          </View>
-        </Card>
+        <EnrollmentLinkPanel link={link.data} loading={link.loading} received={contacts.data?.length} pending={contacts.data?.filter(x=>x.status==='pending').length} busy={busy} name={name} contact={contact} setName={setName} setContact={setContact}
+          copy={()=>void action(()=>copyEnrollmentLink(link.data!.url),'Link copiado.')}
+          whatsapp={()=>void action(()=>whatsappEnrollment(link.data!.url))}
+          share={()=>void action(async()=>setFeedback(await shareEnrollmentLink(link.data!.url)))}
+          preview={()=>void action(()=>Linking.openURL(link.data!.url))}
+          deactivate={()=>setConfirmation({title:'Desativar link',description:'O formulário deixará de aceitar novos cadastros. As fichas recebidas serão preservadas.',run:async()=>{await api('/enrollment/link','DELETE');await reload();}})}
+          generate={()=>{const run=async()=>{await api('/enrollment/link','POST',{publicName:name,contact});await reload();};if(link.data)setConfirmation({title:'Gerar novo link',description:'O endereço anterior será invalidado imediatamente. Os cadastros já recebidos serão preservados.',run});else void action(run,'Link criado.');}}
+        />
       ) : (
         <>
           {!reviewOnly && <Field
@@ -296,7 +160,7 @@ export default function EnrollmentLinkPage({ reviewOnly = false }: { reviewOnly?
             <Notice>{reviewOnly ? "Nenhum cadastro aguardando aprovação." : "Nenhum cadastro encontrado."}</Notice>
           ) : (
             rows.map((row) => (
-              <Card key={row.id}>
+              <PremiumSurface key={row.id} style={{padding:22}}>
                 <View style={[s.row, { justifyContent: "space-between" }]}>
                   <Label size={20} bold>
                     {row.name}
@@ -379,11 +243,12 @@ export default function EnrollmentLinkPage({ reviewOnly = false }: { reviewOnly?
                     </>
                   )}
                 </View>
-              </Card>
+              </PremiumSurface>
             ))
           )}
         </>
       )}
+      </View>
       {detail && (
         <Dialog title="Ficha cadastral" onClose={() => setDetail(null)}>
           <EnrollmentSummaryView form={detail.form} />

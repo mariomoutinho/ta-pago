@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import { WebView } from "react-native-webview";
-import { Button, Notice } from "@/components/personal/ui";
+import { Notice } from "@/components/personal/ui";
 import { apiBase } from "@/features/personal/api";
 import { readSession } from "@/features/personal/session-storage";
-import { exerciseVideoPlaybackUrl, exerciseVideoWatchUrl, exerciseVideoNavigationAllowed, type ExerciseVideoSource } from "@/features/personal/exercise-video";
+import { exerciseVideoPlaybackUrl, exerciseVideoNavigationAllowed, type ExerciseVideoSource } from "@/features/personal/exercise-video";
 export function ExerciseVideo({
   source,
   title,
@@ -17,7 +17,6 @@ export function ExerciseVideo({
   onPreviewError?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const origin = new URL(apiBase()).origin;
   const privateVideo = source.kind === "file" && new URL(source.url).origin === origin && new URL(source.url).pathname.startsWith("/api/exercise-videos/");
   const [session, setSession] = useState<string | null>(null);
@@ -54,7 +53,6 @@ export function ExerciseVideo({
         }}
       >
         {(!privateVideo || session) && <WebView
-          key={attempt}
           accessibilityLabel={`${preview ? "Miniatura" : "Vídeo"}: ${title}`}
           source={{
             html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${silentScript}${previewScript}</body></html>`,
@@ -73,10 +71,6 @@ export function ExerciseVideo({
           style={{ flex: 1, backgroundColor: "#000" }}
         />}
       </View>
-      {source.kind === 'youtube' && !preview && <View style={{ gap: 8 }}>
-        <Button variant="secondary" onPress={() => { setFailed(false); setAttempt(value => value + 1); }}>Recarregar vídeo</Button>
-        <Button variant="secondary" onPress={() => { void Linking.openURL(exerciseVideoWatchUrl(source)).catch(() => setFailed(true)); }}>Abrir no YouTube</Button>
-      </View>}
       {failed && !preview && (
         <Notice error>
           Não foi possível carregar o vídeo. Verifique a conexão e o link

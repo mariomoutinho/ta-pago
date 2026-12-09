@@ -1,0 +1,42 @@
+import { test, expect } from '@playwright/test';
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { randomBytes, createHash } from 'node:crypto';
+import type { Server } from 'node:http';
+import { createDb } from '../../../server/db';
+import { createTestApp, provisionPersonal } from '../fixtures';
+const folder=mkdtempSync(path.join(tmpdir(),'tapago-link-')),url=`file:${folder}/test.db`,db=createDb(url),base='http://127.0.0.1:3243';
+process.env.PERSONAL_APP_ORIGINS=base;process.env.PERSONAL_ENROLLMENT_ORIGIN=base;process.env.PERSONAL_ENROLLMENT_KEY='ab'.repeat(32);
+let server:Server;
+test.beforeAll(async()=>{writeFileSync(path.join(folder,'test.db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});server=createTestApp(db).listen(3243,'127.0.0.1');mkdirSync('data/enrollment-link',{recursive:true});});
+test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
+for(const theme of ['dark','light'])test(`link de cadastro: ações reais, temas e layout ${theme}`,async({page})=>{
+ test.setTimeout(180000);
+ const teacher=await provisionPersonal(db,{name:'Professor de teste',email:`link-${theme}@example.test`,password:'teste123'}),token=randomBytes(32).toString('hex');
+ await db.session.create({data:{id:createHash('sha256').update(token).digest('hex'),userId:teacher.id,expiresAt:new Date(Date.now()+86400000)}});await page.context().addCookies([{name:'tapago_session',value:token,url:base,httpOnly:true,sameSite:'Strict'}]);
+ await page.addInitScript(({theme,id})=>{localStorage.setItem('tapago.theme',theme);localStorage.setItem('tapago.push-offer.'+id+'.browser','1');},{theme,id:teacher.id});
+ await page.setViewportSize({width:1440,height:900});await page.goto(base+'/alunos/link');
+ await page.getByRole('textbox',{name:'Contato público para privacidade (e-mail ou telefone)',exact:true}).fill('contato@example.test');
+ await page.getByRole('button',{name:'Gerar meu link',exact:true}).click();
+ await expect(page.getByText('Link ativo',{exact:true})).toBeVisible();await expect(page.getByText('0 cadastros recebidos',{exact:true})).toBeVisible();
+ const field=page.getByRole('textbox',{name:'URL de cadastro',exact:true}),first=await field.inputValue();expect(first).toContain(base+'/cadastro/');
+ await page.context().grantPermissions(['clipboard-read','clipboard-write']);await page.getByRole('button',{name:'Copiar URL de cadastro',exact:true}).click();await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(first);
+ await page.getByRole('button',{name:'Copiar link',exact:true}).click();await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(first);
+ await page.getByRole('button',{name:'Compartilhar',exact:true}).click();
+ await page.context().route('https://wa.me/**',route=>route.fulfill({contentType:'text/html',body:'WhatsApp de teste'}));
+ const whatsapp=page.waitForEvent('popup');await page.getByRole('button',{name:'Enviar pelo WhatsApp',exact:true}).click();const popup=await whatsapp;expect(new URL(popup.url()).searchParams.get('text')).toContain(first);await popup.close();
+ const preview=page.waitForEvent('popup');await page.getByRole('button',{name:'Visualizar formulário',exact:true}).click();const publicPage=await preview;await expect(publicPage).toHaveURL(first);await publicPage.close();
+ for(const width of [320,390,768,1280,1440]){
+  await page.setViewportSize({width,height:width<1000?900:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:`data/enrollment-link/${theme}-${width}.png`,fullPage:true,animations:'disabled'});
+ }
+ await page.setViewportSize({width:1440,height:900});await page.getByTestId('enrollment-link-panel').screenshot({path:`data/enrollment-link/${theme}-card.png`});
+ await page.getByRole('heading',{name:'Link de Cadastro',exact:true}).locator('..').locator('..').screenshot({path:`data/enrollment-link/${theme}-header.png`});
+ await page.getByRole('tab',{name:'Contatos',exact:true}).click();await expect(page.getByText('Nenhum cadastro encontrado.',{exact:true})).toBeVisible();await page.screenshot({path:`data/enrollment-link/${theme}-contacts.png`});
+ await page.getByRole('tab',{name:'Link',exact:true}).click();await page.getByRole('button',{name:'Gerar novo link',exact:true}).click();await page.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(field).toHaveValue(first);
+ await page.getByRole('button',{name:'Gerar novo link',exact:true}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(field).not.toHaveValue(first);expect((await page.request.get(base+'/api/public/enrollment/'+first.split('/').pop())).status()).toBe(404);
+ await page.getByRole('button',{name:'Desativar link',exact:true}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(page.getByText('Link desativado',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Copiar link',exact:true})).toBeDisabled();await page.screenshot({path:`data/enrollment-link/${theme}-disabled.png`});
+ await page.reload();await expect(page.getByText('Link desativado',{exact:true})).toBeVisible();
+});

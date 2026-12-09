@@ -21,7 +21,7 @@ for(const device of (process.env.YOUTUBE_LIVE==='1'?['desktop']:['mobile','deskt
   if(!live)await page.route('https://www.youtube-nocookie.com/embed/**',route=>route.fulfill({contentType:'text/html',body:'<button onclick="this.textContent=\'Reproduzindo\'">Reproduzir</button>'}));
   await page.goto(base+'/treinos');await page.getByRole('link',{name:'Abrir rotina Rotina de vídeo',exact:true}).click();await page.getByRole('button',{name:'Treino A',exact:true}).click();
   await page.getByRole('button',{name:'Detalhes de Supino com vídeo',exact:true}).click();
-  await page.getByRole('button',{name:'Visualizar vídeo de Supino com vídeo',exact:true}).click();
+  await page.getByRole('button',{name:'Visualizar vídeo de Supino com vídeo',exact:true}).filter({hasText:/^Vídeo$/}).click();
   const player=page.getByTitle('Vídeo: Supino com vídeo',{exact:true});await expect(player).toBeVisible();
   expect(new URL((await player.getAttribute('src'))!).searchParams.get('origin')).toBe(base);
   await expect(player).toHaveAttribute('allow',/autoplay/);await expect(player).toHaveAttribute('referrerpolicy','strict-origin-when-cross-origin');
@@ -30,14 +30,10 @@ for(const device of (process.env.YOUTUBE_LIVE==='1'?['desktop']:['mobile','deskt
     await frame.locator('.ytp-large-play-button, .ytmCuedOverlayPlayButton').first().click({timeout:20000});
     await expect.poll(()=>frame.locator('video').evaluateAll(videos=>videos.some(video=>!video.paused&&video.currentTime>1&&video.readyState>=3)),{timeout:25000}).toBe(true);
     await page.screenshot({path:`data/student-video-live-${theme}.png`,animations:'disabled'});
-    await page.getByRole('button',{name:'Fechar vídeo',exact:true}).click();await expect(player).toHaveCount(0);return;
+    await page.getByRole('button',{name:'Fechar',exact:true}).click();await expect(player).toHaveCount(0);return;
   }
   const frame=page.frameLocator('iframe[title="Vídeo: Supino com vídeo"]');await frame.getByRole('button',{name:'Reproduzir',exact:true}).click();await expect(frame.getByRole('button',{name:'Reproduzindo',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Recarregar vídeo',exact:true}).click();await expect(frame.getByRole('button',{name:'Reproduzir',exact:true})).toBeVisible();
-  await frame.getByRole('button',{name:'Reproduzir',exact:true}).click();
-  await page.context().route('https://www.youtube.com/watch?*',route=>route.fulfill({contentType:'text/html',body:'YouTube externo de teste'}));
-  const popup=page.waitForEvent('popup');await page.getByRole('button',{name:'Abrir no YouTube',exact:true}).click();const youtube=await popup;
-  await expect(youtube).toHaveURL('https://www.youtube.com/watch?v=M7lc1UVf-VE');await youtube.close();
+  for(const name of ['Recarregar vídeo','Abrir no YouTube','Fechar vídeo'])await expect(page.getByRole('button',{name,exact:true})).toHaveCount(0);
   await page.screenshot({path:`data/student-video-${theme}-${device}.png`,animations:'disabled'});
-  await page.getByRole('button',{name:'Fechar vídeo',exact:true}).click();await expect(player).toHaveCount(0);
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();await expect(player).toHaveCount(0);
 });

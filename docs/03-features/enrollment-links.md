@@ -4,7 +4,7 @@
   "title": "Link de Cadastro de Alunos",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-11-01",
+  "updated_at": "2026-12-09",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -15,6 +15,9 @@
     "server/enrollment-crypto.ts",
     "shared/enrollment.ts",
     "src/app/alunos/link.tsx",
+    "src/components/studio/atmosphere.tsx",
+    "src/components/studio/enrollment-link-panel.tsx",
+    "tests/personal/browser/enrollment-link.spec.ts",
     "src/app/cadastro/[token].tsx",
     "prisma/schema.prisma",
     "src/components/personal/formatted-field.tsx",
@@ -24,7 +27,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -40,6 +43,14 @@
 ---
 
 # Link de Cadastro de Alunos
+
+## Apresentação profissional observada
+
+A rota /alunos/link ocupa a largura disponível após a navegação profissional. O cabeçalho apresenta ícone de link iluminado, título e abas Link/Contatos. AuroraLines usa duas curvas Bézier SVG, gradiente com dissipação, halo próximo e difuso e iluminação radial estática. PremiumSurface, SurfaceGradient e GlowingIcon compartilham superfícies quentes e reflexos localizados sem novas dependências. As cores derivam dos tokens oficiais em ambos os temas; a arte não recebe interações nem ocupa espaço no fluxo.
+
+O painel mostra contadores reais com pluralização, situação do link e URL completa selecionável com cópia por ícone. As ações têm altura mínima de 44 dp, confirmação para desativação/rotação e estados desabilitados. Nome e contato ficam lado a lado no desktop e empilhados no celular. O aviso local depende de link.local da API. URLs extensas permanecem dentro do campo. Contatos conserva busca, filtro, ficha, aprovação, recusa e acesso ao acompanhamento. Um retorno compacto leva à lista de alunos.
+
+O teste de navegador usa apenas conta e banco sintéticos, captura desktop/mobile nos dois temas e verifica geração, cópia, compartilhamento, visualização pública, confirmação, invalidação do endereço anterior e persistência da desativação. Capturas ficam em data/enrollment-link, fora do catálogo. Não há alteração de banco ou publicação automática.
 
 ## Fluxo implementado
 

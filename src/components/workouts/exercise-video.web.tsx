@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Play from 'lucide-react-native/icons/play';
 import { Button, Label, Notice } from "@/components/personal/ui";
-import { exerciseVideoPlaybackUrl, exerciseVideoWatchUrl, type ExerciseVideoSource } from "@/features/personal/exercise-video";
+import { exerciseVideoPlaybackUrl, type ExerciseVideoSource } from "@/features/personal/exercise-video";
 import { nativeMediaUrl } from '@/features/native/capacitor';
 import { useNativeExerciseVideo } from '@/hooks/use-native-exercise-video';
 import { useTheme } from '@/hooks/use-theme';
@@ -88,10 +88,6 @@ export function ExerciseVideo({
       )}
       {source.kind==='file'&&!preview&&<style>{'video[data-silent-exercise]::-webkit-media-controls-mute-button,video[data-silent-exercise]::-webkit-media-controls-volume-slider{display:none!important}'}</style>}
       {source.kind === 'file' && failed && !preview && <Button variant="secondary" onPress={()=>{setFailed(false);setAttempt(value=>value+1);}}>Tentar carregar novamente</Button>}
-      {source.kind === 'youtube' && !preview && <View style={{ gap: 8 }}>
-        <Button variant="secondary" onPress={() => { setFailed(false); setAttempt(value => value + 1); }}>Recarregar vídeo</Button>
-        <Button variant="secondary" onPress={() => { void Linking.openURL(exerciseVideoWatchUrl(source)).catch(() => setFailed(true)); }}>Abrir no YouTube</Button>
-      </View>}
       {failed && !preview && (
         <Notice error>
           Não foi possível carregar o vídeo. Verifique a conexão e o link

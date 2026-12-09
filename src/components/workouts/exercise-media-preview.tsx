@@ -20,7 +20,7 @@ export function ExerciseMediaPreview({ exercise, compact = false }: { exercise: 
     <Notice error>{native.error}</Notice>
     {open && <Dialog title={'Vídeo · ' + exercise.name} onClose={() => setOpen(false)} closeOnBackdrop>
       {video ? <ExerciseVideo source={video} title={exercise.name} /> : exercise.videoUrl ? <Button onPress={() => void Linking.openURL(exercise.videoUrl).catch(() => setError('Não foi possível abrir o vídeo.'))}>Abrir vídeo</Button> : thumbnail && <Image source={{ uri: thumbnail }} style={{ width: '100%', height: 240 }} resizeMode="contain" />}
-      <Notice error>{error}</Notice><Button variant="secondary" onPress={() => setOpen(false)}>Fechar vídeo</Button>
+      <Notice error>{error}</Notice>
     </Dialog>}
   </View>;
 }
