@@ -4,6 +4,17 @@ namespace TaPago;
 
 /** Paridade de domínio com shared/training-methods.ts; legado sem classificação. */
 final class TrainingMethods {
+    /** Nunca realizados primeiro; depois a realização mais antiga, com desempate pela rotina. */
+    public static function recommendWorkout(array $ids,array $events): ?array {
+        if(!$ids)return null;$latest=[];$counts=array_fill_keys($ids,0);$seen=[];
+        foreach($events as $event){$id=$event['workoutId'];if(!array_key_exists($id,$counts)||isset($seen[$event['id']]))continue;$seen[$event['id']]=true;$counts[$id]++;
+            $value=['date'=>$event['completedOn'],'time'=>strtotime($event['performedAt']??$event['createdAt'])];$previous=$latest[$id]??null;
+            if(!$previous||$value['date']>$previous['date']||($value['date']===$previous['date']&&$value['time']>$previous['time']))$latest[$id]=$value;
+        }
+        $missing=array_values(array_filter($ids,fn($id)=>!isset($latest[$id])));$next=$missing[0]??$ids[0];
+        if(!$missing)foreach($ids as $id)if($latest[$id]['date']<$latest[$next]['date']||($latest[$id]['date']===$latest[$next]['date']&&$latest[$id]['time']<$latest[$next]['time']))$next=$id;
+        return ['workoutId'=>$next,'cycles'=>min($counts)];
+    }
     public static function undoBiset(array $members,array $progress,array $command,string $anchor): array {
         $explicit=count($members)===2;$legacy=$explicit;$together=true;
         foreach($members as $member){

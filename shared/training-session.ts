@@ -11,15 +11,19 @@ export const activitySchema = z.object({ requestId: z.string().min(8).max(100), 
 export const activityEditSchema = z.object({ name: activitySchema.shape.name.optional(), modality: activityCategorySchema.optional(), localDate: z.iso.date().optional(), startedAt: activitySchema.shape.startedAt.optional(), durationSeconds: activitySchema.shape.durationSeconds.optional(), comment: z.string().trim().max(2000).optional() }).strict();
 export type TrainingSession = { id: string; workoutId: string | null; planId: string | null; name: string; modality: string; status: string; localDate: string; startedAt: string | null; endedAt: string | null; durationSeconds: number | null; comment: string; prescription: { exercises: Prescription[] }; progress: Record<string, ExecutionProgress>; photos?: { id: string; url: string; thumbnail: string }[] };
 export function localTrainingDate(instant: Date | number) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant); }
-export type SequenceEvent = { id: string; workoutId: string; completedOn: string; createdAt: Date | string };
-// A reprodução dos eventos persistidos ignora IDs já processados e treinos fora da sequência.
+export type SequenceEvent = { id: string; workoutId: string; completedOn: string; createdAt: Date | string; performedAt?: Date | string | null };
+// Nunca realizados primeiro; depois, a realização mais antiga. Empates seguem a ordem da rotina.
 export function recommendWorkout(orderedIds: string[], events: SequenceEvent[]) {
   if (!orderedIds.length) return null;
-  let next = 0, cycles = 0; const seen = new Set<string>();
-  for (const event of [...events].sort((a,b) => a.completedOn.localeCompare(b.completedOn) || +new Date(a.createdAt) - +new Date(b.createdAt) || a.id.localeCompare(b.id))) {
-    if (seen.has(event.id)) continue; seen.add(event.id);
-    if (event.workoutId !== orderedIds[next]) continue;
-    next = (next + 1) % orderedIds.length; if (!next) cycles++;
+  const latest = new Map<string,SequenceEvent>(), counts = new Map<string,number>(), seen = new Set<string>(), available = new Set(orderedIds);
+  const compare = (a:SequenceEvent,b:SequenceEvent) => a.completedOn.localeCompare(b.completedOn) || +new Date(a.performedAt ?? a.createdAt) - +new Date(b.performedAt ?? b.createdAt);
+  for (const event of events) {
+    if (!available.has(event.workoutId) || seen.has(event.id)) continue; seen.add(event.id);
+    counts.set(event.workoutId,(counts.get(event.workoutId) ?? 0)+1);
+    const previous = latest.get(event.workoutId);
+    if (!previous || compare(event,previous)>0) latest.set(event.workoutId,event);
   }
-  return { workoutId: orderedIds[next], cycles };
+  const missing = orderedIds.find(id=>!latest.has(id));
+  const oldest = missing ?? orderedIds.reduce((selected,id)=>compare(latest.get(id)!,latest.get(selected)!)<0?id:selected,orderedIds[0]);
+  return { workoutId: oldest, cycles: Math.min(...orderedIds.map(id=>counts.get(id) ?? 0)) };
 }

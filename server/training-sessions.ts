@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import type { Db } from './db';
 import { HttpError } from './evaluations';
-import { activityEditSchema, activitySchema, completedWorkoutSchema, completeRemainingSchema, finalizeSessionSchema, localTrainingDate, sessionRequestSchema } from '../shared/training-session';
+import { activityEditSchema, activitySchema, completedWorkoutSchema, completeRemainingSchema, finalizeSessionSchema, localTrainingDate, recommendWorkout, sessionRequestSchema } from '../shared/training-session';
 import { executionCommandSchema, type Prescription, type WorkoutData } from '../shared/workouts';
 import { prescribedSets, exerciseFinished } from '../shared/workout-progress';
 import { completeRemainingExecution, transitionExecution, undoBisetExecution, type ExecutionProgress } from '../shared/student-execution';
@@ -24,20 +24,14 @@ const snapshotItems = (session: any): Prescription[] => (session.prescription as
 const finished = (session: any) => { const items = snapshotItems(session); return items.length > 0 && items.every(item => !item.studentProgress?.pending && exerciseFinished(prescribedSets(item), item.studentProgress?.completedSets ?? [])); };
 
 // Cada plano já pertence a um único vínculo Student; a sequência fica isolada nesse plano.
-export async function reconcileSequence(tx: Tx, planId: string) {
+export async function reconcileSequence(tx: Tx, planId: string, today = localTrainingDate(Date.now())) {
   const plan = await tx.workoutPlan.findUniqueOrThrow({ where: { id: planId }, include: { workouts: { where: { deletedAt: null }, orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }] } } });
   const ids = plan.workouts.map(w => w.id);
-  const previous = plan.sequenceState as { nextWorkoutId: string; processed: string[]; cycles: number; lastAdvancedOn?: string } | null;
-  const state = { nextWorkoutId: previous && ids.includes(previous.nextWorkoutId) ? previous.nextWorkoutId : ids[0] ?? '', processed: previous?.processed ?? [], cycles: previous?.cycles ?? 0, lastAdvancedOn: previous?.lastAdvancedOn };
-  const events = await tx.workoutCompletion.findMany({ where: { workout: { planId }, id: { notIn: state.processed } }, orderBy: [{ completedOn: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] });
-  for (const event of events) {
-    state.processed.push(event.id);
-    if (!ids.length || event.workoutId !== state.nextWorkoutId) continue;
-    const index = (ids.indexOf(state.nextWorkoutId) + 1) % ids.length;
-    state.nextWorkoutId = ids[index]; if (!index) state.cycles++;
-    state.lastAdvancedOn = event.completedOn;
-  }
-  if (JSON.stringify(previous) !== JSON.stringify(state)) await tx.workoutPlan.update({ where: { id: planId }, data: { sequenceState: state, updatedAt: plan.updatedAt } });
+  const events = await tx.workoutCompletion.findMany({ where: { workoutId: { in: ids }, completedOn: { lte: today }, OR: [{ sessionId: null }, { trainingSession: { status: 'COMPLETED' } }] }, select: { id: true, workoutId: true, completedOn: true, createdAt: true, trainingSession: { select: { endedAt: true, startedAt: true } } }, orderBy: [{ completedOn: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] });
+  const recommendation = recommendWorkout(ids, events.map(event => ({ ...event, performedAt: event.trainingSession?.endedAt ?? event.trainingSession?.startedAt ?? event.createdAt })));
+  // Não reaproveita o ponteiro antigo: toda conclusão válida, inclusive fora de ordem, conta.
+  const state = { nextWorkoutId: recommendation?.workoutId ?? '', processed: events.map(event=>event.id), cycles: recommendation?.cycles ?? 0, lastAdvancedOn: events.at(-1)?.completedOn };
+  if (JSON.stringify(plan.sequenceState) !== JSON.stringify(state)) await tx.workoutPlan.update({ where: { id: planId }, data: { sequenceState: state, updatedAt: plan.updatedAt } });
   return { planId, planTitle: plan.title, ...state, workout: plan.workouts.find(w => w.id === state.nextWorkoutId) ?? null };
 }
 
@@ -51,7 +45,7 @@ export async function removeCalendarSession(tx: Tx, id: string, accountId: strin
   await tx.workoutCompletion.deleteMany({ where: { sessionId: id } });
   if (session.planId && await tx.workoutPlan.findUnique({ where: { id: session.planId } })) {
     await tx.workoutPlan.update({ where: { id: session.planId }, data: { sequenceState: { nextWorkoutId: '', processed: [], cycles: 0 } } });
-    await reconcileSequence(tx, session.planId);
+    await reconcileSequence(tx, session.planId, localTrainingDate(deletedAt));
   }
 }
 
@@ -69,7 +63,7 @@ export async function recordCompletedWorkout(tx: Tx, accountId: string, requestI
   await tx.workoutCompletion.create({ data: { workoutId: workout.id, sessionId: session.id, completedOn: localDate, loads: [] } });
   // Reprocessar por data permite inserir um evento anterior aos já existentes.
   await tx.workoutPlan.update({ where: { id: workout.planId }, data: { sequenceState: { nextWorkoutId: '', processed: [], cycles: 0 }, updatedAt: workout.plan.updatedAt } });
-  await reconcileSequence(tx, workout.planId);
+  await reconcileSequence(tx, workout.planId, localTrainingDate(now));
   return session;
 }
 
@@ -105,7 +99,7 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       await db.trainingSession.updateMany({ where: { id: active.id, activeKey: account(res) }, data: { status: 'ABANDONED', activeKey: null, endedAt: new Date(now()) } });
       active = null;
     }
-    const recommendations = await db.$transaction(async tx => { const values = []; for (const plan of plans) { const value = await reconcileSequence(tx, plan.id); values.push({ planId: value.planId, planTitle: value.planTitle, workout: value.workout, advancedToday: value.lastAdvancedOn === localTrainingDate(now()) }); } return values; });
+    const recommendations = await db.$transaction(async tx => { const values = []; for (const plan of plans) { const value = await reconcileSequence(tx, plan.id, localTrainingDate(now())); values.push({ planId: value.planId, planTitle: value.planTitle, workout: value.workout, advancedToday: value.lastAdvancedOn === localTrainingDate(now()) }); } return values; });
     res.json({ active: active ? serialize(active) : null, recommendations });
   });
   router.post('/me/workouts/:id/start', async (req, res) => {
@@ -120,7 +114,7 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       const repeated = await tx.trainingSession.findUnique({ where: { accountId_requestId: { accountId, requestId } } });
       if (repeated) return repeated;
       if (!workout.exercises.length) throw new HttpError(409, 'Este treino não possui exercícios.');
-      await reconcileSequence(tx, workout.planId);
+      await reconcileSequence(tx, workout.planId, localTrainingDate(now()));
       const exercises = workout.exercises.map(item => ({ ...item, studentProgress: null }));
       return tx.trainingSession.create({ data: { accountId, workoutId: workout.id, planId: workout.planId, activeKey: accountId, requestId, name: workout.name, revision: workout.plan.revision, localDate: localTrainingDate(now()), startedAt: new Date(now()), prescription: { name: workout.name, instructions: workout.instructions, exercises } as any } });
     });
@@ -223,7 +217,7 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
       const completed = await tx.trainingSession.update({ where: { id: session.id }, data: { status: 'COMPLETED', activeKey: null, endedAt: new Date(now()), durationSeconds, comment } });
       const completion = await tx.workoutCompletion.create({ data: { sessionId: session.id, workoutId: session.workoutId!, completedOn: session.localDate, createdAt: new Date(now()), loads: completionLoads(items, session.localDate), sessionSnapshot: completionSnapshot(items, session.localDate) } });
       if (comment) await tx.workoutFeedback.create({ data: { workoutId: session.workoutId!, completionId: completion.id, requestId: `session:${session.id}`, comment } });
-      await reconcileSequence(tx, session.planId!);
+      await reconcileSequence(tx, session.planId!, localTrainingDate(now()));
       created = true;
       return completed;
     });
@@ -272,7 +266,7 @@ export function trainingSessionRoutes(db: Db, now = Date.now, notify?: (owner: s
           const plan = await tx.workoutPlan.findUnique({ where: { id: session.planId } });
           if (plan) {
             await tx.workoutPlan.update({ where: { id: plan.id }, data: { sequenceState: { nextWorkoutId: '', processed: [], cycles: 0 }, updatedAt: plan.updatedAt } });
-            await reconcileSequence(tx, plan.id);
+            await reconcileSequence(tx, plan.id, localTrainingDate(now()));
           }
         }
       }

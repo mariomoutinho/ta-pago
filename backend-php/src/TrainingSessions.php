@@ -44,12 +44,12 @@ trait TrainingSessions {
         }
     }
     private function trainingSequence(string $planId): array {
-        $plan=$this->db->required('WorkoutPlan','id=?',[$planId],true);$workouts=$this->db->rows('Workout','planId=? AND deletedAt IS NULL',[$planId],'orderIndex ASC,id ASC');$ids=array_column($workouts,'id');
-        $state=$plan['sequenceState']??['nextWorkoutId'=>$ids[0]??'','processed'=>[],'cycles'=>0];if(!in_array($state['nextWorkoutId'],$ids,true))$state['nextWorkoutId']=$ids[0]??'';
-        $events=$this->db->query('SELECT c.id,c.workoutId,c.completedOn FROM WorkoutCompletion c JOIN Workout w ON w.id=c.workoutId WHERE w.planId=? ORDER BY c.completedOn,c.createdAt,c.id',[$planId])->fetchAll(\PDO::FETCH_ASSOC);
-        $seen=array_fill_keys($state['processed'],true);foreach($events as $e){if(isset($seen[$e['id']]))continue;$seen[$e['id']]=true;$state['processed'][]=$e['id'];if(!$ids||$e['workoutId']!==$state['nextWorkoutId'])continue;$next=(array_search($state['nextWorkoutId'],$ids,true)+1)%count($ids);$state['nextWorkoutId']=$ids[$next];if(!$next)$state['cycles']++;$state['lastAdvancedOn']=$e['completedOn'];}
+        $plan=$this->db->required('WorkoutPlan','id=?',[$planId],true);$workouts=$this->db->rows('Workout','planId=? AND deletedAt IS NULL',[$planId],'orderIndex ASC,id ASC');$ids=array_column($workouts,'id');$today=$this->trainingDate();
+        $events=$this->db->query("SELECT c.id,c.workoutId,c.completedOn,c.createdAt,COALESCE(s.endedAt,s.startedAt,c.createdAt) AS performedAt FROM WorkoutCompletion c JOIN Workout w ON w.id=c.workoutId LEFT JOIN TrainingSession s ON s.id=c.sessionId WHERE w.planId=? AND w.deletedAt IS NULL AND c.completedOn<=? AND (c.sessionId IS NULL OR s.status='COMPLETED') ORDER BY c.completedOn,c.createdAt,c.id",[$planId,$today])->fetchAll(\PDO::FETCH_ASSOC);
+        $recommendation=TrainingMethods::recommendWorkout($ids,$events);
+        $state=['nextWorkoutId'=>$recommendation['workoutId']??'','processed'=>array_column($events,'id'),'cycles'=>$recommendation['cycles']??0];if($events)$state['lastAdvancedOn']=$events[count($events)-1]['completedOn'];
         if(encode($plan['sequenceState'])!==encode($state))$this->db->query('UPDATE WorkoutPlan SET sequenceState=? WHERE id=?',[encode($state),$planId]);$current=array_values(array_filter($workouts,fn($w)=>$w['id']===$state['nextWorkoutId']));
-        return ['planId'=>$planId,'planTitle'=>$plan['title'],'workout'=>$current[0]??null,'advancedToday'=>($state['lastAdvancedOn']??null)===$this->trainingDate()];
+        return ['planId'=>$planId,'planTitle'=>$plan['title'],'workout'=>$current[0]??null,'advancedToday'=>($state['lastAdvancedOn']??null)===$today];
     }
     private function trainingRecordCompleted(array $body,string $request,string $comment=''): array {
         ensure($this->user['role']==='student','Registro de treino disponível somente para alunos.',403);

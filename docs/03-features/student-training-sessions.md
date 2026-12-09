@@ -15,6 +15,9 @@
     "server/training-sessions.ts",
     "server/workouts.ts",
     "shared/training-session.ts",
+    "backend-php/src/TrainingMethods.php",
+    "tests/personal/workout-recommendation.test.ts",
+    "tests/personal/calendar-workout.test.ts",
     "shared/student-execution.ts",
     "shared/workout-sessions.ts",
     "shared/workout-photo.ts",
@@ -57,7 +60,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "authority": "code",
   "audience": ["developer", "student", "reviewer"],
   "sensitivity": "internal",
@@ -111,15 +114,17 @@ Os comandos trazem sessionId, revisão, versão e operationId. A conta autentica
 
 O progresso diário anterior, quando válido e ainda não concluído, pode ser adotado numa sessão individual sem perder séries ou intervalo. Como o início real não era registrado, a adoção marca legacyStartUnknown e não inventa horário inicial ou duração. Registros históricos anteriores continuam disponíveis; não são reconstruídos a partir da prescrição atual.
 
-## Sequência inteligente
+## Treino sugerido pela realização mais antiga
 
-Workout já possui orderIndex. A sequência usa IDs estáveis nessa ordem, com ID como desempate, sem interpretar letras ou dias da semana. Cada WorkoutPlan pertence a um único Student: sequenceState nesse plano já está isolado por vínculo e rotina, inclusive entre professores da mesma conta.
+Workout já possui orderIndex. A sugestão usa IDs estáveis; orderIndex e ID definem o desempate, sem interpretar letras ou dias da semana. Cada WorkoutPlan pertence a um único Student: sequenceState nesse plano já está isolado por vínculo e rotina, inclusive entre professores da mesma conta.
 
-sequenceState guarda nextWorkoutId, ciclos, IDs de conclusões processadas e última data de avanço. Na primeira leitura/início, reconcileSequence processa conclusões antigas em ordem de data local, horário de registro e ID. Cada conclusão é marcada como processada uma única vez. Somente uma conclusão do ID atualmente recomendado avança circularmente. Repetições de outro treino permanecem válidas no histórico, sem pular a etapa esperada. Atividades complementares não produzem WorkoutCompletion e não avançam essa sequência.
+Desde 09/12/2026, recommendWorkout e TrainingMethods::recommendWorkout priorizam os treinos nunca realizados; quando todos possuem histórico, sugerem aquele cuja última realização é mais antiga. A data local realizada é comparada primeiro; no mesmo dia, usa-se endedAt ou startedAt da sessão, com createdAt da conclusão como fallback para legado. Empates usam a ordem atual da rotina. Não se interpreta a letra do treino nem a data em que a publicação chegou ao feed. C → B → C mantém A pendente; concluir A em seguida sugere B. Em ABCD, D é sugerido se sua última realização antecede as de A, B e C.
 
-Passagem de dias, ausências, mudança de mês e abandono não alteram o ponteiro. Ao reordenar/adicionar treinos, preserva o ID recomendado se ainda estiver disponível. Se ele desaparecer, escolhe o primeiro disponível na ordenação atual. Plano novo começa no primeiro treino, sem misturar eventos de outras rotinas. Rotinas simultâneas são apresentadas com seu contexto na página inicial. A área inicial representa pendências do dia: quando advancedToday é verdadeiro, o card daquela rotina deixa de aparecer, sem substituir a pendência concluída pelo próximo treino. Outras rotinas pendentes permanecem. Quando todas forem cumpridas, informa Treinos de hoje concluídos. No próximo dia, a consulta é renovada, inclusive com a tela aberta, e o próximo treino de cada sequência volta à lista. Histórico, calendário e acesso manual às rotinas continuam disponíveis.
+reconcileSequence recalcula a sugestão a partir das conclusões válidas dos treinos disponíveis na rotina, sem confiar no ponteiro antigo ou ignorar registros fora de ordem. Inclui conclusões legadas sem sessão e conclusões vinculadas a sessões COMPLETED, excluindo datas futuras, treinos removidos e sessões incompletas/abandonadas. As consultas usam o dia de referência de America/Sao_Paulo. Inserção retroativa, edição de data e exclusão passam a considerar novamente a última realização real de cada treino. IDs duplicados não aumentam a cobertura; atividades complementares sem vínculo à rotina não mudam sua sugestão. Nenhuma migração ou alteração de histórico é necessária para corrigir caches existentes na próxima leitura.
 
-A conclusão e reconciliação usam a mesma transação. SQLite serializa as escritas locais, com unicidade na sessão/conclusão; PHP bloqueia a conta e o plano com FOR UPDATE. A lista persistente de IDs processados evita reaplicar eventos após novas leituras ou falhas de rede. O custo dessa lista cresce com as conclusões da rotina; uma futura compactação deverá preservar a deduplicação e não poderá inferir eventos ausentes.
+sequenceState conserva nextWorkoutId, processed, cycles e lastAdvancedOn por compatibilidade. Eles são derivados do histórico: cycles é a menor quantidade de conclusões entre os treinos atuais e lastAdvancedOn é a data mais recente de conclusão da rotina. A lista de IDs é informativa e não limita a reconciliação. O custo da leitura e dessa lista cresce com as conclusões da rotina. A conclusão e reconciliação usam a mesma transação; SQLite serializa as escritas locais e PHP bloqueia conta/plano com FOR UPDATE.
+
+Plano novo começa no primeiro treino; rotinas não misturam históricos. Passagem dos dias não muda a sugestão sem nova realização. Treinos adicionados sem histórico recebem prioridade e a reordenação só desempata datas/horários iguais. Uma sessão em andamento mantém a opção Continuar. A área inicial preserva as pendências por dia: após qualquer conclusão válida da rotina hoje, advancedToday oculta seu card até o dia seguinte; as outras rotinas continuam disponíveis. Histórico, calendário e escolha manual dos treinos são preservados. A regra é executada no servidor para navegador e aplicativo.
 
 ## Datas, calendário e histórico
 
@@ -165,7 +170,7 @@ O complemento personal:seed:sessions exige confirmação do perfil local de test
 
 ## Validação e capturas
 
-training-sessions.test.ts cobre inicialização, sequência circular, ausência, abandono, fora de ordem, complemento, múltiplas sessões, deduplicação, reconciliação, legado, fuso, pausa e concorrência real de início/finalização. ronaldo-scenario.test.ts verifica a preservação dos registros anteriores e a idempotência das fotos e atividades complementares. As regressões de cargas e intervalos usam o ciclo explícito da sessão.
+training-sessions.test.ts cobre inicialização, antiguidade, ausência, abandono, fora de ordem, complemento, múltiplas sessões, deduplicação, reconciliação, legado, fuso, pausa e concorrência real de início/finalização. workout-recommendation.test.ts, calendar-workout.test.ts e a suíte PHP de rotinas verificam C → B → C → A, ABCD com D mais antigo, cache anterior, registros retroativos e desempates. ronaldo-scenario.test.ts verifica a preservação dos registros anteriores e a idempotência das fotos e atividades complementares. As regressões de cargas e intervalos usam o ciclo explícito da sessão.
 
 training-session-calendar.spec.ts executa os fluxos reais nos temas claro e escuro, com 390 × 844 e conferência de largura em 320, 360, 390, 430, 768 e 1440 px. Produz capturas em data/student-session-{estado}-{tema}.png: home, calendar-no-photo, calendar-one-photo, calendar-two-photos, calendar-three-photos, selected-day, day-strength, day-multiple, routine-collapsed, routine-expanded, before-start, in-progress, rest, finalization, finalization-photo, home-updated e restart. As cinco capturas do calendário mostram os estados simultaneamente, sem simular fotos ausentes. O teste local adicional é somente leitura de execuções e remove a sessão temporária de autenticação ao terminar.
 

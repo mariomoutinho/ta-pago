@@ -46,7 +46,7 @@ it('calendário do professor acompanha o aluno, isola fichas e revoga o acesso',
   const unlinked = await db.student.create({ data: { personalId: student.personalId, name: 'Sem conta', startDate: '2026-04-01', mainGoal: '' } });
   await db.trackingRecord.create({ data: { studentId: unlinked.id, kind: 'training', date: '2026-04-06', data: { status: 'realizado' } } });
   await db.trackingRecord.create({ data: { studentId: unlinked.id, kind: 'training', date: '2026-04-07', data: { status: 'ausente' } } });
-  expect((await teacher.get(`/api/students/${unlinked.id}/workout-calendar?month=2026-04`)).body).toEqual({ month: '2026-04', total: 1, days: [{ date: '2026-04-06', count: 1 }] });
+  expect((await teacher.get(`/api/students/${unlinked.id}/workout-calendar?month=2026-04`)).body).toMatchObject({ month: '2026-04', total: 1, days: [{ date: '2026-04-06', count: 1 }] });
   await db.student.update({ where: { id: unlinked.id }, data: { linkStatus: 'ended' } });
   expect((await teacher.get(`/api/students/${unlinked.id}/workout-calendar?month=2026-04`)).status).toBe(404);
   await db.workoutCompletion.deleteMany({ where: { completedOn: '2026-04-05' } });
@@ -109,9 +109,9 @@ it('sessão explícita, idempotência, pausa independente, meia-noite, snapshots
   now += 4*86400000; expect(await recommendation()).toBe(a.id);
   const independent = (await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((p: any) => p.planId === plans[1].id); expect(independent.workout.id).toBe(plans[1].workouts[0].id);
 });
-it('reconciliação preserva ID após reordenação e escolhe primeiro disponível após remoção; legado inicializa em ordem',async () => {
-  const [a,b,c] = plans[0].workouts;
-  await db.workout.update({ where: { id: c.id },data: { orderIndex: -1 } }); expect(await recommendation()).toBe(a.id);
+it('reconciliação desempata pela ordem atual, exclui removidos e considera o legado',async () => {
+  const [a,,c] = plans[0].workouts;
+  await db.workout.update({ where: { id: c.id },data: { orderIndex: -1 } }); expect(await recommendation()).toBe(c.id);
   await db.workout.update({ where: { id: a.id },data: { deletedAt: new Date() } }); expect(await recommendation()).toBe(c.id);
   const legacy = plans[1]; await db.workoutCompletion.create({ data: { workoutId: legacy.workouts[0].id,completedOn: '2026-06-01' } });
   await db.workoutPlan.update({ where: { id: legacy.id },data: { sequenceState: { nextWorkoutId: legacy.workouts[0].id,processed: [],cycles: 0 } } });

@@ -111,4 +111,13 @@ $pendingBody=$undoBody;$pendingBody['undoGroup']=array_map(fn($member)=>['id'=>$
 $cancelled=\TaPago\TrainingMethods::undoBiset($undoMembers,$partial,$pendingBody,$anchor);
 verifyPlan($cancelled[$anchor]['pending']===null&&$cancelled[$anchor]['completedSets']===[1]&&$cancelled[$undoMembers[0]['id']]['completedSets']===[1],'Desfazer bi-set durante descanso cancela a rodada inteira');
 planCall('p','POST','/me/training-sessions/'.$undoSession['id'].'/abandon');
+$abc=planCall('b','POST','/students/'.$student['id'].'/workout-plans',['title'=>'Sugestão por antiguidade','objective'=>'Treino','difficulty'=>'Iniciante','startsAt'=>'2026-01-01','status'=>'ativo','workouts'=>array_map(fn($name)=>['name'=>$name,'exercises'=>[['exerciseId'=>$exercise['id'],'sets'=>1,'repetitions'=>'10']]],['A','B','C'])],201);
+$abcIds=array_column($abc['workouts'],'id');
+function nextPlanWorkout(string $planId): string {$all=planCall('p','GET','/me/workout-recommendation');foreach($all['recommendations'] as $item)if($item['planId']===$planId)return $item['workout']['id'];throw new RuntimeException('Sugestão ausente');}
+$db->update('WorkoutPlan',$abc['id'],['sequenceState'=>['nextWorkoutId'=>$abcIds[2],'processed'=>['cache-antigo'],'cycles'=>99]]);
+verifyPlan(nextPlanWorkout($abc['id'])===$abcIds[0],'Cache antigo não controla sugestão');
+foreach([2,1,2,0] as $index=>$position){planCall('p','POST','/social/posts',['requestId'=>'oldest-php-'.$index,'modality'=>'Musculação','shareToFeed'=>false,'saveToCalendar'=>true,'completedWorkout'=>['workoutId'=>$abcIds[$position],'startedAt'=>'2026-11-0'.($index+1).'T08:00:00-03:00','durationSeconds'=>3600]]);verifyPlan(nextPlanWorkout($abc['id'])===$abcIds[$index===3?1:0],'C B C A mantém A até sua conclusão; depois sugere B');}
+$abcd=planCall('b','POST','/students/'.$student['id'].'/workout-plans',['title'=>'ABCD antiguidade','objective'=>'Treino','difficulty'=>'Iniciante','startsAt'=>'2026-01-01','status'=>'ativo','workouts'=>array_map(fn($name)=>['name'=>$name,'exercises'=>[['exerciseId'=>$exercise['id'],'sets'=>1,'repetitions'=>'10']]],['A','B','C','D'])],201);
+foreach($abcd['workouts'] as $index=>$workout)$db->create('WorkoutCompletion',['workoutId'=>$workout['id'],'completedOn'=>$index===3?'2026-10-01':'2026-11-0'.($index+1),'loads'=>[]]);
+verifyPlan(nextPlanWorkout($abcd['id'])===$abcd['workouts'][3]['id'],'ABCD recomenda D mais antigo');
 echo $checks." verificações PHP de rotinas e marcação aprovadas.\n";

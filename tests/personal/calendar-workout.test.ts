@@ -100,3 +100,27 @@ it('corrige atividade livre e conclusão antiga sem inventar horário ou duplica
   expect(detail).toMatchObject({localDate:'2026-11-02',startedAt:null,durationSeconds:null,sessionSnapshot:old.sessionSnapshot});
   expect(await db.workoutCompletion.findUniqueOrThrow({where:{id:old.id}})).toMatchObject({completedOn:'2026-11-02',loads:old.loads,sessionSnapshot:old.sessionSnapshot});
 });
+
+it('publicações C, B, C, A sugerem A, A, A e B, sem reaproveitar ponteiro antigo',async()=>{
+ const student=await db.student.findFirstOrThrow({where:{accountId}});
+ const routine=await db.workoutPlan.create({data:{studentId:student.id,title:'ABC por antiguidade',objective:'',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',publishedAt:new Date(),sequenceState:{nextWorkoutId:'cache-inválido',processed:['antigo'],cycles:99},workouts:{create:['A','B','C'].map((name,orderIndex)=>({name,orderIndex}))}},include:{workouts:{orderBy:{orderIndex:'asc'}}}});
+ const next=async()=>{const result=await pupil.get('/api/me/workout-recommendation');expect(result.status).toBe(200);return result.body.recommendations.find((item:any)=>item.planId===routine.id).workout.id;};
+ const [a,b,c]=routine.workouts,days=[c,b,c,a];expect(await next()).toBe(a.id);
+ for(const [index,workout] of days.entries()){const result=await post(payload('oldest-post-'+index,workout.id,`2026-12-0${index+1}`));expect(result.status,JSON.stringify(result.body)).toBe(200);expect(await next()).toBe(index===3?b.id:a.id);}
+ await post(payload('oldest-post-3',a.id,'2026-12-04'));expect(await next()).toBe(b.id);
+ await post(payload('oldest-retroactive',a.id,'2026-11-01'));expect(await next()).toBe(b.id);
+ await db.workoutCompletion.create({data:{workoutId:b.id,completedOn:'2099-01-01'}});
+ const abandoned=await db.trainingSession.create({data:{accountId,requestId:'oldest-abandoned',workoutId:b.id,planId:routine.id,name:'Abandonado',status:'ABANDONED',localDate:'2026-12-05',startedAt:new Date('2026-12-05T11:00:00Z'),prescription:{exercises:[]}}});
+ await db.workoutCompletion.create({data:{workoutId:b.id,sessionId:abandoned.id,completedOn:'2026-12-05'}});expect(await next()).toBe(b.id);
+ expect((await other.get('/api/me/workout-recommendation')).body.recommendations).toEqual([]);
+});
+
+it('ABCD sugere D com realização mais antiga, mesmo com cache apontando C',async()=>{
+ const student=await db.student.findFirstOrThrow({where:{accountId}});
+ const routine=await db.workoutPlan.create({data:{studentId:student.id,title:'ABCD por antiguidade',objective:'',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',publishedAt:new Date(),workouts:{create:['A','B','C','D'].map((name,orderIndex)=>({name,orderIndex}))}},include:{workouts:{orderBy:{orderIndex:'asc'}}}});
+ await db.workoutCompletion.create({data:{workoutId:routine.workouts[3].id,completedOn:'2026-10-01'}});
+ for(let index=0;index<3;index++)expect((await post(payload('oldest-abcd-'+index,routine.workouts[index].id,`2026-12-0${index+1}`))).status).toBe(200);
+ await db.workoutPlan.update({where:{id:routine.id},data:{sequenceState:{nextWorkoutId:routine.workouts[2].id,processed:[],cycles:9}}});
+ const result=(await pupil.get('/api/me/workout-recommendation')).body.recommendations.find((item:any)=>item.planId===routine.id);
+ expect(result.workout.id).toBe(routine.workouts[3].id);
+});
