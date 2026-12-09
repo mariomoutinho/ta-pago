@@ -62,3 +62,20 @@ test('aluno sem conta e sem histórico mostra estados vazios reais e preserva ed
 test('falha na frequência não inventa zeros e oferece nova tentativa',async({page})=>{
   const f=await fixture(page);let fail=true;await page.route('**/workout-calendar?month=*',route=>fail?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Falha sintética de frequência'})}):route.continue());await page.goto(base+'/alunos/'+f.student.id);await expect(page.getByText('Falha sintética de frequência',{exact:true})).toBeVisible();await expect(page.getByTestId('student-metric-value-completed')).toHaveText('—');await expect(page.getByTestId('student-metric-value-last')).toHaveText('—');await expect(page.getByRole('heading',{name:f.name,exact:true})).toBeVisible();fail=false;await page.getByRole('button',{name:'Tentar carregar frequência',exact:true}).click();await expect(page.getByTestId('student-metric-value-completed')).toHaveText(String(f.monthly));
 });
+
+test('recuperar foco com consultas pendentes não exibe aviso transitório de conexão',async({page})=>{
+  const f=await fixture(page);
+  await page.route('**/workout-calendar?month=*',async route=>{await new Promise(resolve=>setTimeout(resolve,350));await route.continue().catch(()=>{});});
+  await page.addInitScript(()=>{
+    (window as any).recoveryWarnings=[];
+    new MutationObserver(()=>{if(document.body?.textContent?.includes('A leitura foi cancelada para recuperar a conexão.'))(window as any).recoveryWarnings.push(document.body.textContent);}).observe(document,{subtree:true,childList:true,characterData:true});
+  });
+  const calendar=page.waitForRequest('**/workout-calendar?month=*');
+  await page.goto(base+'/alunos/'+f.student.id);
+  await calendar;
+  await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('pageshow'));window.dispatchEvent(new Event('online'));});
+  await expect(page.getByTestId('student-metric-value-completed')).toHaveText(String(f.monthly));
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(()=>(window as any).recoveryWarnings.length)).toBe(0);
+  await expect(page.getByText(/Não foi possível acessar o servidor/)).toHaveCount(0);
+});

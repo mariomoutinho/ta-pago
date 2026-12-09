@@ -4,7 +4,7 @@
   "title": "Recuperação mobile, alertas de descanso e compartilhamento",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-09",
   "language": "pt-BR",
   "tags": ["06-operations", "mobile", "workout"],
   "indexable": true,
@@ -32,12 +32,15 @@
     "scripts/branding/prepare-mobile.mjs",
     "scripts/php/pwa.mjs",
     "tests/personal/bounded-request.test.ts",
+    "tests/personal/api-recovery.test.ts",
+    "tests/personal/app-recovery.test.ts",
+    "tests/personal/browser/student-dashboard.spec.ts",
     "tests/personal/browser/student-rest-controls.spec.ts"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -61,6 +64,8 @@ O descanso já utilizava timestamps do servidor e identificadores idempotentes. 
 ## Requisições, autenticação e recuperação
 
 `boundedJson` limita transporte e corpo: 20 s para leitura e 45 s para escrita, com cancelamento. Não repete automaticamente escritas arbitrárias. `useResource` invalida respostas antigas e cancela consultas obsoletas; dados existentes permanecem durante a atualização. `onAppRecovery` agrupa retorno do AppState, visibilidade, foco, pageshow, conexão e evento de retomada da WebView. Não recarrega a página nem apaga cookies ou preferências. A autenticação consulta o status sem ocultar uma sessão válida em caso de falha transitória; login/logout invalidam respostas anteriores. Uma sessão realmente inválida continua exigindo autenticação.
+
+Desde 09/12/2026, as assinaturas de recuperação compartilham listeners e um único debounce de 100 ms. Ao completar esse intervalo, as leituras anteriores são interrompidas uma vez, antes de notificar todos os consumidores. O cancelamento interno usa ReadInterruptedError com motivo recovery; a API renova somente essas leituras, dentro do prazo original de 20 s. Cancelamentos do consumidor, erros de rede, respostas HTTP de erro e timeout não são repetidos por esse mecanismo. Gravações continuam sem repetição automática. Isso corrige o aviso transitório de conexão no perfil profissional ao recuperar foco: o cancelamento intencional deixava de ser distinguível de uma falha e aparecia até a resposta seguinte. O teste de navegador observa inclusive inserções transitórias no DOM, não apenas o estado final.
 
 O aluno mantém um snapshot local por conta e treino com progresso confirmado, sessão, descanso, rascunhos de repetições e uma operação pendente. Web usa o armazenamento já existente; o caminho Expo usa SecureStore. Nenhuma credencial nova é adicionada a esse snapshot. O backend continua como autoridade: uma operação pendente é reenviada com o mesmo operationId e versão, antes de consultar o estado atual. Conflitos não são rebaseados automaticamente. A interface oferece **Atualizar treino** em caso de erro. Não permite registrar várias séries sem confirmação durante uma desconexão; preserva a tentativa única e os registros já confirmados. Cargas continuam usando sua persistência existente.
 

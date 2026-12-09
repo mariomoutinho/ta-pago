@@ -3,10 +3,20 @@ import { recordReliabilityEvent } from '../../../shared/reliability-diagnostics'
 import { isCapacitor, nativeRecovery } from '../native/capacitor';
 import { interruptPendingReads } from '../../../shared/bounded-request';
 
-/** Eventos convergem sem recarregar a página nem apagar dados da sessão. */
-export function onAppRecovery(recover: () => void) {
+const subscribers = new Set<() => void>();
+let disconnect: (() => void) | undefined;
+
+/** Uma recuperação por evento, compartilhada por todos os consumidores. */
+function connect() {
   let debounce: ReturnType<typeof setTimeout> | undefined;
-  const resume = () => { interruptPendingReads(); clearTimeout(debounce); debounce = setTimeout(() => { recordReliabilityEvent('resume'); recover(); }, 100); };
+  const resume = () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      interruptPendingReads();
+      recordReliabilityEvent('resume');
+      for (const recover of [...subscribers]) recover();
+    }, 100);
+  };
   const visible = () => { if (document.visibilityState === 'visible') resume(); else recordReliabilityEvent('suspend'); };
   const sub = AppState.addEventListener('change', state => { if (state === 'active') resume(); });
   const removeNative = isCapacitor() ? nativeRecovery(resume) : () => {};
@@ -20,5 +30,16 @@ export function onAppRecovery(recover: () => void) {
       window.removeEventListener('online', resume); window.removeEventListener('pageshow', resume); window.removeEventListener('tapago-resume', resume);
       window.removeEventListener('focus', resume); document.removeEventListener('visibilitychange', visible);
     }
+  };
+}
+
+/** Eventos convergem sem recarregar a página nem apagar dados da sessão. */
+export function onAppRecovery(recover: () => void) {
+  const notify = () => recover();
+  subscribers.add(notify);
+  disconnect ??= connect();
+  return () => {
+    subscribers.delete(notify);
+    if (!subscribers.size) { disconnect?.(); disconnect = undefined; }
   };
 }

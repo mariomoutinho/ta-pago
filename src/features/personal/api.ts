@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import { readSession } from "./session-storage";
-import { boundedJson } from '../../../shared/bounded-request';
+import { boundedJson, ReadInterruptedError } from '../../../shared/bounded-request';
 import { isCapacitorAndroid, nativeFetch, nativeRequest } from '../native/capacitor';
 export function apiBase() {
   if (isCapacitorAndroid()) return window.location.origin;
@@ -33,23 +33,32 @@ export async function api<T>(
   const token = Platform.OS === "web" ? null : await readSession();
   let response: Response;
   let body: any;
-  try {
-    ({ response, body } = await boundedJson(`${apiBase()}/api${url}`, {
-      signal: options?.signal,
-      method,
-      credentials: Platform.OS === "web" ? "include" : "omit",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Requested-With": "TaPago",
-        "X-Client-Platform": Platform.OS === "web" ? "web" : "native",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: data === undefined ? undefined : JSON.stringify(data),
-    }, method === 'GET' ? 20000 : 45000, isCapacitorAndroid() ? nativeFetch : undefined));
-  } catch (error) {
-    throw new Error(
-      `Não foi possível acessar o servidor. Confira sua conexão e tente novamente. ${error instanceof Error ? error.message : ""}`,
-    );
+  const deadline = Date.now() + (method === 'GET' ? 20000 : 45000);
+  for (;;) {
+    try {
+      ({ response, body } = await boundedJson(`${apiBase()}/api${url}`, {
+        signal: options?.signal,
+        method,
+        credentials: Platform.OS === "web" ? "include" : "omit",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "TaPago",
+          "X-Client-Platform": Platform.OS === "web" ? "web" : "native",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: data === undefined ? undefined : JSON.stringify(data),
+      }, Math.max(1, deadline - Date.now()), isCapacitorAndroid() ? nativeFetch : undefined));
+      break;
+    } catch (error) {
+      // Renova leituras interrompidas pela retomada, dentro do prazo original.
+      if (error instanceof ReadInterruptedError && error.reason === 'recovery' && !options?.signal?.aborted) {
+        if (Date.now() < deadline) continue;
+        throw new Error('A conexão demorou demais. Seus registros confirmados estão preservados. Tente novamente.');
+      }
+      throw new Error(
+        `Não foi possível acessar o servidor. Confira sua conexão e tente novamente. ${error instanceof Error ? error.message : ""}`,
+      );
+    }
   }
   if (!response.ok)
     throw new ApiError(
