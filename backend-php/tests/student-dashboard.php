@@ -21,4 +21,15 @@ $old=dashboardCall('a',$student['id'],substr($older,0,7));checkDashboard($old['o
 $result=dashboardCall('a',$manual['id'],$month);checkDashboard($result['total']===2,'Manuais válidos');checkDashboard(count($result['days'])===1,'Dois registros no mesmo dia');checkDashboard((float)$result['overview']['weeklyAverage']===.5,'Média manual');checkDashboard($result['overview']['lastDate']===$today,'Último manual concluído');
 dashboardCall('b',$student['id'],$month,404);dashboardCall('p',$student['id'],$month,403);dashboardCall('a',$student['id'],'2026-13',400);
 $empty=$db->create('Student',['personalId'=>'test-teacher-a','name'=>'Aluno vazio','mainGoal'=>'','startDate'=>'2026-01-01']);$result=dashboardCall('a',$empty['id'],$month);checkDashboard($result['total']===0&&$result['overview']['lastDate']===null,'Vazio real');
+$consistent=$db->create('Student',['personalId'=>'test-teacher-a','name'=>'Consistência coletiva','mainGoal'=>'','startDate'=>'2026-01-01','status'=>'pausado']);
+foreach(['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06','2026-12-06','2026-11-15','2026-11-16','2026-11-17','2026-11-18','2026-11-19','2026-11-20','2026-11-21'] as $day)$db->create('TrackingRecord',['studentId'=>$consistent['id'],'kind'=>'training','date'=>$day,'data'=>['status'=>'realizado']]);
+$batch=\TaPago\studentAttendanceCalendars($db,[$student,$manual,$consistent],'2026-12','2026-12-08');
+checkDashboard($batch[$consistent['id']]['total']===7,'Sete treinos no mês');checkDashboard(count($batch[$consistent['id']]['days'])===6,'Seis dias distintos');checkDashboard((float)$batch[$consistent['id']]['overview']['weeklyAverage']===3.5,'Quatorze treinos em 28 dias');
+$db->create('Student',['personalId'=>'test-teacher-b','name'=>'Aluno externo','mainGoal'=>'','startDate'=>'2026-01-01']);
+$ended=$db->create('Student',['personalId'=>'test-teacher-a','name'=>'Vínculo encerrado','linkStatus'=>'ended','mainGoal'=>'','startDate'=>'2026-01-01']);
+$_SERVER['HTTP_AUTHORIZATION']='Bearer '.$tokens['a'];$_GET=['overview'=>'1'];$app=new \TaPago\App($db,$config);$roster=$app->handle('GET','/students');
+checkDashboard(count($roster['students'])===4,'Carteira exclui outro professor e vínculo encerrado');
+foreach($roster['students'] as $row){$calendar=dashboardCall('a',$row['id'],$roster['month']);checkDashboard($row['engagement']===['monthTotal'=>$calendar['total'],'trainedDays'=>count($calendar['days']),'weeklyAverage'=>$calendar['overview']['weeklyAverage'],'lastDate'=>$calendar['overview']['lastDate']],'Coletivo e individual usam os mesmos indicadores');}
+checkDashboard(!str_contains(json_encode($roster),'passwordHash')&&!str_contains(json_encode($roster),'prescription'),'Resumo sem dados privados de sessões');
+$_SERVER['HTTP_AUTHORIZATION']='Bearer '.$tokens['p'];$_GET=['overview'=>'1'];try{(new \TaPago\App($db,$config))->handle('GET','/students');checkDashboard(false,'Aluno não acessa carteira');}catch(\TaPago\HttpError $error){checkDashboard($error->status===403,'Carteira exclusiva do professor');}
 echo $checks." verificações PHP do dashboard aprovadas.\n";

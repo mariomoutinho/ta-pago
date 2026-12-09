@@ -4,13 +4,16 @@
   "title": "Identidade visual quente e tokens do Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-09",
   "language": "pt-BR",
   "tags": ["design", "accessibility", "theme"],
   "indexable": true,
   "sources": [
     "src/components/personal/student-dashboard-header.tsx",
     "src/components/personal/student-overview-dashboard.tsx",
+    "src/components/personal/students-header.tsx",
+    "src/components/personal/students-table.tsx",
+    "src/components/personal/student-status-badge.tsx",
     "src/components/studio/professional-breadcrumb.tsx",
     "src/components/student/floating-bottom-navigation.tsx",
     "src/components/student/navigation-inset.ts",
@@ -18,7 +21,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -30,6 +33,8 @@
 ---
 
 # Identidade visual quente e tokens do Tá Pago
+
+A carteira profissional em /alunos compartilha a ambientação do acompanhamento individual: curva discreta com brand, indicadores de status com accent/success/warning/danger e superfícies quentes. O conteúdo ocupa toda a largura após a navegação lateral, com 24 px de padding no desktop e 16 px no celular. A tabela apresenta linhas compactas, nomes, vínculo, status e frequência; abaixo de 940 px de conteúdo vira lista. Os quatro indicadores formam duas colunas em conteúdo abaixo de 780 px. Controles de linha preservam alvos de 44 dp com superfície neutra; foco recebe focusRing. Ordenação usa aria-sort e filtros rápidos usam estado pressionado além do contorno. Não se alteram a navegação global nem os tokens da paleta.
 
 A identidade usa laranja, creme, areia, marfim e carvão quente para transmitir movimento, constância e pertencimento. A migração conserva tipografia, composição, navegação, fotografias e regras de negócio. O aplicativo mantém um único gerenciamento de temas: AppThemeProvider, com preferência persistida, Colors e os aliases StudioColors e FocusColors.
 

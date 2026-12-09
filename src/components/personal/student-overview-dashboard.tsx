@@ -17,6 +17,7 @@ import { formatDate } from '@/features/personal/api';
 import { Fonts } from '@/constants/theme';
 import { brazilToday } from '../../../shared/notifications';
 import type { StudentCalendar } from '../../../shared/student-calendar';
+import { formatWeeklyAverage } from '../../../shared/student-calendar';
 import { WorkoutCalendar } from '../student/workout-calendar';
 import { studioWebProps } from '../studio/controls';
 import { Button, Dialog, Label, Notice } from './ui';
@@ -48,7 +49,7 @@ function StudentFrequencyDashboard({ student, onNavigate }: { student: Student; 
       </View>
       <View testID="student-metrics-grid" style={{ flex: wide ? 1 : undefined, gap: 12 }}>
         <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}><Metric id="completed" icon={Dumbbell} value={visible ? String(visible.total) : '—'} label="Treinos concluídos no mês"/><Metric id="days" icon={CalendarDays} value={visible ? String(visible.days.length) : '—'} label="Dias treinados no mês"/></View>
-        <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}><Metric id="average" icon={ChartNoAxesColumn} value={overview ? `${overview.weeklyAverage.toLocaleString('pt-BR',{maximumFractionDigits:2})} / semana` : '—'} label="Média nos últimos 28 dias" detail="Sessões concluídas ÷ 4"/><Metric id="last" icon={ClipboardList} value={overview ? overview.lastDate ? formatDate(overview.lastDate) : 'Sem registros' : '—'} label="Último treino registrado" detail={overview ? `Até ${formatDate(overview.asOf)}` : resource.error ? 'Dados indisponíveis' : 'Carregando…'}/></View>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}><Metric id="average" icon={ChartNoAxesColumn} value={overview ? `${formatWeeklyAverage(overview.weeklyAverage)} / semana` : '—'} label="Média nos últimos 28 dias" detail="Sessões concluídas ÷ 4"/><Metric id="last" icon={ClipboardList} value={overview ? overview.lastDate ? formatDate(overview.lastDate) : 'Sem registros' : '—'} label="Último treino registrado" detail={overview ? `Até ${formatDate(overview.asOf)}` : resource.error ? 'Dados indisponíveis' : 'Carregando…'}/></View>
       </View>
     </View>
     {selected && <Dialog title="Frequência do dia" onClose={()=>setSelected(null)} closeOnBackdrop><View style={{ gap: 12 }}><Label bold>{formatDate(selected)}</Label><Label>{count ? `${count} ${count === 1 ? 'treino concluído' : 'treinos concluídos'}` : selected > today ? 'Data futura.' : 'Nenhuma atividade concluída neste dia.'}</Label>{count > 0 && <Button variant="secondary" onPress={()=>{setSelected(null);onNavigate('Treinamentos');}}>Consultar registros do acompanhamento</Button>}<Button variant="secondary" onPress={()=>setSelected(null)}>Fechar frequência</Button></View></Dialog>}

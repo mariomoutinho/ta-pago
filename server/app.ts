@@ -38,6 +38,9 @@ import { adminRoutes } from "./admin";
 import { trainingSessionRoutes } from './training-sessions';
 import { socialRoutes } from './social';
 import { attendanceCalendar } from './attendance-calendar';
+import { attendanceCalendars } from './attendance-batch';
+import { engagementFromCalendar } from '../shared/student-roster';
+import { brazilToday } from '../shared/notifications';
 
 type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean; passwordHash?: string };
 const persistentSessionExpiry = new Date("9999-12-31T23:59:59.000Z");
@@ -475,7 +478,14 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     if (id && !(await db.program.findFirst({ where: { id, ownerId: userId } })))
       throw new HttpError(400, "Programa não disponível");
   };
-  app.get("/api/students", async (_req, res) =>
+  app.get("/api/students", async (req, res) => {
+    if(req.query.overview === '1'){
+      res.setHeader('Cache-Control','private, no-store');
+      const students=await db.student.findMany({where:{personalId:identity(res).id,linkStatus:{not:'ended'}},select:{id:true,name:true,email:true,phone:true,status:true,accountId:true,linkStatus:true},orderBy:{name:'asc'}});
+      const today=brazilToday(),month=today.slice(0,7),calendars=await attendanceCalendars(db,students,month,today);
+      const accounts=students.flatMap(s=>s.accountId?[s.accountId]:[]),profiles=await db.socialProfile.findMany({where:{userId:{in:accounts},avatarAssetId:{not:null}},select:{userId:true}}),avatars=new Set(profiles.map(p=>p.userId));
+      res.json({month,asOf:today,students:students.map(student=>({...student,avatarUrl:student.accountId&&avatars.has(student.accountId)?`/api/social/users/${student.accountId}/avatar`:null,engagement:engagementFromCalendar(calendars.get(student.id)!)}))});return;
+    }
     res.json(
       await db.student.findMany({
         where: { personalId: identity(res).id, linkStatus: { not: "ended" } },
@@ -489,8 +499,8 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
         },
         orderBy: { name: "asc" },
       }),
-    ),
-  );
+    );
+  });
   app.get("/api/student-groups", async (_req, res) => {
     const rows = await db.student.findMany({
       where: { personalId: identity(res).id, trainingGroup: { not: "" } },

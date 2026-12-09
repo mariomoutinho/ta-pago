@@ -1658,7 +1658,7 @@ test("cadastro, navegação, aluno persistente e layout móvel", async ({
   ).toBeVisible();
   await page.goto(base + "/alunos");
   await page
-    .getByRole("button", { name: "+ Adicionar aluno", exact: true })
+    .getByRole("button", { name: "Adicionar aluno", exact: true })
     .click();
   await page
     .getByLabel("Nome completo", { exact: true })
@@ -2240,7 +2240,7 @@ test("lista compacta busca nome, e-mail e telefone e filtra status", async ({
     });
   await expect(row("Ágata Teste")).toBeVisible();
   await expect(
-    page.getByRole("radio", { name: "Status: Ativos: 1", exact: true }),
+    page.getByRole("button", { name: "Filtrar alunos: Ativos", exact: true }),
   ).toBeVisible();
   for (const query of [
     "agata",
@@ -2254,12 +2254,12 @@ test("lista compacta busca nome, e-mail e telefone e filtra status", async ({
   }
   await page.getByLabel("Buscar aluno", { exact: true }).fill("");
   await page
-    .getByRole("radio", { name: "Status: Inativos: 1", exact: true })
+    .getByRole("button", { name: "Filtrar alunos: Inativos", exact: true })
     .click();
   await expect(row("Bruno Teste")).toBeVisible();
   await expect(row("Ágata Teste")).toHaveCount(0);
   await page
-    .getByRole("radio", { name: "Status: Todos: 3", exact: true })
+    .getByRole("button", { name: "Filtrar alunos: Total de alunos", exact: true })
     .click();
   await page.screenshot({
     path: "test-results/students-list-mobile.png",
@@ -2282,9 +2282,11 @@ test("lista compacta busca nome, e-mail e telefone e filtra status", async ({
   await page.getByLabel("Buscar aluno", { exact: true }).fill("");
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
+  await page.getByRole('button',{name:'Abrir menu',exact:true}).click();
   await expect(
     page.getByRole("link", { name: "Alunos", exact: true }),
   ).toHaveCSS("background-color", "rgb(61, 38, 28)");
+  await page.getByRole('button',{name:'Fechar menu',exact:true}).click();
   await page.screenshot({
     path: "test-results/students-list-dark.png",
     fullPage: true,

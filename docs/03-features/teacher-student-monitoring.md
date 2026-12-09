@@ -4,7 +4,7 @@
   "title": "Acompanhamento de alunos",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-09",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -12,6 +12,14 @@
   "indexable": true,
   "sources": [
     "src/components/personal/profile.tsx",
+    "src/app/alunos/index.tsx",
+    "src/components/personal/students-header.tsx",
+    "src/components/personal/students-table.tsx",
+    "src/components/personal/student-status-badge.tsx",
+    "shared/student-roster.ts",
+    "server/attendance-batch.ts",
+    "backend-php/src/Attendance.php",
+    "tests/personal/browser/students-roster.spec.ts",
     "src/components/personal/student-dashboard-header.tsx",
     "src/components/personal/student-overview-dashboard.tsx",
     "src/components/studio/professional-breadcrumb.tsx",
@@ -40,7 +48,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.6.0",
+  "version": "4.7.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -59,6 +67,20 @@
 ---
 
 # Acompanhamento de alunos
+
+## Dashboard coletivo implementado em 09/12/2026
+
+A rota /alunos usa toda a largura profissional, com 24 px de padding no desktop e 16 px no celular. Quatro indicadores de situação cadastral também filtram a lista, sincronizados com o seletor. Suas contagens representam a carteira inteira, independentemente da busca. A busca local normaliza acentos e pesquisa nome, e-mail e telefone; há controle para limpá-la. O cadastro existente, o Link de Cadastro e o acompanhamento dos cadastros recebidos foram preservados.
+
+GET /students?overview=1 retorna somente as fichas do profissional autenticado, excluindo vínculos encerrados, com um resumo de frequência. Administrador não passa a visualizar carteiras alheias por esse endpoint. Os calendários individuais e o resumo coletivo compartilham attendanceCalendars no Express e studentAttendanceCalendars no PHP. Até seis consultas parametrizadas agregam datas e últimas conclusões de todos os alunos, sem consulta de métricas por linha. A listagem e os avatares são consultados em lote; fotografias usam o endpoint protegido já existente. O contrato anterior de GET /students permanece disponível.
+
+As métricas incluem sessões COMPLETED e conclusões legadas com sessionId nulo, evitando contar a mesma sessão em duas tabelas. Fichas com vínculo ativo usam a conta vinculada; fichas sem conta usam também os registros manuais de treinamento com status exatamente realizado. Sessões em andamento, abandonadas, registros planejados e datas futuras não contam. Treinos no mês somam sessões; dias treinados contam datas distintas. Média semanal é o total dos últimos 28 dias, incluindo hoje, dividido por quatro. Último treino considera todo o histórico válido até hoje. Datas seguem America/Sao_Paulo. A média é apresentada com até uma casa decimal na carteira e no dashboard individual pelo formatador compartilhado, sem arredondar o valor calculado na API. Situação cadastral nunca é inferida do engajamento.
+
+Ordenação por nome, status e todas as métricas considera o conjunto filtrado antes da paginação de 25 alunos. Ausências ficam no final, com desempate estável por nome e ID. Abaixo de 940 px de largura de conteúdo, a tabela vira uma lista compacta com o mesmo resumo, seletor de ordenação e controle de direção. Indicadores usam duas colunas abaixo de 780 px de conteúdo. Não há barra inferior do aluno na área profissional. Busca, filtro e ordenação permanecem no estado da tela ao navegar e retornar pela pilha existente.
+
+O menu de cada aluno abre acompanhamento, treinos, avaliações, edição de dados/situação e gestão do vínculo nas rotas e formulários existentes. Cadastro e edição recarregam o resumo após persistir. A lista também atualiza ao recuperar foco ou atividade. Métricas não usam polling; a consulta de cadastros recebidos mantém o intervalo anterior. Erros oferecem nova tentativa, preservam dados anteriores quando disponíveis e não são transformados em zeros. A carteira vazia, busca sem resultados, ausência de conta e ausência de histórico têm estados distintos.
+
+Não houve migração, alteração de autorização, status automático, edição de dados reais ou deploy nessa implementação. Paginação é local sobre o resumo completo, adequada ao escopo de dezenas/centenas de alunos; paginação de consultas no servidor fica para uma necessidade comprovada de carteiras maiores.
 
 ## Estado
 

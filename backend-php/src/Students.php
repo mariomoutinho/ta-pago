@@ -62,6 +62,13 @@ trait Students {
     private function studentRoute(string $method,bool $mine,?string $id,string $tail,array $body): mixed {
         if (!$id) {
             $this->personal();
+            if($method==='GET'&&($_GET['overview']??'')==='1'){
+                header('Cache-Control: private, no-store');
+                $students=$this->db->rows('Student',"personalId=? AND linkStatus<>'ended'",[$this->user['id']],'name ASC');$today=$this->trainingDate();$month=substr($today,0,7);
+                $calendars=studentAttendanceCalendars($this->db,$students,$month,$today);$accounts=array_values(array_filter(array_column($students,'accountId')));$avatars=[];
+                if($accounts)foreach($this->db->query('SELECT userId FROM SocialProfile WHERE avatarAssetId IS NOT NULL AND userId IN ('.implode(',',array_fill(0,count($accounts),'?')).')',$accounts)->fetchAll(\PDO::FETCH_COLUMN) as $account)$avatars[$account]=true;
+                return ['month'=>$month,'asOf'=>$today,'students'=>array_map(function($s)use($calendars,$avatars){$c=$calendars[$s['id']];return [...array_intersect_key($s,array_flip(['id','name','email','phone','status','accountId','linkStatus'])),'avatarUrl'=>$s['accountId']&&isset($avatars[$s['accountId']])?'/api/social/users/'.$s['accountId'].'/avatar':null,'engagement'=>['monthTotal'=>$c['total'],'trainedDays'=>count($c['days']),'weeklyAverage'=>$c['overview']['weeklyAverage'],'lastDate'=>$c['overview']['lastDate']]];},$students)];
+            }
             if ($method==='GET') return array_map(function($s) {
                 $s['program']=$s['programId']?$this->db->one('Program','id=?',[$s['programId']]):null;
                 $s['evaluations']=array_map(fn($e)=>array_intersect_key($e,array_flip(['id','date','status'])),array_slice($this->db->rows('Evaluation','studentId=?',[$s['id']],'date DESC, createdAt DESC'),0,1)); return $s;

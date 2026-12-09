@@ -59,14 +59,14 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
   const { width } = useWindowDimensions(), theme = useTheme();
   const accessLock = useRef(false);
   const [accessBusy, setAccessBusy] = useState(false);
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, secao } = useLocalSearchParams<{ id: string; secao?: string }>();
   const prefix = studentView ? "/me/students" : "/students";
   const {
     data: student,
     error,
     reload,
   } = useResource<Student>(`${prefix}/${id}`);
-  const [tab, setTab] = useState("Início");
+  const [tab, setTab] = useState(secao && tabs.includes(secao) ? secao : "Início");
   const navigate = (destination: string) => {
     if (destination === "Treinos" && !studentView) router.push(`/alunos/${id}/treinos` as Href);
     else setTab(destination);
