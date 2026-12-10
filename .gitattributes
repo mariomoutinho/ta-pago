@@ -1,5 +1,11 @@
 # Contratos usados no checksum da transferência devem ser idênticos em Windows/Linux.
 backend-php/generated/*.json text eol=lf
 backend-php/schema.sql text eol=lf
-knowledge/code-manifest.json filter=lfs diff=lfs merge=lfs -text
+
+# Evidências e hashes devem usar os mesmos bytes em Windows e Linux.
+src/** text eol=lf
+docs/** text eol=lf
+README.md text eol=lf
+knowledge/*.json text eol=lf
 knowledge/manifest.json filter=lfs diff=lfs merge=lfs -text
+knowledge/code-manifest.json filter=lfs diff=lfs merge=lfs -text

@@ -120,3 +120,5 @@ A CI instala dependências pelo lockfile, valida documentos, código e TypeScrip
 ## Armazenamento dos manifestos grandes
 
 Os arquivos knowledge/manifest.json e knowledge/code-manifest.json usam Git LFS na branch de entrega administrativa. Execute git lfs install antes de clonar e git lfs pull se o checkout contiver ponteiros. Os workflows de CI habilitam lfs: true. O conteúdo JSON permanece integral e determinístico; os extratores não foram alterados.
+
+Fontes src, documentos docs e README.md usam LF via .gitattributes, para que source_sha256 e os trechos de evidência sejam consistentes entre Windows e Linux. Normalizar os finais de linha não altera IDs, coleções ou revisão-base.

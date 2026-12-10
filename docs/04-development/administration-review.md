@@ -47,7 +47,7 @@ Capturas reais em Brave/Playwright, zoom padrão de 100%, ficam em `data/adminis
 
 A comparação renderizada com a referência resultou em dois refinamentos: remoção da largura máxima herdada e aumento da área de ações para evitar a quebra do botão Redefinir senha. A tabela recebeu reflexo vetorial localizado. A versão mantém a logo aprovada e as dimensões da navegação compartilhada, diferentes do mockup; controles preservam os 44 dp de acessibilidade e os dados reais substituem as quantidades ilustrativas. Os temas seguem a paleta existente, portanto a composição não é uma cópia pixel a pixel.
 
-Os filtros SVG de desfoque são aplicados na web; o fallback nativo preserva camadas de linhas e gradientes sem esses filtros. As capturas comprovam web responsiva no Brave, sem ensaio físico de Android/iOS. Não há publicação em produção nesta tarefa.
+Os filtros SVG de desfoque são aplicados na web; o fallback nativo preserva camadas de linhas e gradientes sem esses filtros. As capturas comprovam web responsiva no Brave, sem ensaio físico de Android/iOS. A publicação posterior foi autorizada e está registrada abaixo.
 
 ## Comandos e resultados
 
@@ -76,3 +76,11 @@ Os manifestos regenerados ultrapassam 100 MiB por arquivo, limite de arquivos co
 ## Publicação autorizada
 
 O pedido posterior de push e deploy autorizou a publicação em tapago.coletivopindorama.com.br. A branch deploy/administration-redesign parte da revisão remota anterior e reaplica o conteúdo validado com os dois manifestos em Git LFS. O commit local 11779b3 permanece preservado na branch original. Os workflows baixam os objetos LFS; nenhuma evidência foi truncada e nenhum histórico foi reescrito. O resultado remoto e o recibo do deploy ficam no registro operacional da entrega.
+
+## Resultado do deploy de 10/12/2026
+
+A revisão 4a083c1b3e2c9601d4b64ecb5840d536d5bdb5b3 foi enviada normalmente para deploy/administration-redesign e publicada no subdomínio existente às 11:06 (America/Sao_Paulo). O pacote conferiu 77 arquivos e atualizou 10, sem migrações. O backup privado current-4a083c1-20261210-140602-bd1a1e58 teve sua integridade verificada. O recibo confirmou configuração, contas e sessões preservadas, remoção do atualizador e exclusão da tarefa temporária. HTML, bundle, manifesto PWA e worker públicos coincidiram com os hashes locais; a API respondeu status ok e a listagem administrativa sem sessão retornou HTTP 401.
+
+O JavaScript publicado foi renderizado no Brave em 1440 e 390 px, nos dois temas, com autenticação e listagem sintéticas interceptadas no navegador. Essa verificação não acessou contas reais nem gravou dados em produção. Os testes administrativos de backend permanecem os executados em bancos locais isolados.
+
+A branch de entrega também fixa LF para fontes e documentos e habilita Git LFS nos dois manifestos, evitando diferenças de hashes de evidências entre checkouts Windows e Linux. Os catálogos foram regenerados nesse checkout, sem mudar os extratores, os IDs ou a revisão-base. O commit seguinte registra somente transporte, consistência de evidências e esta entrega; não introduz mudança funcional que exija novo deploy.
