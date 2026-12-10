@@ -4,9 +4,13 @@
   "title": "Prova de conceito mobile multiplataforma com Capacitor",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-10",
   "language": "pt-BR",
-  "tags": ["06-operations", "mobile", "capacitor"],
+  "tags": [
+    "06-operations",
+    "mobile",
+    "capacitor"
+  ],
   "indexable": true,
   "sources": [
     "capacitor.config.ts",
@@ -35,12 +39,19 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "authority": "code",
-  "audience": ["developer", "operations", "reviewer"],
+  "audience": [
+    "developer",
+    "operations",
+    "reviewer"
+  ],
   "sensitivity": "internal",
   "supersedes": [],
-  "related_documents": ["ta-pago.docs.06-operations.android-apk", "ta-pago.docs.06-operations.mobile-reliability"],
+  "related_documents": [
+    "ta-pago.docs.06-operations.android-apk",
+    "ta-pago.docs.06-operations.mobile-reliability"
+  ],
   "framework_version": "Expo 57; Capacitor 8.6.3; Android SDK 36",
   "domain": "workouts"
 }
@@ -245,3 +256,9 @@ Build preview debug/release e AndroidTest, lint Android, 19 testes Java e tipos 
 - [Foco de áudio Android](https://developer.android.com/media/optimize/audio-focus).
 - [AlarmKit](https://developer.apple.com/documentation/alarmkit).
 - [AVAudioSession](https://developer.apple.com/documentation/avfaudio/avaudiosession).
+
+## Entrada e Administração no APK 1.2.8
+
+A versão preview 1.2.8, código 10208, incorpora os redesigns de entrada e Administração já presentes no código web. Mantém o pacote br.com.coletivopindorama.tapago.capacitor e a configuração de assinatura anterior. É uma atualização do aplicativo Tá Pago · testes; instalar sobre a versão anterior preserva o armazenamento desse pacote, sujeito à validação da assinatura Android. Não substitui automaticamente o APK legado. O pacote contém a interface local e usa a API de produção pelo adaptador nativo existente. Não foram alterados cofre, banco ou autenticação para esta atualização.
+
+Validação da entrega: build preview debug/release e AndroidTest, lint Android e 19 testes Java passaram. aapt confirmou versão 1.2.8/código 10208 e apksigner verificou o mesmo certificado SHA-256 da versão 1.2.7. O novo APK tem 13.830.648 bytes e SHA-256 87216a7678bee7c7b0836b5f55eda707cc224b601c3a7c124e8970281497e3d7. Não houve ensaio em aparelho físico nesta entrega. O site recebeu a revisão 00d480d, com 78 arquivos verificados, 10 alterados, backup validado e preservação de contas, sessões e configuração. A tela publicada foi renderizada no Brave sem erros JavaScript.
