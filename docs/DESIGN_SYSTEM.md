@@ -6,9 +6,21 @@
   "owner": "mariomoutinho",
   "updated_at": "2026-12-10",
   "language": "pt-BR",
-  "tags": ["design", "accessibility", "theme"],
+  "tags": [
+    "design",
+    "accessibility",
+    "theme"
+  ],
   "indexable": true,
   "sources": [
+    "src/app/entrar.tsx",
+    "src/constants/login.ts",
+    "src/components/personal/login-atmosphere.tsx",
+    "src/components/personal/login-layout.tsx",
+    "src/components/personal/login-controls.tsx",
+    "src/components/personal/welcome-carousel.tsx",
+    "src/components/studio/illuminated-border.tsx",
+    "tests/personal/browser/login-redesign.spec.ts",
     "src/app/administracao.tsx",
     "src/components/personal/admin-atmosphere.tsx",
     "src/components/personal/admin-dashboard.tsx",
@@ -21,22 +33,47 @@
     "src/components/studio/professional-breadcrumb.tsx",
     "src/components/student/floating-bottom-navigation.tsx",
     "src/components/student/navigation-inset.ts",
-    "tests/personal/browser/floating-navigation.spec.ts","src/constants/palette.ts", "src/constants/theme.ts", "src/constants/studio.ts", "src/constants/focus.ts", "src/hooks/theme-preference.tsx", "src/components/personal/brand.tsx", "src/components/personal/ui.tsx", "src/components/student/routine-banner.tsx", "scripts/branding/prepare-assets.mjs", "scripts/branding/check-contrast.mjs", "tests/personal/browser/warm-brand.spec.ts", "app.json", "scripts/php/pwa.mjs"],
+    "tests/personal/browser/floating-navigation.spec.ts",
+    "src/constants/palette.ts",
+    "src/constants/theme.ts",
+    "src/constants/studio.ts",
+    "src/constants/focus.ts",
+    "src/hooks/theme-preference.tsx",
+    "src/components/personal/brand.tsx",
+    "src/components/personal/ui.tsx",
+    "src/components/student/routine-banner.tsx",
+    "scripts/branding/prepare-assets.mjs",
+    "scripts/branding/check-contrast.mjs",
+    "tests/personal/browser/warm-brand.spec.ts",
+    "app.json",
+    "scripts/php/pwa.mjs"
+  ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "authority": "code",
-  "audience": ["developer", "reviewer"],
+  "audience": [
+    "developer",
+    "reviewer"
+  ],
   "sensitivity": "internal",
   "supersedes": [],
-  "related_documents": ["ta-pago.docs.03-features.student-training-sessions"],
+  "related_documents": [
+    "ta-pago.docs.03-features.student-training-sessions"
+  ],
   "framework_version": "Expo 57",
   "domain": "architecture"
 }
 ---
 
 # Identidade visual quente e tokens do Tá Pago
+
+## Entrada
+
+A rota `/entrar` usa LoginLayout com marca oficial, hero e formulário em duas colunas a partir de 1000 dp. No celular, a composição vira uma coluna rolável. LoginAtmosphere desenha três curvas Bézier estáticas, halos e iluminação radial; IlluminatedBorder oferece reflexos localizados com máscara CSS na web e contorno SVG no fallback nativo. LoginVisual centraliza geometria e tempos. Todas as cores vêm dos tokens existentes, incluindo primaryAction/onPrimary e estados semânticos.
+
+O halter transparente foi gerado por IA para o projeto e otimizado em PNG de 640 px; a origem consta no arquivo de prompt adjacente. O carrossel mantém as três mensagens e permite pausar, selecionar e deslizar; respeita movimento reduzido. Formulário conserva autenticação, contas lembradas e PIN inicial. A revisão visual e as limitações estão no [relatório de login](04-development/login-redesign-review.md).
 
 ## Administração
 

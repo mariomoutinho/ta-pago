@@ -1,0 +1,6 @@
+Recurso decorativo original gerado para o Tá Pago com a ferramenta integrada image_gen em 10/12/2026.
+Não é fotografia de usuário nem asset obtido de biblioteca externa. Sem texto, marcas ou logotipos de terceiros.
+Origem: renderização sintética com fundo transparente. A geometria da logo institucional não foi alterada.
+O PNG foi redimensionado de 1280 para 640 px, mantendo o canal alfa, para entrega local de aproximadamente 334 KB.
+
+Prompt: Photorealistic isolated professional adjustable dumbbell, thick circular matte black rubber and dark metal weight plates, diagonal three-quarter perspective. Front large plate faces lower-left viewer, rear plate recedes toward upper-right. Cinematic burnt-orange and copper rim light from upper right, warm thin highlights and subtle metallic reflections, deep realistic shadows, subtle orange bounce. Premium physically plausible product render on transparent alpha. No words, numbers, logos, watermark, people, gym, floor, UI, frames or rectangular background.

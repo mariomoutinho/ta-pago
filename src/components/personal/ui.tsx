@@ -16,6 +16,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { Fonts, Spacing } from "@/constants/theme";
 import X from 'lucide-react-native/icons/x';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LoginVisual } from '@/constants/login';
 export function Label({
   children,
   muted = false,
@@ -145,17 +146,20 @@ export function Button({
     </Pressable>
   );
 }
-export function Field({ label, trailingAction, ...props }: TextInputProps & { label: string; trailingAction?: ReactNode }) {
+export function Field({ label, trailingAction, leadingIcon, appearance, ...props }: TextInputProps & { label: string; trailingAction?: ReactNode; leadingIcon?: ReactNode; appearance?: 'login' }) {
   const t = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 7, marginBottom: 14, flexGrow: 1 }}>
-      <Label size={12} muted>
+      <Label size={appearance === 'login' ? 13 : 12} muted>
         {label}
       </Label>
       <View style={{ position: "relative" }}><TextInput
         accessibilityLabel={label}
         placeholderTextColor={t.textSecondary}
         {...props}
+        onFocus={event => { if (appearance === 'login') setFocused(true); props.onFocus?.(event); }}
+        onBlur={event => { if (appearance === 'login') setFocused(false); props.onBlur?.(event); }}
         style={[
           s.input,
           {
@@ -164,10 +168,13 @@ export function Field({ label, trailingAction, ...props }: TextInputProps & { la
             borderColor: t.controlBorder,
           },
           props.multiline && { minHeight: 88, textAlignVertical: "top" },
+          appearance === 'login' && { minHeight: LoginVisual.fieldHeight, borderRadius: LoginVisual.fieldRadius, backgroundColor: t.backgroundElement, borderColor: focused ? t.focusRing : t.controlBorder, fontSize: 15, boxShadow: focused ? `0 0 0 2px ${t.brand}18, inset 0 1px 0 ${t.text}0a` : `inset 0 1px 0 ${t.text}06` },
+          !!leadingIcon && { paddingLeft: 48 },
           !!trailingAction && { paddingRight: 56 },
           props.style,
         ]}
       />
+      {!!leadingIcon && <View pointerEvents="none" accessible={false} style={{ position: 'absolute', left: 16, top: 0, bottom: 0, justifyContent: 'center' }}>{leadingIcon}</View>}
       {!!trailingAction && <View style={{ position: "absolute", right: 4, top: 0, bottom: 0, justifyContent: "center" }}>{trailingAction}</View>}
       </View>
     </View>

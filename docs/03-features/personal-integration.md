@@ -11,6 +11,14 @@
   ],
   "indexable": true,
   "sources": [
+    "src/app/entrar.tsx",
+    "src/constants/login.ts",
+    "src/components/personal/login-atmosphere.tsx",
+    "src/components/personal/login-layout.tsx",
+    "src/components/personal/login-controls.tsx",
+    "src/components/personal/welcome-carousel.tsx",
+    "src/components/studio/illuminated-border.tsx",
+    "tests/personal/browser/login-redesign.spec.ts",
     "src/components/personal/admin-atmosphere.tsx",
     "src/components/personal/admin-dashboard.tsx",
     "tests/personal/browser/administration.spec.ts",
@@ -106,8 +114,6 @@
     "prisma/schema.prisma",
     "shared/questionnaire.ts",
     "src/components/personal/profile.tsx",
-    "src/app/entrar.tsx",
-    "src/components/personal/welcome-carousel.tsx",
     "backend-php/src/Auth.php",
     "backend-php/config.example.php",
     "tests/personal/auth-policy.test.ts",
@@ -134,7 +140,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.30.0",
+  "version": "4.31.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -215,19 +221,13 @@ Execução em 01/11/2026: 85 verificações HTTP PHP e migração sintética pas
 
 ## Apresentação na entrada
 
-A tela de entrada substitui o bloco promocional estático por um carrossel com três mensagens: presença e conquistas; alunos, treinos e avaliações; evolução além dos números. Os destaques “33 perguntas”, “13 critérios técnicos” e “Histórico preservado” foram removidos somente dessa apresentação.
+A entrada mantém a marca oficial e o slogan “Presença. Evolução. Resultado.”. LoginLayout organiza hero e formulário em duas colunas no desktop e uma coluna rolável no celular. A atmosfera usa três curvas luminosas estáticas, superfícies quentes e reflexos localizados nos dois temas. O halter transparente é um recurso gerado por IA, sem alteração das logos.
 
-O carrossel avança lateralmente de forma automática a cada 3 segundos, com transição de 650 ms controlada por Animated, sem depender da rolagem suave do navegador. Não exibe botões Reproduzir/Pausar nem exige ativação, inclusive quando o sistema informa movimento reduzido, conforme preferência explícita do responsável pelo aplicativo. Permite deslizar e selecionar uma mensagem pelos indicadores; essas interações não interrompem o avanço automático. O temporizador fica suspenso quando o aplicativo sai do primeiro plano. A implementação é compartilhada entre web e plataformas nativas; aparelhos físicos ainda precisam de validação.
+O carrossel existente preserva suas três mensagens. O intervalo é de 6 segundos e a transição dura 500 ms. Há controle de pausa/retomada, seleção manual e gesto lateral; interação manual ou foco pausa o avanço. Movimento reduzido desativa a reprodução automática e a animação. AppState e hover também suspendem o temporizador.
 
-A apresentação tem altura menor. Em celulares, marca, margens e cartão de login são compactados para deixar o acesso completo visível na tela inicial, sem teclado aberto. Em áreas visíveis menores que 740 px de altura, o carrossel prioriza os títulos; abaixo de 620 px, omite também o destaque superior e reduz espaçamentos. A página permanece rolável para cadastro, teclado aberto e tamanhos de fonte ampliados.
+O formulário aceita e-mail, senha ou PIN inicial de quatro dígitos pelo fluxo existente. Não oferece nome de usuário nem recuperação pública de senha, pois esses serviços não existem. Preserva seleção e remoção de contas lembradas, preenchimento seguro pelo gerenciador do navegador, cadastro público de aluno e redirecionamento por perfil. Não armazena senha em localStorage/sessionStorage. O bloqueio de submissão evita requisições duplicadas.
 
-O ajuste compacto foi verificado localmente em 320 × 568, 360 × 640, 390 × 740 e 1280 × 900, com todos os campos e os botões Entrar e Criar minha conta dentro da área visível inicial. Os mesmos cenários verificaram troca automática lateral, seleção, pausa, retomada e abertura do cadastro; o cenário com movimento reduzido preservou a seleção manual.
-
-A correção anterior de movimento foi verificada em 320 × 568, 360 × 640 e 1280 × 900: três transições consecutivas apresentaram deslocamento intermediário e posição final correta, incluindo o retorno à primeira mensagem. A atualização seguinte removeu os controles de reprodução e alterou o intervalo para 3 segundos por solicitação do responsável.
-
-A reprodução automática sem controles foi verificada em 320 × 568, 390 × 740 e 1280 × 900, inclusive com movimento reduzido informado pelo sistema: avanço em 3 segundos sem ativação, deslocamento lateral intermediário, ciclo completo, continuidade após seleção manual, ausência dos botões e login inteiro visível.
-
-Validação local em 01/11/2026: navegador Chromium/Edge em 390 e 1280 px verificou avanço automático, seleção, pausa, retomada, ausência dos três destaques, abertura do cadastro e ausência de erros JavaScript. Em 320 px, verificou movimento reduzido, seleção manual e ausência de rolagem horizontal na página. Typecheck, build PHP/web e os seis testes de empacotamento passaram. As suítes documentais e de extração repetiram as cinco falhas já registradas no [relatório de evolução](../06-operations/relatorio-evolucao-2026-10-27.md), relacionadas a links simbólicos no Windows e proveniência.
+Oito testes sintéticos cobrem os dois temas, larguras de 320 a 1920 px, autenticação por perfil, primeiro acesso, cadastro, contas lembradas, submissão única e movimento reduzido. A página permanece rolável com altura reduzida; teclado e aparelhos nativos físicos ainda precisam de validação. Consulte o [relatório da revisão](../04-development/login-redesign-review.md).
 
 ## Central de novidades do personal
 
