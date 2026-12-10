@@ -18,7 +18,7 @@ export function ExerciseMediaPreview({ exercise, compact = false, hero=false }: 
    {!failed&&(thumbnail?<Image source={{ uri: thumbnail }} onError={() => setFailed(true)} style={{ width: hero?'100%':compact ? 36 : 76, height: hero?150:compact ? 30 : 48, borderRadius: 6 }} resizeMode="cover" />:video?.kind==='file'?<View pointerEvents="none" style={{width:hero?'100%':compact?36:76,height:hero?150:compact?30:48,borderRadius:6,overflow:'hidden'}}><ExerciseVideo source={video} title={exercise.name} preview onPreviewError={()=>setFailed(true)}/></View>:null)}<View pointerEvents="none" style={hero?{position:'absolute',left:'44%',padding:10,borderWidth:1,borderColor:t.accent,borderRadius:30,backgroundColor:t.background}:undefined}><Play color={t.accent} size={hero?24:compact ? 14 : 18} /></View>{!compact && !hero && <Label size={12}>{native.busy?'Carregando vídeo…':'Vídeo'}</Label>}
   </Pressable>
   <Notice error>{native.error}</Notice>
-  {open && <Dialog title={'Vídeo · ' + exercise.name} onClose={() => setOpen(false)} closeOnBackdrop>
+  {open && <Dialog title={'Vídeo · ' + exercise.name} onClose={() => setOpen(false)} closeOnBackdrop animationType="none">
    {video ? <ExerciseVideo source={video} title={exercise.name} /> : exercise.videoUrl ? <Button onPress={() => void Linking.openURL(exercise.videoUrl).catch(() => setError('Não foi possível abrir o vídeo.'))}>Abrir vídeo</Button> : thumbnail && <Image source={{ uri: thumbnail }} style={{ width: '100%', height: 240 }} resizeMode="contain" />}
    <Notice error>{error}</Notice>
   </Dialog>}

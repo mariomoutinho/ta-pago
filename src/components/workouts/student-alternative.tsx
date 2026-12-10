@@ -14,7 +14,7 @@ export function StudentAlternative({completion,select,values,...props}:Component
  const mainValues=useCallback((loads:string[])=>values(item.id!,item.exerciseId,loads),[values,item.id,item.exerciseId]);
  const altValues=useCallback((loads:string[])=>values(item.id!,item.alternativeExerciseId!,loads),[values,item.id,item.alternativeExerciseId]);
  useEffect(()=>{let live=true;void readWorkoutSession(key).then(raw=>{if(!live)return;const next=raw===item.alternativeExerciseId&&!item.dropSet;setFlipped(next);if(next)setSeenBack(true);select(item.id!,next?item.alternativeExerciseId!:item.exerciseId);setReady(true);}).catch(()=>setReady(true));return()=>{live=false;};},[key,item.id,item.exerciseId,item.alternativeExerciseId,item.dropSet,select]);
- if(!item.alternativeExercise||item.dropSet)return <StudentPrescription {...props}/>;
+ if(!item.alternativeExercise||item.dropSet||!Object.hasOwn(item,'alternativeConfiguration'))return <StudentPrescription {...props}/>;
  const alternative=performedPrescription(item,item.alternativeExerciseId!);
  function turn(next:boolean){setFlipped(next);if(next)setSeenBack(true);select(item.id!,next?item.alternativeExerciseId!:item.exerciseId);void writeWorkoutSession(key,next?item.alternativeExerciseId!:null).catch(()=>{});}
  function face(back:boolean){const current=back?alternative:item;return <View style={{gap:10}}>

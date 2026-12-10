@@ -39,7 +39,7 @@ export function ExerciseVideo({
           key={attempt}
           title={`Vídeo: ${title}`}
           src={nativeMediaUrl(playbackUrl)}
-          loading="lazy"
+          loading="eager"
           allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"

@@ -4,7 +4,7 @@
   "title": "Prova de conceito mobile multiplataforma com Capacitor",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-09",
   "language": "pt-BR",
   "tags": ["06-operations", "mobile", "capacitor"],
   "indexable": true,
@@ -35,7 +35,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -224,6 +224,14 @@ O usuário confirmou que o vídeo enviado reproduz pelo Android e falha no playe
 As miniaturas dos vídeos privados são extraídas pelo MediaMetadataRetriever do Android, com leitura autenticada de blocos de 128 KB, limite de requisições e cache de quatro blocos por extração. Somente caminhos privados válidos do servidor configurado são aceitos. A imagem é reduzida para até 240 × 180 pixels e retornada em JPEG, sem expor a sessão. O cache de 32 miniaturas em memória é isolado por sessão; uma troca de sessão invalida as imagens. A interface solicita a miniatura quando o componente entra próximo da área visível. O treino do aluno passa a usar essa miniatura também quando não existe imagem cadastrada.
 
 O ensaio `exerciseThumbnail` da instrumentação usa um MP4 sintético e o decodificador Android sem iniciar a WebView ou acessar uma conta real. Isso verifica a extração por leitura parcial, mas não constitui teste do arquivo particular do usuário. A compatibilidade de codecs continua dependendo do aparelho. O APK mantém pacote e assinatura para atualização por cima da versão de testes existente.
+
+## YouTube e atualização de testes 1.2.7
+
+O APK preview 1.2.7, código 10207, inclui as alternativas com virada 3D. A janela de mídia abre sem animação e o iframe é carregado imediatamente, pois sua montagem já depende do toque em Vídeo. Isso evita sobrepor o início do player ao carregamento adiado e à animação da janela. O vídeo continua sendo reproduzido pelos controles oficiais do YouTube, com identificação da origem e política de referência preservadas; não há proxy ou download de vídeos do YouTube.
+
+O ensaio YOUTUBE_LIVE=1 de student-video.spec.ts agora inclui um perfil Android com toque e os dois temas, além do desktop. No celular emulado pelo navegador, testa a face principal e a alternativa após a rotação, toca no controle real e exige vídeo não pausado, tempo maior que um segundo e readyState pelo menos 3. O ensaio padrão continua usando um player controlado, sem depender da rede. Uma falha intermitente de toque na alternativa foi observada antes do ajuste; os quatro cenários reais passaram depois, assim como a repetição dos quatro cenários mobile. Isso comprova o fluxo testado no navegador, sem certificar todos os aparelhos, vídeos, bloqueadores ou redes.
+
+Build preview debug/release e AndroidTest, lint Android, 19 testes Java e tipos aplicativo/servidor passaram. O pacote mantém br.com.coletivopindorama.tapago.capacitor e o certificado da versão 1.2.6, verificados por aapt e apksigner, permitindo atualização sobre Tá Pago · testes sem desinstalar. Não houve instalação desta versão em aparelho físico durante a preparação. O APK exige o backend das alternativas para registrar as séries; a publicação correspondente deve ser autorizada antes de disponibilizar a atualização para uso com produção.
 
 ## Referências oficiais
 
