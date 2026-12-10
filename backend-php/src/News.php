@@ -10,7 +10,7 @@ final class News {
             $parts=explode('.',$row['payload']);[$iv,$tag,$data]=array_map('base64_decode',$parts);
             $plain=openssl_decrypt($data,'aes-256-gcm',hex2bin($this->config['enrollmentKey']),OPENSSL_RAW_DATA,$iv,$tag);
             if($plain===false)throw new \RuntimeException('News payload');$form=json_decode($plain,true,64,JSON_THROW_ON_ERROR);
-            $items[]=['id'=>$row['id'],'kind'=>'enrollment','title'=>$form['name'].' enviou um cadastro.','createdAt'=>$row['createdAt'],'url'=>$row['status']==='active'&&$row['studentId']?'/alunos/'.$row['studentId']:'/alunos/cadastros'];
+            $items[]=['id'=>$row['id'],'kind'=>'enrollment','title'=>$form['name'].' enviou um cadastro.','createdAt'=>$row['createdAt'],'url'=>$row['status']==='active'&&$row['studentId']?'/alunos/'.$row['studentId']:'/alunos/cadastros?cadastro='.rawurlencode($row['id'])];
         }
         foreach(['WorkoutCompletion'=>'workout_completed','WorkoutFeedback'=>'feedback'] as $table=>$kind){
             $rows=$this->db->query("SELECT n.id,n.createdAt,w.id AS workoutId,w.planId,w.name AS workoutName,s.name AS studentName,s.id AS studentId FROM `$table` n JOIN Workout w ON w.id=n.workoutId JOIN WorkoutPlan p ON p.id=w.planId JOIN Student s ON s.id=p.studentId WHERE s.personalId=? AND n.createdAt>=? ORDER BY n.createdAt DESC LIMIT 100",[$owner,$since])->fetchAll(\PDO::FETCH_ASSOC);

@@ -169,6 +169,9 @@ it("persiste ficha criptografada como pendente sem criar conta ou aluno", async 
   const list = await owner.get("/api/enrollment/requests");
   expect(list.body).toHaveLength(1);
   expect(list.body[0].name).toBe(form.name);
+  const feed=(await owner.get("/api/notifications/feed")).body;
+  expect(feed.find((item: {id:string})=>item.id===requestId)).toMatchObject({kind:"enrollment",read:false,url:"/alunos/cadastros?cadastro="+requestId});
+  expect((await other.get("/api/notifications/feed")).body).toEqual([]);
   expect(list.text).not.toContain(form.health.restrictions);
 });
 it("isola ficha e decisões por profissional", async () => {

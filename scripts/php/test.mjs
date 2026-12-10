@@ -323,6 +323,7 @@ try {
   fs.writeFileSync(path.join(pushFolder,pushFile),JSON.stringify(retryState));
   assert.equal(JSON.parse(run(['backend-php/tests/push.php','410'],env)).expired,1);
   await req(other,'GET','/enrollment/requests/'+requests[0].id,undefined,404);
+  const receivedNews=await req(teacher,'GET','/notifications/feed');assert.equal(receivedNews.find(item=>item.id===requests[0].id).url,'/alunos/cadastros?cadastro='+requests[0].id);assert.equal(receivedNews.find(item=>item.id===requests[0].id).read,false);assert.equal((await req(other,'GET','/notifications/feed')).some(item=>item.id===requests[0].id),false);
   const detail=await req(teacher,'GET','/enrollment/requests/'+requests[0].id); assert.equal(detail.form.health.restrictions,'Sintética');
   // Node deve conseguir decifrar o payload PHP sem conversão da chave/formato.
   const stored=JSON.parse(run(['backend-php/tests/dump.php'],env));

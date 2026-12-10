@@ -18,19 +18,18 @@ export function EnrollmentNotifications({studio=false}:{studio?:boolean}={}){
   const [testResult,setTestResult]=useState('');
   const [items,setItems]=useState<NewsItem[]>([]),[loading,setLoading]=useState(false),[refreshKey,setRefreshKey]=useState(0);
   const refresh=useCallback(()=>setRefreshKey(value=>value+1),[]);
-  const loadFeed=useCallback(async()=>{setLoading(true);try{const rows=await api<NewsItem[]>('/notifications/feed');setItems(rows);setUnread(rows.filter(row=>!row.read).length);setError("");}catch(error){setError(message(error));}finally{setLoading(false);}},[]);
+  const loadFeed=useCallback(async(silent=false)=>{if(!silent)setLoading(true);try{const rows=await api<NewsItem[]>('/notifications/feed');setItems(rows);setUnread(rows.filter(row=>!row.read).length);setError("");}catch(error){setError(message(error));}finally{setLoading(false);}},[]);
   useEffect(()=>{
-    let alive=true,inFlight=false,timer:ReturnType<typeof setTimeout>|undefined;
+    let alive=true,inFlight=false,first=true,timer:ReturnType<typeof setTimeout>|undefined;
     const poll=async()=>{
       if(inFlight||(AppState.currentState&&AppState.currentState!=="active"))return;inFlight=true;
-      try{const summary=await api<{unread:number}>('/notifications/summary');if(alive)setUnread(summary.unread??0);}catch{if(alive)setError("Não foi possível atualizar as novidades.");}
+      try{if(open){await loadFeed(!first);first=false;}else{const summary=await api<{unread:number}>('/notifications/summary');if(alive){setUnread(summary.unread??0);setError('');}}}catch{if(alive)setError("Não foi possível atualizar as novidades.");}
       finally{inFlight=false;if(alive)timer=setTimeout(()=>void poll(),15000);}
     };
     void poll();const listener=AppState.addEventListener('change',state=>{if(state==='active'){clearTimeout(timer);void poll();}});
     return()=>{alive=false;clearTimeout(timer);listener.remove();};
-  },[refreshKey]);
-  useEffect(()=>{if(open)void loadFeed();},[open,refreshKey,loadFeed]);
-  useEffect(()=>{if(params.novidades==='1')setOpen(true);},[params.novidades]);
+  },[refreshKey,open,loadFeed,user?.id]);
+  useEffect(()=>{if(params.novidades!=='1')return;const timer=setTimeout(()=>setOpen(true),0);return()=>clearTimeout(timer);},[params.novidades]);
   useEffect(()=>{
     let alive=true;const check=()=>void pushState().then(state=>{
       if(!alive)return;setDevice(state);

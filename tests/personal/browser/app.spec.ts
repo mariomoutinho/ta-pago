@@ -1159,9 +1159,10 @@ test('convite inicial no APK usa ponte nativa para ativar, testar e desativar no
 test("analisar cadastros abre diretamente aprovação e recusa sem mostrar o link", async ({ page }) => {
   const headers={"X-Requested-With":"TaPago"};
   await provisionBrowserPersonal(db,page.request,base,{headers,data:{name:"Personal Revisão",email:"review-browser@example.test",role:"personal",password:"senha-ficticia-12345"}});
-  let status="pending";
+  let status="pending",received=false;
+  await page.clock.install();
   await page.route("**/api/notifications/summary",route=>route.fulfill({json:{pending:status==="pending"?1:0,unread:1}}));
-  await page.route("**/api/notifications/feed",route=>route.fulfill({json:[{id:'review-fixture',kind:'enrollment',title:'Aluno Revisão enviou um cadastro.',createdAt:'2026-11-01T12:00:00.000Z',url:'/alunos/cadastros',read:false}]}));
+  await page.route("**/api/notifications/feed",route=>route.fulfill({json:received?[{id:'review-fixture',kind:'enrollment',title:'Aluno Revisão enviou um cadastro.',createdAt:'2026-11-01T12:00:00.000Z',url:'/alunos/cadastros?cadastro=review-fixture',read:false}]:[]}));
   await page.route("**/api/notifications/read",route=>route.fulfill({json:{ok:true}}));
   await page.route("**/api/enrollment/requests",route=>route.fulfill({json:[{id:"review-fixture",name:"Aluno Revisão",email:"review@example.test",phone:"00000000000",goals:["Outro"],status,createdAt:"2026-11-01T12:00:00.000Z",studentId:null}]}));
   await page.route("**/api/enrollment/requests/review-fixture/status",route=>{status=route.request().postDataJSON().status;return route.fulfill({json:{ok:true}});});
@@ -1169,8 +1170,10 @@ test("analisar cadastros abre diretamente aprovação e recusa sem mostrar o lin
   await page.setViewportSize({width:390,height:740});
   await page.goto(base+"/");
   await page.getByRole("button",{name:"Novidades, 1 não lidas",exact:true}).click();
+  await expect(page.getByText("Nenhuma novidade por enquanto.",{exact:true})).toBeVisible();
+  received=true;await page.clock.runFor(16000);
   await page.getByRole("button",{name:"Não lida: Aluno Revisão enviou um cadastro.",exact:true}).click();
-  await expect(page).toHaveURL(base+"/alunos/cadastros");
+  await expect(page).toHaveURL(base+"/alunos/cadastros?cadastro=review-fixture");
   await expect(page.getByText("Cadastros recebidos",{exact:true})).toBeVisible();
   await expect(page.getByLabel("URL de cadastro",{exact:true})).toHaveCount(0);
   await expect(page.getByRole("radio",{name:"Seção: Link",exact:true})).toHaveCount(0);

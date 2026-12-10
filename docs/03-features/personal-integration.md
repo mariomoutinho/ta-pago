@@ -135,12 +135,15 @@
     "tests/personal/workouts.test.ts",
     "backend-php/src/Workouts.php",
     "backend-php/tests/series-duration.php",
-    "scripts/php/test.mjs"
+    "scripts/php/test.mjs",
+    "scripts/php/news-test.mjs",
+    "backend-php/tests/news.php",
+    "tests/personal/enrollment.test.ts"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.31.0",
+  "version": "4.32.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -359,3 +362,11 @@ A página inicial recomenda o próximo ID ordenado por rotina, com avanço exclu
 Consulte [sessões e calendário](student-training-sessions.md), [controles de descanso](student-rest-controls.md) e [evolução de cargas](student-load-evolution.md) para estados, APIs, migrações e validações. A implementação local preserva os dados longitudinais e usa fixtures fotográficas identificadas. Backend PHP/MySQL tem migração equivalente; implantação remota e câmera em aparelho físico exigem validação nesses ambientes.
 
 O áudio web continua dependendo de interação do usuário; sistemas podem suspender JavaScript/áudio em segundo plano. O adaptador nativo existente respeita modo silencioso e não habilita gravação ou reprodução em segundo plano. Nenhuma notificação agendada ou execução contínua é presumida.
+
+## Atualização de cadastros nas novidades
+
+O envio pelo link mantém a solicitação vinculada ao professor proprietário do link, com novidade disponível no feed autenticado independentemente da permissão de push do aparelho. A central aberta recarrega a lista a cada 15 segundos e ao retornar ao primeiro plano, preservando a lista durante atualizações em segundo plano. Quando fechada, consulta o resumo para atualizar o indicador.
+
+Cadastros pendentes levam a `/alunos/cadastros?cadastro=ID`, filtrando a solicitação para aprovação ou recusa. Cadastros já ativos continuam levando ao perfil do aluno. A leitura do aviso não aprova o vínculo; a decisão permanece uma ação explícita do professor. Express e PHP mantêm isolamento por proprietário, IDs e estado de leitura existentes. A correção não altera dados ou status de alunos reais. Os testes verificam envio público e aviso do proprietário, isolamento de outro professor, destino específico e atualização da central já aberta.
+
+Validação da correção em 10/12/2026: 335 testes de backend, oito verificações PHP isoladas de novidades, cenário de navegador com a central aberta durante a chegada do cadastro, tipos aplicativo/servidor, lint do componente, builds web/PHP e oito testes de empacotamento aprovados. A suíte HTTP PHP geral interrompe antes dos cadastros em uma expectativa anterior de progresso de treino (esperava 400 e recebeu 409); não se afirma aprovação dessa suíte completa. docs:test mantém duas falhas de symlink Windows (32/34) e code:test três falhas anteriores de symlink/proveniência (17/20). A correção não depende de alteração do esquema de banco.

@@ -40,7 +40,7 @@ it("conta apenas pendências do dono, cifra inscrição e entrega sem duplicar",
   expect((await owner.get("/api/notifications/summary")).body).toMatchObject({pending:1,unread:1});
   expect((await other.get("/api/notifications/summary")).body).toMatchObject({pending:0,unread:0});
   const news=(await owner.get('/api/notifications/feed')).body;
-  expect(news[0].title).toContain('Aluno Sintético');expect(news[0].read).toBe(false);
+  expect(news[0].url).toBe('/alunos/cadastros?cadastro='+pending.id);expect(news[0].title).toContain('Aluno Sintético');expect(news[0].read).toBe(false);
   expect((await other.post('/api/notifications/read').set(headers).send({ids:[pending.id]})).status).toBe(404);
   expect((await owner.post('/api/notifications/read').set(headers).send({ids:[pending.id]})).status).toBe(200);
   expect((await owner.get('/api/notifications/summary')).body.unread).toBe(0);
