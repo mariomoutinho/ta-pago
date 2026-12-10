@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { api, message } from "./api";
+import { api, ApiError, message } from "./api";
 import { onAppRecovery } from './app-recovery';
-export function useResource<T>(path: string | null) {
+export function useResource<T>(path: string | null, { keepPreviousData = false }: { keepPreviousData?: boolean } = {}) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -10,7 +10,7 @@ export function useResource<T>(path: string | null) {
   const reload = useCallback(async () => {
     const id = ++version.current;
     request.current?.abort();
-    if (currentPath.current !== path) { currentPath.current = path; setData(null); setLoading(!!path); }
+    if (currentPath.current !== path) { currentPath.current = path; if (!keepPreviousData) setData(null); setLoading(!!path); }
     if (!path) {
       setLoading(false);
       return;
@@ -20,11 +20,14 @@ export function useResource<T>(path: string | null) {
       const value = await api<T>(path, 'GET', undefined, { signal: controller.signal });
       if (id === version.current) { setData(value); setError(''); }
     } catch (e) {
-      if (id === version.current && !controller.signal.aborted) setError(message(e));
+      if (id === version.current && !controller.signal.aborted) {
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) setData(null);
+        setError(message(e));
+      }
     } finally {
       if (id === version.current) setLoading(false);
     }
-  }, [path]);
+  }, [path, keepPreviousData]);
   useFocusEffect(
     useCallback(() => {
       void reload();

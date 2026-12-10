@@ -134,6 +134,7 @@
     "php:catalog-test": "node scripts/php/catalog-test.mjs",
     "php:social-test": "node scripts/php/social-test.mjs",
     "php:access-test": "node scripts/php/access-test.mjs",
+    "php:admin-test": "node scripts/php/admin-test.mjs",
     "php:plan-test": "node scripts/php/plan-lifecycle-test.mjs",
     "php:dashboard-test": "node scripts/php/student-dashboard-test.mjs",
     "php:build": "node scripts/php/build.mjs",

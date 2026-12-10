@@ -12,17 +12,25 @@ export function adminRoutes(db: Db, adminIds: readonly string[]) {
     next();
   });
   router.get("/profiles", async (req, res) => {
-    const query = z.object({ q: z.string().trim().max(160).default(""), role: z.enum(["all", "personal", "student"]).default("all"), page: z.coerce.number().int().min(1).max(100000).default(1) }).parse(req.query);
+    const query = z.object({ q: z.string().trim().max(160).default(""), role: z.enum(["all", "personal", "student"]).default("all"), access: z.enum(["all", "withoutLogin"]).default("all"), page: z.coerce.number().int().min(1).max(100000).default(1) }).parse(req.query);
     const [users, students] = await Promise.all([
       db.user.findMany({ where: { role: { in: ["personal", "student"] } }, select: { id: true, name: true, email: true, role: true } }),
       db.student.findMany({ select: { id: true, name: true, email: true, accountId: true, personal: { select: { name: true } } } }),
     ]);
-    const profiles: AdminProfile[] = users.map(user => ({ id: "account:" + user.id, name: user.name, email: user.email, role: user.role as "personal" | "student", hasLogin: true, isAdmin: user.role === "personal" && adminIds.includes(user.id), teachers: [...new Set(students.filter(s => s.accountId === user.id).map(s => s.personal.name))] }));
+    const teachersByAccount = new Map<string, Set<string>>();
+    for (const student of students) if (student.accountId) {
+      const teachers = teachersByAccount.get(student.accountId) ?? new Set<string>();
+      teachers.add(student.personal.name); teachersByAccount.set(student.accountId, teachers);
+    }
+    const profiles: AdminProfile[] = users.map(user => ({ id: "account:" + user.id, name: user.name, email: user.email, role: user.role as "personal" | "student", hasLogin: true, isAdmin: user.role === "personal" && adminIds.includes(user.id), teachers: [...(teachersByAccount.get(user.id) ?? [])] }));
     for (const student of students.filter(s => !s.accountId)) profiles.push({ id: "student:" + student.id, name: student.name, email: student.email, role: "student", hasLogin: false, isAdmin: false, teachers: [student.personal.name] });
     const counts = { personal: profiles.filter(p => p.role === "personal").length, student: profiles.filter(p => p.role === "student").length, withoutLogin: profiles.filter(p => !p.hasLogin).length };
     const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const filtered = profiles.filter(profile => (query.role === "all" || profile.role === query.role) && normalize(profile.name + " " + profile.email).includes(normalize(query.q))).sort((a,b) => a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id));
-    res.json({ items: filtered.slice((query.page - 1) * 25, query.page * 25), total: filtered.length, page: query.page, pageSize: 25, counts });
+    const filtered = profiles.filter(profile => (query.role === "all" || profile.role === query.role) && (query.access !== "withoutLogin" || !profile.hasLogin) && normalize(profile.name + " " + profile.email).includes(normalize(query.q))).sort((a,b) => a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id));
+    const items = filtered.slice((query.page - 1) * 25, query.page * 25);
+    const accountIds = items.filter(profile => profile.hasLogin).map(profile => profile.id.slice(8));
+    const avatars = new Set((await db.socialProfile.findMany({ where: { userId: { in: accountIds }, avatarAssetId: { not: null } }, select: { userId: true } })).map(profile => profile.userId));
+    res.json({ items: items.map(profile => ({ ...profile, avatarUrl: profile.hasLogin && avatars.has(profile.id.slice(8)) ? `/api/social/users/${profile.id.slice(8)}/avatar` : null })), total: filtered.length, page: query.page, pageSize: 25, counts });
   });
   router.post('/teachers', async (req, res) => {
     const { password, ...fields } = adminTeacherSchema.parse(req.body);

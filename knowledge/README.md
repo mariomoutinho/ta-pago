@@ -116,3 +116,7 @@ Para primeira carga, usar baseline com o mesmo cabeçalho/versões e coleções 
 Links simbólicos, inclusive quebrados e em diretórios, são rejeitados. Possíveis credenciais, padrões de tokens, e-mail, CPF e telefone internacional excluem o arquivo de código inteiro. Para constantes com nomes sensíveis, o relatório preserva apenas nome e localização; valor, declaração e hash do conteúdo sensível são omitidos. Não há garantia de identificar todo dado pessoal ou segredo arbitrário: revisar fontes e diff continua obrigatório. Não adicionar dados reais de alunos para completar o inventário.
 
 A CI instala dependências pelo lockfile, valida documentos, código e TypeScript e executa testes de RAG com PostgreSQL/pgvector isolado e providers determinísticos exclusivos de teste. Não chama APIs reais de IA, configura ESLint nem faz deploy, commit ou push. O comando herdado `expo lint` continua sem configuração completa. Links locais são checados por arquivo; URLs externas, âncoras, veracidade semântica e comportamento em dispositivo precisam de revisão/testes específicos.
+
+## Armazenamento dos manifestos grandes
+
+Os arquivos knowledge/manifest.json e knowledge/code-manifest.json usam Git LFS na branch de entrega administrativa. Execute git lfs install antes de clonar e git lfs pull se o checkout contiver ponteiros. Os workflows de CI habilitam lfs: true. O conteúdo JSON permanece integral e determinístico; os extratores não foram alterados.

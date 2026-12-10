@@ -91,6 +91,15 @@ try {
   assert.equal((await req(manualStudent,'GET','/me/students'))[0].id,manualAccess.id);
   assert.equal((await req(manualStudent,'GET','/auth/status')).user.passwordChangeSuggested,false);
   const student=await req(teacher,'POST','/students',{name:'Aluno Sintético',startDate:'2026-10-01',mainGoal:'Mobilidade',weeklyFrequency:'3'},201);
+  const noLogin=await req(teacher,'GET','/admin/profiles?role=student&access=withoutLogin');
+  assert.equal(noLogin.total,noLogin.counts.withoutLogin);
+  assert.ok(noLogin.items.some(profile=>profile.id==='student:'+student.id));
+  assert.ok(noLogin.items.every(profile=>!profile.hasLogin&&profile.role==='student'));
+  const searchedNoLogin=await req(teacher,'GET','/admin/profiles?q=Sintetico&access=withoutLogin');
+  assert.equal(searchedNoLogin.total,1);
+  assert.deepEqual(searchedNoLogin.counts,noLogin.counts);
+  assert.equal((await req(teacher,'GET','/admin/profiles?role=personal&access=withoutLogin')).total,0);
+  await req(teacher,'GET','/admin/profiles?access=invalid',undefined,400);
   await req(other,'GET',`/students/${student.id}`,undefined,404);
   const invite=await req(teacher,'POST',`/students/${student.id}/invite`,{});
   await req(pupil,'POST','/me/claim',{code:invite.code});

@@ -4,11 +4,15 @@
   "title": "Identidade visual quente e tokens do Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-10",
   "language": "pt-BR",
   "tags": ["design", "accessibility", "theme"],
   "indexable": true,
   "sources": [
+    "src/app/administracao.tsx",
+    "src/components/personal/admin-atmosphere.tsx",
+    "src/components/personal/admin-dashboard.tsx",
+    "tests/personal/browser/administration.spec.ts",
     "src/components/personal/student-dashboard-header.tsx",
     "src/components/personal/student-overview-dashboard.tsx",
     "src/components/personal/students-header.tsx",
@@ -21,7 +25,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "authority": "code",
   "audience": ["developer", "reviewer"],
   "sensitivity": "internal",
@@ -33,6 +37,14 @@
 ---
 
 # Identidade visual quente e tokens do Tá Pago
+
+## Administração
+
+A rota `/administracao` ocupa toda a largura útil com 30 dp de margem desktop e 16 dp em conteúdo abaixo de 620 dp. `AdminAtmosphere` desenha duas curvas Bézier assimétricas com gradiente de intensidade, linha de 1,2 dp, halo próximo e halo amplo. Os filtros SVG de desfoque são usados na web; o fallback nativo conserva as linhas sobrepostas e o gradiente radial. Os IDs são exclusivos por instância, a arte é estática e não recebe eventos nem foco. `AdminSurfaceReflection` usa um contorno SVG com gradiente descontínuo para refletir luz em partes da borda da tabela, sem depender de máscaras CSS.
+
+`AdminHeader`, `AdminMetrics`, `AdminToolbar` e `AdminUsersTable` reutilizam tokens do tema, fontes, ícones Lucide e controles profissionais. Ações principais têm gradiente de primaryAction a primaryHover, texto onPrimary e reflexo interno; estados de acesso usam success e warning. As três métricas têm altura mínima de 98 dp no desktop, com destaque semântico apenas para alunos sem login. Não se alteram a paleta global, a geometria da logo nem as cores de fotografias. A tabela tem linhas de pelo menos 72 dp e cinco colunas sem grade vertical; abaixo de 800 dp disponíveis apresenta lista compacta. Em larguras intermediárias, as ações ficam no diálogo contextual, compartilhando os handlers da versão ampla. Controles preservam 44 dp de toque e foco visível. O cabeçalho profissional destaca a rota administrativa, mantendo os demais destinos.
+
+O filtro sem login é executado no servidor antes da paginação. Métricas usam os totais autorizados, independentes de busca e página. Busca e filtros compartilham estado; busca aguarda 300 ms. O carregamento preserva dados já obtidos em falhas temporárias, sem converter erros em zero. Respostas 401/403 limpam o conteúdo do recurso. As capturas reais nos dois temas e os testes ficam descritos no [relatório de revisão](04-development/administration-review.md).
 
 A carteira profissional em /alunos compartilha a ambientação do acompanhamento individual: curva discreta com brand, indicadores de status com accent/success/warning/danger e superfícies quentes. O conteúdo ocupa toda a largura após a navegação lateral, com 24 px de padding no desktop e 16 px no celular. A tabela apresenta linhas compactas, nomes, vínculo, status e frequência; abaixo de 940 px de conteúdo vira lista. Os quatro indicadores formam duas colunas em conteúdo abaixo de 780 px. Controles de linha preservam alvos de 44 dp com superfície neutra; foco recebe focusRing. Ordenação usa aria-sort e filtros rápidos usam estado pressionado além do contorno. Não se alteram a navegação global nem os tokens da paleta.
 

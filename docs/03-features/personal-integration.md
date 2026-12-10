@@ -4,13 +4,18 @@
   "title": "Módulo Personal integrado",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-10",
   "language": "pt-BR",
   "tags": [
     "03-features"
   ],
   "indexable": true,
   "sources": [
+    "src/components/personal/admin-atmosphere.tsx",
+    "src/components/personal/admin-dashboard.tsx",
+    "tests/personal/browser/administration.spec.ts",
+    "backend-php/tests/admin-profiles.php",
+    "scripts/php/admin-test.mjs",
     "shared/load-evolution.ts",
     "backend-php/tests/session-persistence.php",
     "src/components/student/load-evolution.tsx",
@@ -129,7 +134,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.29.0",
+  "version": "4.30.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -201,6 +206,8 @@ Contas existentes de personal precisam constar em uma lista de IDs autorizados n
 A autorização profissional aceita os IDs configurados no servidor e contas de professor criadas pelo administrador com User.professionalAuthorized. Somente POST /admin/teachers atribui essa autorização no aplicativo; campos forjados no cadastro público não são aceitos. Criar professor exige nome, e-mail único e senha com pelo menos seis caracteres e não concede administração. Os IDs administrativos continuam exclusivamente na configuração privada, fora do repositório e do catálogo. As notificações Web Push e Android também reconhecem os professores autorizados pelo administrador. Não há promoção automática de contas de aluno.
 
 Administração permite redefinir senhas de contas com login, preservando espaços e Unicode, e invalida todas as sessões da conta após a gravação. Cadastros sem login não oferecem essa ação. Excluir aluno exige confirmação explícita: para uma conta de aluno, remove todos os perfis vinculados e seus treinos, conclusões, avaliações e históricos, além das sessões e da conta; para uma ficha sem login, remove apenas a ficha e seus históricos. A operação é transacional e não permite excluir professores ou administradores. A interface mostra o alcance e a irreversibilidade antes de confirmar. Senhas e hashes não são retornados na listagem.
+
+O painel administrativo apresenta tabela compacta no desktop e lista no celular, indicadores filtráveis de professores, alunos e alunos sem login e menu contextual com as operações existentes. GET /admin/profiles aceita access=all ou access=withoutLogin, combinados com role, q e page. O filtro é aplicado antes da paginação de 25 registros; counts representa o conjunto autorizado completo. hasLogin continua derivado da presença da conta, sem inferência por atividade. Os responsáveis incluem todos os nomes dos vínculos registrados. As fotos usam o endpoint de avatar existente, com fallback para iniciais. As consultas de responsáveis são agrupadas em memória e as de avatar são limitadas à página; a implementação ainda materializa os metadados administrativos antes da filtragem e não promete paginação SQL em grandes volumes. Não houve migração de banco ou alteração de privilégios. Consulte a [revisão administrativa](../04-development/administration-review.md).
 
 Validação: cinco testes de política com SQLite real cobrem cadastro forjado, cadastro de aluno, personal autorizado, outra conta com o mesmo nome e revogação de sessões/cookies/tokens existentes. A suíte PHP verifica os mesmos bloqueios e preserva as operações de alunos e treinos. As fixtures de personal passaram a ser provisionadas diretamente no banco sintético; não usam mais cadastro público de personal. Dois testes de navegador verificam cadastro de aluno sem opção personal e edição da biblioteca por um personal autorizado.
 

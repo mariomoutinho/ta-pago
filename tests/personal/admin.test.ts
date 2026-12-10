@@ -35,11 +35,20 @@ it('lista somente dados administrativos e não duplica aluno já vinculado à co
   const search=await admin.get('/api/admin/profiles?q=Andre&role=student');
   expect(search.body.total).toBe(1);expect(search.body.items[0].teachers).toEqual(['Professor Teste']);
   expect((await admin.get('/api/admin/profiles?role=personal')).body.items.every((p:{role:string})=>p.role==='personal')).toBe(true);
+  const noLogin=await admin.get('/api/admin/profiles?role=student&access=withoutLogin');
+  expect(noLogin.body.total).toBe(result.body.counts.withoutLogin);
+  expect(noLogin.body.items.every((p:{hasLogin:boolean;role:string})=>!p.hasLogin&&p.role==='student')).toBe(true);
+  expect(noLogin.body.counts).toEqual(result.body.counts);
+  expect((await admin.get('/api/admin/profiles?q=sem-login%40example.test&access=withoutLogin')).body.total).toBe(1);
+  expect((await admin.get('/api/admin/profiles?role=personal&access=withoutLogin')).body.total).toBe(0);
+  expect((await admin.get('/api/admin/profiles?access=invalid')).status).toBe(400);
 });
 it('pagina resultados e rejeita filtros inválidos',async()=>{
   for(let i=0;i<27;i++)await db.student.create({data:{name:'Livre '+i,email:'livre'+i+'@example.test',personalId:teacherId,startDate:'2026-11-26',mainGoal:''}});
   const first=await admin.get('/api/admin/profiles?q=Livre&page=1');const second=await admin.get('/api/admin/profiles?q=Livre&page=2');
   expect(first.body.total).toBe(27);expect(first.body.items).toHaveLength(25);expect(second.body.items).toHaveLength(2);
+  const withoutLogin=await admin.get('/api/admin/profiles?access=withoutLogin&page=2');
+  expect(withoutLogin.body.total).toBe(28);expect(withoutLogin.body.items).toHaveLength(3);
   expect((await admin.get('/api/admin/profiles?page=0')).status).toBe(400);
   expect((await admin.get('/api/admin/profiles?role=admin')).status).toBe(400);
 });

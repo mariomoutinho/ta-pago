@@ -1,4 +1,4 @@
-export type AdminProfile = { id: string; name: string; email: string; role: "personal" | "student"; hasLogin: boolean; isAdmin: boolean; teachers: string[] };
+export type AdminProfile = { id: string; name: string; email: string; role: "personal" | "student"; hasLogin: boolean; isAdmin: boolean; teachers: string[]; avatarUrl?: string | null };
 export type AdminProfiles = { items: AdminProfile[]; total: number; page: number; pageSize: number; counts: { personal: number; student: number; withoutLogin: number } };
 import { z } from 'zod';
 import { passwordHasMinimum, PASSWORD_MINIMUM_MESSAGE } from './password';
