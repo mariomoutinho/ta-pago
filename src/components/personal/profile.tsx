@@ -1,10 +1,11 @@
 import { ProfileHeader, ProfileHome, ProfileMenu } from "./profile-home";
-import { StudentDashboardHeader, StudentDashboardOptions } from './student-dashboard-header';
+import { useStudentDashboard } from './student-dashboard-layout';
+import type { ComponentProps } from 'react';
 import { StudentOverviewDashboard } from './student-overview-dashboard';
 import { useTheme } from '@/hooks/use-theme';
 import { useProfessionalBreadcrumb } from '../studio/professional-breadcrumb';
 import { WorkoutPlans } from "@/components/workouts/plans";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useResource } from "@/features/personal/use-resource";
@@ -59,20 +60,20 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
   const { width } = useWindowDimensions(), theme = useTheme();
   const accessLock = useRef(false);
   const [accessBusy, setAccessBusy] = useState(false);
-  const { id, secao } = useLocalSearchParams<{ id: string; secao?: string }>();
+  const { id, secao, editar } = useLocalSearchParams<{ id: string; secao?: string; editar?: string }>();
+  const dashboard = useStudentDashboard();
   const prefix = studentView ? "/me/students" : "/students";
-  const {
-    data: student,
-    error,
-    reload,
-  } = useResource<Student>(`${prefix}/${id}`);
-  const [tab, setTab] = useState(secao && tabs.includes(secao) ? secao : "Início");
+  const resource = useResource<Student>(studentView || !dashboard ? `${prefix}/${id}` : null);
+  const student = dashboard?.student ?? resource.data, error = resource.error, reload = dashboard?.reload ?? resource.reload;
+  const [localTab, setTab] = useState(secao && tabs.includes(secao) ? secao : "Início");
+  const tab = !studentView && dashboard ? secao && tabs.includes(secao) ? secao : "Início" : localTab;
   const navigate = (destination: string) => {
+    if (!studentView && dashboard) { dashboard.navigate(destination); return; }
     if (destination === "Treinos" && !studentView) router.push(`/alunos/${id}/treinos` as Href);
     else setTab(destination);
   };
   const [editing, setEditing] = useState(false);
-  const [options, setOptions] = useState(false);
+  useEffect(() => { if(editar!=="1")return;const timer=setTimeout(()=>setEditing(true),0);return()=>clearTimeout(timer); },[editar]);
   const [evaluation, setEvaluation] = useState<Evaluation | "new" | null>(null);
   const [record, setRecord] = useState<{
     kind: RecordKind;
@@ -151,9 +152,9 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
     </View>
   );
   return (
-    <Page resetKey={tab} contentStyle={studentView ? undefined : { maxWidth: '100%', padding: width < 600 ? 16 : 24, paddingTop: width < 600 ? 16 : 24 }}>
+    <ProfileContainer studentView={studentView} resetKey={tab} contentStyle={studentView ? undefined : { maxWidth: '100%', padding: width < 600 ? 16 : 24, paddingTop: width < 600 ? 16 : 24 }}>
       {studentView ? <ProfileHeader student={student} studentView tab={tab} onNavigate={navigate}
-        onBack={() => router.push('/' as Href)} /> : <StudentDashboardHeader student={student} tab={tab} onNavigate={navigate} onOptions={()=>setOptions(true)}/>}
+        onBack={() => router.push('/' as Href)} /> : null}
       <Notice error>{failure || error}</Notice>
       {student.linkStatus === "ended" && (
         <Notice>
@@ -165,7 +166,6 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
         notes={records('note').length ? list('note') : <Notice>Nenhuma anotação registrada.</Notice>}
         training={<><Label size={13} muted>Registros manuais do acompanhamento. As sessões e atividades concluídas são contabilizadas no calendário.</Label>{header('Treinamentos','training')}<TrainingCharts records={records('training')}/>{list('training')}</>}
         history={student.history.length ? <View style={{ gap: 12 }}>{student.history.slice(0,10).map(entry=><View key={entry.id} style={{ gap: 5 }}><Label size={13} bold>{entry.action}</Label><Label size={11} muted>{new Date(entry.createdAt).toLocaleString('pt-BR')}</Label><HistoricalDetail detail={entry.detail}/></View>)}</View> : <Notice>Nenhuma ocorrência registrada.</Notice>}/>) }
-      {options && !studentView && <Dialog title="Opções do aluno" onClose={()=>setOptions(false)} closeOnBackdrop><StudentDashboardOptions tabs={tabs} onEdit={()=>{setOptions(false);setEditing(true);}} onNavigate={destination=>{setOptions(false);navigate(destination);}} onBack={()=>{setOptions(false);router.push('/alunos' as Href);}}/></Dialog>}
       {tab === "Opções" && <ProfileMenu tabs={tabs} onNavigate={navigate}
         onEdit={studentView ? undefined : () => setEditing(true)} />}
       {tab === "Visão geral" && (
@@ -651,7 +651,7 @@ export function Profile({ studentView = false }: { studentView?: boolean }) {
           onConfirm={confirmation.run}
         />
       )}
-    </Page>
+    </ProfileContainer>
   );
 }
 function RecordList({
@@ -908,3 +908,5 @@ function TrainingCharts({ records }: { records: TrackingRecord[] }) {
     </>
   );
 }
+
+function ProfileContainer({studentView,...props}:ComponentProps<typeof Page>&{studentView:boolean}){return studentView?<Page {...props}/>:<View>{props.children}</View>;}

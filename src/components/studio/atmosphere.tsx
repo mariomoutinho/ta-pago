@@ -41,7 +41,7 @@ export function PremiumSurface({ children, style }: { children: ReactNode; style
   </View>;
 }
 
-export function GlowingIcon({ children }: { children: ReactNode }) {
+export function GlowingIcon({ children, size=62 }: { children: ReactNode; size?:number }) {
   const t = useTheme();
-  return <PremiumSurface style={{ width: 62, height: 62, borderColor: t.accent, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>{children}</PremiumSurface>;
+  return <PremiumSurface style={{ width: size, height: size, borderColor: t.accent, borderRadius: size<50?12:16, alignItems: 'center', justifyContent: 'center' }}>{children}</PremiumSurface>;
 }

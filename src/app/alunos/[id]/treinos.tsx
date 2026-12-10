@@ -1,35 +1,11 @@
-import { router, useLocalSearchParams, type Href } from "expo-router";
-import { View } from "react-native";
-import { Page, WorkspaceContent } from "@/components/personal/shell";
-import { Button, Heading, Label, Notice } from "@/components/personal/ui";
-import { WorkoutPlans } from "@/components/workouts/plans";
-import { useResource } from "@/features/personal/use-resource";
-import type { Student } from "@/features/personal/types";
-
+import { usePreventRemove } from 'expo-router/react-navigation';
+import { router, useNavigation, useLocalSearchParams, type Href } from 'expo-router';
+import { WorkoutPlans } from '@/components/workouts/plans';
+import { useStudentDashboard } from '@/components/personal/student-dashboard-layout';
 export default function StudentWorkouts() {
-  const { id, rotina, treino } = useLocalSearchParams<{ id: string; rotina?: string; treino?: string }>();
-  const { data: student, error } = useResource<Student>(`/students/${id}`);
-  const navigate = (planId?: string, workoutId?: string) => {
-    if (planId === rotina && workoutId === treino) return;
-    router.push({
-    pathname: `/alunos/${id}/treinos`,
-    params: { ...(planId ? { rotina: planId } : {}), ...(workoutId ? { treino: workoutId } : {}) },
-    } as Href);
-  };
-  return <Page resetKey={`${rotina ?? ""}/${treino ?? ""}`}>
-    <WorkspaceContent header={<>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Button variant="secondary" onPress={() => router.push(`/alunos/${id}` as Href)}>Perfil do aluno</Button>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button variant="secondary" onPress={() => navigate()}>Treinos</Button>
-          {!!rotina && <Button variant="secondary" onPress={() => navigate()}>‹ Todas as rotinas</Button>}
-        </View>
-      </View>
-      {treino && student ? <Label muted>{student.name}</Label> : <Heading title={student ? `Treinos de ${student.name}` : "Treinos do aluno"} />}
-      </>}>
-      <Notice error>{error}</Notice>
-      {student && <WorkoutPlans studentId={id} hideRoutineBack route={{ planId: rotina, workoutId: treino,
-        selectPlan: planId => navigate(planId), selectWorkout: workoutId => navigate(rotina, workoutId) }} />}
-    </WorkspaceContent>
-  </Page>;
+ const { id, rotina, treino } = useLocalSearchParams<{id:string;rotina?:string;treino?:string}>();
+ const dashboard=useStudentDashboard(),navigation=useNavigation();
+ usePreventRemove(!!dashboard?.dirty,({data})=>dashboard?.request(()=>navigation.dispatch(data.action)));
+ const navigate=(planId?:string,workoutId?:string)=>{if(planId===rotina&&workoutId===treino)return;const action=()=>router.push({pathname:'/alunos/'+id+'/treinos',params:{...(planId?{rotina:planId}:{}),...(workoutId?{treino:workoutId}:{})}} as Href);if(dashboard)dashboard.request(action);else action();};
+ return <WorkoutPlans studentId={id} studentName={dashboard?.student.name} hideRoutineBack route={{planId:rotina,workoutId:treino,selectPlan:planId=>navigate(planId),selectWorkout:workoutId=>navigate(rotina,workoutId)}}/>;
 }

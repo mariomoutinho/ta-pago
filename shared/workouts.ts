@@ -115,18 +115,10 @@ export type WorkoutFolder = { id: string; name: string };
 export type WorkoutTemplate = WorkoutData & { id: string; revision: number; folderId?: string | null; position?: number };
 /** Copia somente a prescrição, sem IDs ou feedbacks do treino de origem. */
 export function copyPreparedWorkout(template: WorkoutData): WorkoutData {
-  return {
-    name: template.name,
-    subtitle: template.subtitle,
-    instructions: template.instructions,
-    exercises: template.exercises.map(({ id: _id, clientId: _clientId, ...item }) => ({
-      ...item,
-      series: item.series.map(row => ({ ...row })),
-      ...(item.combination ? { combination: { ...item.combination } } : {}),
-      ...(item.dropSet ? { dropSet: { stages: item.dropSet.stages.map(stage => ({ ...stage })) } } : {}),
-    })),
-  };
+ const clean=workoutSchema.parse(template);
+ return {...clean,id:undefined,exercises:clean.exercises.map(({id:_id,clientId:_clientId,...item},index)=>({...JSON.parse(JSON.stringify(item)),exercise:template.exercises[index].exercise,alternativeExercise:template.exercises[index].alternativeExercise}))};
 }
+export const importWorkoutsSchema=z.object({revision:z.number().int().positive(),items:z.array(z.object({id:z.string().min(1),revision:z.number().int().positive(),name:z.string().trim().min(1).max(160).optional()}).strict()).min(1).max(30)}).strict().superRefine((data,ctx)=>{if(new Set(data.items.map(item=>item.id)).size!==data.items.length)ctx.addIssue({code:'custom',message:'Selecione cada modelo apenas uma vez.'});});
 export const planSchema = z
   .object({
     title: name,

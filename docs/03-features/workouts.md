@@ -4,7 +4,7 @@
   "title": "Treinos personalizados",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-10",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -156,12 +156,19 @@
     "prisma/migrations/20261024120000_workout_groups/migration.sql",
     "tests/personal/workout-groups.test.ts",
     "src/app/alunos/[id]/treinos.tsx",
-    "src/components/workouts/workout-screen.tsx"
+    "src/components/workouts/workout-screen.tsx",
+    "src/components/personal/student-dashboard-layout.tsx",
+    "src/app/alunos/[id]/_layout.tsx",
+    "src/app/alunos/[id]/index.tsx",
+    "src/components/workouts/routine-dashboard.tsx",
+    "tests/personal/training-dashboard.test.ts",
+    "tests/personal/browser/student-training-dashboard.spec.ts",
+    "backend-php/tests/training-dashboard.php"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.30.0",
+  "version": "12.31.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -565,3 +572,15 @@ Toque, trackpad e arraste horizontal com mouse preservam rolagem vertical. Campo
 Carga digitada, repetições e progresso são associados ao ID da prescrição; navegar não conclui séries nem reinicia o descanso. O cronômetro auxiliar de execução usa o tempo prescrito, guarda deadline ou tempo pausado e avisa ao terminar, sem registrar conclusão. Cronômetros de descanso e alarmes continuam no fluxo existente. Não há alteração de banco de dados.
 
 No desktop, apenas a rota de execução permite a largura Focus.executionWidth (1240 dp); cabeçalho e navegação mantêm Focus.width (480 dp). O viewport horizontal não encolhe na expansão e sua altura acompanha os painéis medidos, sem rolagem vertical interna.
+
+## Dashboard profissional e importação de treinos
+
+O layout aninhado de `/alunos/[id]` mantém uma identificação e as abas do aluno nas rotas de perfil, rotina e treino. A seção usa parâmetros de URL para rotina e treino; o editor solicita confirmação antes de descartar alterações. O início da preparação do aluno fica antes da lista de exercícios, no mesmo painel de preparação.
+
+A listagem profissional apresenta painel único, abas de rotinas/arquivadas, ações de criar, usar treino e usar programa, filtros por situação e linhas horizontais com período, objetivo, nível e quantidade real de treinos. A rotina permite reordenar com arraste, teclado ou botões, confirmando ou cancelando antes de persistir.
+
+O seletor existente do catálogo permite múltipla seleção entre pastas, busca e prévia somente de leitura. A confirmação envia uma única operação para `POST /workout-plans/:id/import`, incluindo revisão da rotina e dos modelos. Node e PHP verificam propriedade, vínculo com aluno, revisões e exercícios antes de gravar todas as cópias. Erros não geram importação parcial; uma repetição com revisão antiga recebe conflito. O limite é de 30 treinos por rotina.
+
+A cópia usa o contrato de prescrição, gera novos IDs e mantém etapas, séries, tempos, cargas prescritas, métodos, combinações e alternativas. Progresso, cargas realizadas, sessões e feedbacks não entram na cópia. Nomes iguais permanecem em treinos distintos. O estado de publicação da rotina é preservado; não há nova migração de banco.
+
+A revisão detalhada e as limitações estão em [Revisão do dashboard de treinos](../04-development/student-training-dashboard-review.md).

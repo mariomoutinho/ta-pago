@@ -44,6 +44,7 @@ export function StudentWorkoutStages(props: Props) {
         <ContextualInfo context={String(collapsed)} label="Sobre a preparação" text="Registre cada exercício individualmente. Os intervalos seguem a prescrição. Você pode consultar os detalhes e retornar à lista sem perder o progresso." />
         <ChevronDown color={t.accent} size={16} style={{ transform: [{ rotate: collapsed ? '0deg' : '180deg' }] }} />
       </View>
+    {!!prep.length&&<View testID="preparation-start-control">{!done && <Button disabled={props.busy} onPress={async () => { if (await props.startPreparation()) { const target = activeId ?? prep.find(item => !finished(item))?.id; if (target) select(target); } }}>{props.sessionRunning ? 'Continuar preparação' : 'Iniciar preparação'}</Button>}</View>}
       <ExerciseExpansion open={!collapsed}>
         <View style={{ gap: 10 }}>
           {blocks.map((block, blockIndex) => {
@@ -73,7 +74,6 @@ export function StudentWorkoutStages(props: Props) {
               {block.items.filter(item => exerciseKey(item) === props.pendingId).map(item => <View key={exerciseKey(item)}>{rest(item)}</View>)}
             </View>;
           })}
-          {!done && <Button disabled={props.busy} onPress={async () => { if (await props.startPreparation()) { const target = activeId ?? prep.find(item => !finished(item))?.id; if (target) select(target); } }}>{props.sessionRunning ? 'Continuar preparação' : 'Iniciar preparação'}</Button>}
           {activeBlock && <View style={{ gap: 8 }}><Button variant="secondary" onPress={() => setSelection(undefined)}>Voltar à lista da preparação</Button>{activeBlock.groupId ? <ExerciseCombinationCarousel surfaceColor={t.background} items={activeBlock.items} navigation={focus} expectedId={selected} control={completion} render={(item, context) => <>{details(item, context)}{undo(item)}</>} /> : <View style={{ gap: 8 }}>{details(activeBlock.items[0], selected)}{completion(activeBlock.items[0])}{undo(activeBlock.items[0])}</View>}</View>}
         </View>
       </ExerciseExpansion>

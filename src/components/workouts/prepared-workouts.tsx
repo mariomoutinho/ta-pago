@@ -63,17 +63,19 @@ function PreparedWorkoutForm({ template, done, cancel, clone = false, folderId =
  </Card>;
 }
 
-export function PreparedWorkouts({ select, folderId, openFolder, closeFolder }: {
+export function PreparedWorkouts({ select:selectOne, selectMany, selectionBusy=false, selectionLimit=30, folderId, openFolder, closeFolder }: {
+ selectMany?: (models:WorkoutTemplate[])=>Promise<void>; selectionBusy?:boolean; selectionLimit?:number;
  select?: (workout: WorkoutData) => void; folderId?: string | null;
  openFolder?: (id: string) => void; closeFolder?: () => void;
 }) {
+ const select:((workout:WorkoutData)=>void)|undefined=selectOne??(selectMany?()=>{}:undefined);
  const t = useTheme();
  const { data, loading, error, reload } = useResource<WorkoutTemplate[]>("/workout-templates");
  const folders = useResource<WorkoutFolder[]>("/workout-templates/folders");
  const [localFolder, setLocalFolder] = useState<string | null>(null);
  const folder = folderId === undefined ? localFolder : folderId;
  const navigate = (id: string | null) => {
-  setSearch(""); setExpanded(null); setMenu(null); setEditing(null); setSelected([]);
+  setSearch(""); setExpanded(null); setMenu(null); setEditing(null); if(!selectMany)setSelected([]);
   if (id) { if (openFolder) openFolder(id); else setLocalFolder(id); }
   else if (closeFolder) closeFolder(); else setLocalFolder(null);
  };
@@ -86,7 +88,8 @@ export function PreparedWorkouts({ select, folderId, openFolder, closeFolder }: 
  const [destinationSearch, setDestinationSearch] = useState('');
  const [clone, setClone] = useState(false);
  const [actionError, setActionError] = useState("");
- const [busy, setBusy] = useState(false);
+ const [localBusy, setBusy] = useState(false);
+ const busy=localBusy||selectionBusy;
  const [editing, setEditing] = useState<WorkoutTemplate | "new" | null>(null);
  const [remove, setRemove] = useState<WorkoutTemplate | null>(null);
  const [expanded, setExpanded] = useState<string | null>(null);
@@ -100,7 +103,7 @@ export function PreparedWorkouts({ select, folderId, openFolder, closeFolder }: 
  const mutation = useRef(false);
  const models = optimistic ?? data ?? [];
  useEffect(() => { setSearch(""); setExpanded(null); setEditing(null); setMenu(null); }, [folder]);
- useEffect(() => { setSelected([]); }, [folder, search, sort]);
+ useEffect(() => { if(!selectMany)setSelected([]); }, [folder, search, sort,selectMany]);
  useEffect(() => { if (success) { const timer = setTimeout(() => setSuccess(""), 4000); return () => clearTimeout(timer); } }, [success]);
  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
  const query = normalize(search.trim());
@@ -144,7 +147,7 @@ export function PreparedWorkouts({ select, folderId, openFolder, closeFolder }: 
    <Label size={12} muted>Biblioteca / Catálogo de treinos / {currentFolder?.name ?? "Pasta"}</Label>
    <StudioAction label="Voltar ao catálogo" onPress={() => navigate(null)} style={{ alignSelf: "flex-start" }}>← Voltar ao catálogo</StudioAction>
   </View>}
-  {!editing && (select ? <View style={{ gap: 12 }}><Label size={22} bold>{currentFolder?.name ?? "Catálogo de treinos"}</Label><Label muted>Selecione um treino para copiar para o plano deste aluno. Você poderá ajustar a cópia antes de salvar.</Label></View> : <PageHeader title={currentFolder?.name ?? "Catálogo de treinos"}
+  {!editing && (select ? <View style={{ gap: 12 }}><Label size={22} bold>{currentFolder?.name ?? "Catálogo de treinos"}</Label><Label muted>Selecione modelos para copiar. As prescrições do aluno serão independentes do catálogo.</Label></View> : <PageHeader title={currentFolder?.name ?? "Catálogo de treinos"}
    description="Organize, edite e gerencie seus treinos em pastas."
    note="Alterar um modelo não muda as prescrições já copiadas." />)}
   {!!currentFolder && <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}><Folder size={24} color={t.accent} /><Label muted>{count(currentFolder.id)} {count(currentFolder.id) === 1 ? "modelo" : "modelos"}</Label></View>}
@@ -197,15 +200,16 @@ export function PreparedWorkouts({ select, folderId, openFolder, closeFolder }: 
    </View>}
    {!visible.length && (!query || folder || !visibleFolders.length) && <Empty title={query ? "Nenhum resultado encontrado" : folder ? "Esta pasta está vazia" : "Nenhum treino sem pasta"}
     description={query ? "Tente outro nome ou limpe a busca." : select ? "Crie modelos na seção Catálogo de treinos da sua conta de personal." : folder ? "Crie um treino aqui ou mova um modelo do catálogo para esta pasta." : "Novos modelos criados no catálogo aparecerão aqui até serem movidos para uma pasta."} />}
+   {selectMany&&<View style={{gap:8,padding:12,borderWidth:1,borderColor:t.accent,borderRadius:12,backgroundColor:t.accentSoft}}><Label size={13} bold>{selected.length} treino(s) selecionado(s)</Label>{!!selected.length&&<Label size={12} muted>{selected.map(id=>models.find(model=>model.id===id)?.name??'Modelo indisponível').join(' · ')}</Label>}<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Button variant="secondary" disabled={busy||!selected.length} onPress={()=>setSelected([])}>Limpar seleção</Button><Button disabled={busy||!selected.length||selected.length>selectionLimit||selected.some(id=>!models.some(model=>model.id===id))} onPress={()=>void selectMany(selected.map(id=>models.find(model=>model.id===id)!))}>{busy?'Importando…':'Adicionar treinos à rotina'}</Button></View><Label size={11} muted>Seleção mantida entre pastas. Até {selectionLimit} treinos disponíveis nesta rotina.</Label></View>}
    {visible.map(template => {
-    const unavailable = template.exercises.some(item => !item.exercise || item.exercise.status !== "ativo");
-    return <CatalogDragRow key={template.id} id={template.id} name={template.name} disabled={busy || !!select} organize={() => openMove([template])}>{handle => <WorkoutTemplateCard name={template.name} subtitle={template.subtitle} count={template.exercises.length} selected={selected.includes(template.id)} folderName={folders.data?.find(item => item.id === template.folderId)?.name ?? 'Sem pasta'} controls={!select ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-     <Pressable {...studioWebProps} accessibilityRole="checkbox" aria-checked={selected.includes(template.id)} accessibilityLabel={`Selecionar treino ${template.name}`} accessibilityState={{ checked: selected.includes(template.id), disabled: busy }} disabled={busy} onPress={() => setSelected(items => items.includes(template.id) ? items.filter(id => id !== template.id) : [...items, template.id])} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 1, borderColor: selected.includes(template.id) ? t.accent : t.controlBorder, backgroundColor: selected.includes(template.id) ? t.primaryAction : t.background }}>{selected.includes(template.id) && <Check size={18} color={t.onPrimary} />}</View></Pressable>{handle}
+    const unavailable = !template.exercises.length||template.exercises.some(item => !item.exercise || item.exercise.status !== "ativo" || item.alternativeExerciseId&&(!item.alternativeExercise||item.alternativeExercise.status!=="ativo"));
+    return <CatalogDragRow key={template.id} id={template.id} name={template.name} disabled={busy || !!select} organize={() => openMove([template])}>{handle => <WorkoutTemplateCard name={template.name} subtitle={template.subtitle} count={template.exercises.length} selected={selected.includes(template.id)} folderName={folders.data?.find(item => item.id === template.folderId)?.name ?? 'Sem pasta'} controls={!select || selectMany ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+     <Pressable {...studioWebProps} accessibilityRole="checkbox" aria-checked={selected.includes(template.id)} accessibilityLabel={`Selecionar treino ${template.name}`} accessibilityState={{ checked: selected.includes(template.id), disabled: busy }} disabled={busy||!!selectMany&&(unavailable||!selected.includes(template.id)&&selected.length>=selectionLimit)} onPress={() => setSelected(items => items.includes(template.id) ? items.filter(id => id !== template.id) : [...items, template.id])} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 1, borderColor: selected.includes(template.id) ? t.accent : t.controlBorder, backgroundColor: selected.includes(template.id) ? t.primaryAction : t.background }}>{selected.includes(template.id) && <Check size={18} color={t.onPrimary} />}</View></Pressable>{!select&&handle}
     </View> : undefined} actions={<>
       <StudioAction onPress={() => setExpanded(expanded === template.id ? null : template.id)}>
        {expanded === template.id ? "Recolher modelo" : "Ver modelo"}
       </StudioAction>
-      {select ? <Button disabled={unavailable} label={`Usar treino ${template.name}`} onPress={() => select(copyPreparedWorkout(template))}>Usar este treino</Button> : <>
+      {selectMany ? null : select ? <Button disabled={unavailable} label={`Usar treino ${template.name}`} onPress={() => select(copyPreparedWorkout(template))}>Usar este treino</Button> : <>
        <StudioAction label={`Editar treino ${template.name}`} onPress={() => { setClone(false); setSuccess(""); setEditing(template); }}>Editar</StudioAction>
        <DropdownMenu label={template.name} open={menu === template.id} setOpen={value => setMenu(value ? template.id : null)} remove={() => setRemove(template)}
         clone={() => { setClone(true); setEditing(template); }} move={() => openMove([template])}

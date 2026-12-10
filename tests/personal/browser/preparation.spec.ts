@@ -77,12 +77,13 @@ for (const theme of ['light', 'dark']) test(`preparação individual, resumo, ca
     const prep = page.getByTestId('student-preparation');
     await expect(prep).toBeVisible(); await expect(prep.getByRole('button', { name: /^Registrar série de Mobilidade/ })).toHaveCount(4);
     await expect(prep.getByRole('button', { name: 'Iniciar preparação', exact: true })).toBeEnabled();
+    const startBounds=await prep.getByRole('button',{name:'Iniciar preparação',exact:true}).boundingBox(),firstBounds=await prep.getByTestId('preparation-row-'+workout.exercises[0].id).boundingBox();expect(startBounds!.y+startBounds!.height).toBeLessThanOrEqual(firstBounds!.y);
     await page.screenshot({ path: `data/preparation-before-${theme}.png`, fullPage: true });
     await prep.getByRole('button', { name: 'Iniciar preparação', exact: true }).click();
     const first = page.getByTestId('execution-panel-' + workout.exercises[0].id);
     await expect(first).toBeVisible(); await expect(first.getByRole('textbox', { name: 'Carga 1 (kg)', exact: true })).toHaveCount(0);
     await first.getByRole('button', { name: 'Iniciar tempo', exact: true }).click(); await expect(first.getByText('Tempo concluído. Registre a série quando terminar.', { exact: true })).toBeVisible();
-    await first.getByRole('button', { name: 'Registrar série de Mobilidade 1: 1 restantes', exact: true }).click(); await expect(page.getByText('Exercício 2 de 4', { exact: true })).toBeVisible();
+    await first.getByRole('button', { name: 'Registrar série de Mobilidade 1: 1 restantes', exact: true }).click(); await expect(page.getByTestId('execution-panel-' + workout.exercises[1].id)).toBeVisible();
     await page.screenshot({ path: `data/preparation-expanded-${theme}.png`, fullPage: true });
     await prep.getByRole('button', { name: 'Voltar à lista da preparação', exact: true }).click();
     let state = await (await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).json();
@@ -142,7 +143,7 @@ test('edição de bi-set para circuito persiste método e 15 s sem depender do b
     await pupil.goto(base + '/treinos'); await later(pupil); await pupil.getByRole('link', { name: 'Abrir rotina Circuito copiado', exact: true }).click(); await pupil.getByRole('button', { name: 'Modelo métodos', exact: true }).click();
     const prep = pupil.getByTestId('student-preparation'); await expect(prep.getByText('Circuito · 2 séries', { exact: true })).toBeVisible(); await expect(prep.getByText('Intervalo: 15 s · Entre séries: 60 s', { exact: true })).toBeVisible();
     await prep.getByRole('button', { name: 'Iniciar preparação', exact: true }).click();
-    await pupil.getByTestId('execution-panel-' + plan.workouts[0].exercises[0].id).getByRole('button', { name: 'Registrar série de Método 1: 2 restantes', exact: true }).click(); await expect(pupil.getByRole('timer')).toHaveCount(1); await pupil.getByRole('button', { name: 'Pular', exact: true }).click(); await expect(pupil.getByText('Exercício 2 de 3', { exact: true })).toBeVisible();
+    await pupil.getByTestId('execution-panel-' + plan.workouts[0].exercises[0].id).getByRole('button', { name: 'Registrar série de Método 1: 2 restantes', exact: true }).click(); await expect(pupil.getByRole('timer')).toHaveCount(1); await pupil.getByRole('button', { name: 'Pular', exact: true }).click(); await expect(pupil.getByTestId('execution-panel-' + plan.workouts[0].exercises[1].id)).toBeVisible();
     await pupil.screenshot({ path: 'data/preparation-circuit-student.png', fullPage: true });
     await page.getByRole('radio', { name: 'Tipo de combinação: Tri-set', exact: true }).click(); await page.getByRole('button', { name: 'Salvar combinação', exact: true }).click();
     const copied = await db.workoutExercise.findFirstOrThrow({ where: { workoutId: plan.workouts[0].id } }); expect((copied.combination as any).method).toBe('circuit');

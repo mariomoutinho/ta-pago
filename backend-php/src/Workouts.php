@@ -351,6 +351,20 @@ trait Workouts {
         $this->closePlanSessions($plan['id']);
         return ['ok'=>true];
     }
+    private function importWorkouts(string $id,array $body):array {
+        $data=$this->validation->parse('importWorkoutsSchema',$body);
+        ensure(count(array_unique(array_column($data['items'],'id')))===count($data['items']),'Selecione cada modelo apenas uma vez.');
+        $plan=$this->db->required('WorkoutPlan',"id=? AND status<>'excluido'",[$id],true);$this->student($plan['studentId'],false);
+        ensure($plan['revision']===$data['revision'],'Rotina atualizada. Abra novamente antes de importar.',409);
+        $full=$this->plan($plan);$copies=[];
+        foreach($data['items'] as $item){
+            $model=$this->own('WorkoutTemplate',$item['id']);ensure($model['revision']===$item['revision'],'Modelo atualizado. Abra novamente o catálogo.',409);
+            $copy=$this->validation->parse('workoutSchema',$model);unset($copy['id']);$copy['name']=$item['name']??$copy['name'];ensure((bool)$copy['exercises'],'O modelo precisa ter exercícios.');
+            foreach($copy['exercises']as &$entry){unset($entry['id'],$entry['clientId']);}unset($entry);
+            $copies[]=$copy;
+        }
+        return $this->savePlan($plan['studentId'],[...$full,'workouts'=>[...$full['workouts'],...$copies]],$plan);
+    }
     private function savePlan(string $studentId,array $body,?array $existing=null): array {
         $d=$this->validation->parse('planSchema',$body);
         ensure(!$existing || ($d['revision']??null)===$existing['revision'],'Plano atualizado em outra sessão. Abra novamente.',409);

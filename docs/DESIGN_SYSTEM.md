@@ -46,12 +46,15 @@
     "scripts/branding/check-contrast.mjs",
     "tests/personal/browser/warm-brand.spec.ts",
     "app.json",
-    "scripts/php/pwa.mjs"
+    "scripts/php/pwa.mjs",
+    "src/components/workouts/routine-dashboard.tsx",
+    "src/components/personal/student-dashboard-layout.tsx",
+    "src/components/studio/atmosphere.tsx"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -151,3 +154,9 @@ Cada aba mantém alvo de pelo menos 48 × 48 dp, nome acessível para leitores d
 Essa suíte confere troca dinâmica de logo, persistência do tema após recarga, seleção de foto, gráficos, planilha e cronômetro ativo/pausado. As suítes funcionais existentes complementam a revisão. Execução física em Android/iOS e implantação pública são etapas distintas e não são presumidas pela geração do pacote local.
 
 Na execução de treinos (/treinos com treino selecionado), StudentLayout permite a largura Focus.executionWidth de 1240 dp para mostrar vários painéis de até 380 dp. O cabeçalho e a cápsula continuam limitados a Focus.width de 480 dp e mantêm as mesmas áreas de toque e distâncias da safe area. As demais telas conservam a largura anterior.
+
+## Painel individual de treinos
+
+A composição profissional utiliza um painel de rotinas com cabeçalho integrado, três ações horizontais e linhas compactas de rotina. A situação atual recebe borda e luz de destaque; o conteúdo usa tokens do tema para superfície, texto, contorno, destaque e estados semânticos. As curvas reutilizam AuroraLines com intensidade reduzida e não interferem com interação.
+
+TrainingSurface, TrainingHeading, TrainingAction, RoutineCard e RoutineWorkoutRow concentram essa composição. GlowingIcon aceita tamanho opcional, mantendo o padrão dos consumidores existentes. Metadados e ações se acomodam em linhas adicionais em telas menores; os controles de ação mantêm área mínima de 44 px. Os temas claro e escuro usam a mesma estrutura e os tokens centralizados, sem imagens decorativas externas.

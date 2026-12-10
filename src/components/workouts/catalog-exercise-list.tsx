@@ -11,6 +11,9 @@ import { exerciseBlocks, exerciseKey } from '../../../shared/workout-groups';
 import { prescriptionSummary } from '../../../shared/prescription-summary';
 import { ExerciseExpansion } from './exercise-expansion';
 import { PrescriptionView } from './exercise-view';
+import { performedPrescription } from '../../../shared/exercise-alternative';
+import { methodNames } from '../../../shared/training-methods';
+import { stageNames,workoutStage } from '../../../shared/workout-stages';
 
 /** Variante somente de leitura do catálogo; não interfere no editor nem na execução do aluno. */
 export function CatalogExerciseList({ items }: { items: Prescription[] }) {
@@ -23,8 +26,9 @@ export function CatalogExerciseList({ items }: { items: Prescription[] }) {
   return <View testID="catalog-exercises" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: 10, minWidth: 0 }}>
     {!!items.length && <View style={{ alignItems: 'flex-start' }}><Button variant="secondary" onPress={() => setExpanded(all ? new Set() : new Set(items.map(exerciseKey)))}>{all ? 'Recolher todos' : 'Expandir todos'}</Button></View>}
     {!items.length && <Label muted>Este modelo ainda não tem exercícios.</Label>}
-    {exerciseBlocks(items).map(block => <View key={block.id} testID={block.groupId ? 'catalog-combined' : undefined} style={{ gap: 10, ...(block.groupId ? { padding: 10, borderWidth: 1, borderColor: t.accent, borderRadius: 12, backgroundColor: t.accentSoft } : {}) }}>
-      {block.groupId && <Label size={12} bold>Grupo combinado · {block.items.length} exercícios · prescrições individuais</Label>}
+    {exerciseBlocks(items).map((block,blockIndex,blocks) => <View key={block.id} testID={block.groupId ? 'catalog-combined' : undefined} style={{ gap: 10, ...(block.groupId ? { padding: 10, borderWidth: 1, borderColor: t.accent, borderRadius: 12, backgroundColor: t.accentSoft } : {}) }}>
+      {(blockIndex===0||workoutStage(block.items[0])!==workoutStage(blocks[blockIndex-1].items[0]))&&<Label size={12} bold>{stageNames[workoutStage(block.items[0])]}</Label>}
+      {block.groupId && <Label size={12} bold>{block.items[0].combination?methodNames[block.items[0].combination.method]:'Combinação livre'} · {block.items.length} exercícios · prescrições individuais</Label>}
       {block.items.map(item => {
         const key = exerciseKey(item), open = expanded.has(key), name = item.exercise?.name ?? 'Exercício indisponível';
         const summary = prescriptionSummary(item);
@@ -48,6 +52,7 @@ export function CatalogExerciseList({ items }: { items: Prescription[] }) {
                 {!!group.title && <Label size={12} bold>{group.title}</Label>}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>{group.parameters.map(parameter => <View key={parameter.label} style={{ minWidth: 100, maxWidth: '100%', gap: 4 }}><Label size={11} muted>{parameter.label}</Label><Label size={13}>{parameter.value}</Label></View>)}</View>
               </View>)}
+              {item.alternativeExercise&&<View style={{gap:8,padding:12,borderWidth:1,borderColor:t.accent,borderRadius:10}}><Label size={13} bold>Alternativa: {item.alternativeExercise.name}</Label><Label size={12} muted>{item.alternativeConfiguration?.instructions||'Mesma posição da prescrição, sem exercício adicional.'}</Label><PrescriptionView item={performedPrescription(item,item.alternativeExercise.id)} showExerciseDetails={false}/></View>}
               <PrescriptionView item={item} hideSeries hideParameters showExerciseDetails={!!(item.exercise?.imageUrl || item.exercise?.videoUrl)} />
             </View>
           </ExerciseExpansion>

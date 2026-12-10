@@ -113,6 +113,7 @@ final class App {
         if (preg_match('~^/workout-templates/([^/]+)/(folder|duplicate)$~D',$path,$m)) return $this->catalogAction($method,$m[1],$m[2],$body);
         if (preg_match('~^/exercises/([^/]+)/favorite$~D',$path,$m) && $method==='PUT') return $this->favoriteExercise($m[1],$body);
         if (preg_match('~^/(exercises|programs|workout-templates|prescription-presets)(?:/([^/]+))?(/order)?$~D',$path,$m)) return $this->libraryRoute($method,$m[1],$m[2]??null,($m[3]??'')!=='',$body);
+        if (preg_match('~^/workout-plans/([^/]+)/import$~D',$path,$m) && $method==='POST')return $this->importWorkouts($m[1],$body);
         if (preg_match('~^/workout-plans/([^/]+)(?:/workouts/([^/]+)/order)?$~D',$path,$m) && $method==='PUT') {
             $plan=$this->db->required('WorkoutPlan',"id=? AND status<>'excluido'",[$m[1]],true); $this->student($plan['studentId'],false);
             return isset($m[2]) ? $this->orderPlan($plan,$m[2],$body) : $this->savePlan($plan['studentId'],$body,$plan);

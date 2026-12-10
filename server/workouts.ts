@@ -4,7 +4,7 @@ import { validateVideoOwner } from "./exercise-media";
 import { validExerciseGroups } from "../shared/workout-groups";
 import { Router } from "express";
 import { createHash } from "node:crypto";
-import { studentLoadsSchema } from "../shared/workouts";
+import { importWorkoutsSchema, copyPreparedWorkout, workoutSchema, studentLoadsSchema } from "../shared/workouts";
 import { validateGroupPost } from './groups';
 import { validWorkoutJpeg } from '../shared/workout-photo';
 import type { Db } from "./db";
@@ -396,6 +396,15 @@ export function workoutRoutes(db: Db, notify?: (owner:string)=>Promise<unknown>)
       return { revision: revision + 1 };
     });
     res.json(result);
+  });
+  router.post('/workout-plans/:id/import',async(req,res)=>{
+    const data=importWorkoutsSchema.parse(req.body),ownerId=res.locals.user.id;
+    const plan=await db.workoutPlan.findFirst({where:{id:String(req.params.id),status:{not:'excluido'},student:{personalId:ownerId,linkStatus:{not:'ended'}}},include:planInclude});
+    if(!plan)throw new HttpError(404,'Rotina não encontrada');
+    if(plan.revision!==data.revision)throw new HttpError(409,'Rotina atualizada. Abra novamente antes de importar.');
+    const models=await db.workoutTemplate.findMany({where:{ownerId,id:{in:data.items.map(item=>item.id)}}});
+    const copies=data.items.map(item=>{const model=models.find(model=>model.id===item.id);if(!model)throw new HttpError(404,'Modelo indisponível');if(model.revision!==item.revision)throw new HttpError(409,'Modelo atualizado. Abra novamente o catálogo.');const copy=copyPreparedWorkout(workoutSchema.parse(model));if(!copy.exercises.length)throw new HttpError(400,'O modelo precisa ter exercícios.');return {...copy,name:item.name??copy.name};});
+    res.json(await save({...plan,workouts:[...plan.workouts,...copies]},ownerId,undefined,plan.id));
   });
   router.put("/workout-plans/:id", async (req, res) => {
     res.json(

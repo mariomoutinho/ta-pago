@@ -1,9 +1,9 @@
 import { WorkoutFeedbacks } from "./feedbacks";
 import { useTheme } from "@/hooks/use-theme";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useResource } from "@/features/personal/use-resource";
-import { api, formatDate, today } from "@/features/personal/api";
+import { api, today } from "@/features/personal/api";
 import {
   Button,
   Card,
@@ -20,23 +20,32 @@ import { WorkoutScreen } from "./workout-screen";
 import { WorkoutProgramList } from "@/components/student/program-list";
 import { StudentRoutineDetails } from "@/components/student/routine-details";
 import { StudentPageHeader } from "@/components/student/page-header";
+import { PreparedWorkouts } from './prepared-workouts';
+import { SortableExercises } from './sortable-exercises';
+import { TrainingSurface, TrainingHeading, TrainingAction, RoutineHeader, RoutineWorkoutRow, RoutineCard } from './routine-dashboard';
+import { useStudentDashboard } from '../personal/student-dashboard-layout';
+import Plus from 'lucide-react-native/icons/plus';
+import Layers from 'lucide-react-native/icons/layers';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import { LoadEvolution, type LoadTab } from '@/components/student/load-evolution';
 import { WorkoutSessions } from '@/components/student/workout-sessions';
 export type WorkoutRoute = { planId?: string; workoutId?: string; loadTab?: LoadTab; feedbacks?: boolean; selectHistory?: (id: string, tab: 'graficos' | 'feedbacks') => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
-function PlanDetails({ plan, edit, archive, remove, add, studentView, reload, editWorkout, route }: {
+function PlanDetails({ plan, edit, archive, remove, add, studentView, reload, editWorkout, route, highlighted=[] }: {
+  highlighted?:string[];
   route?: WorkoutRoute;
   plan: Plan; edit?: () => void; archive?: () => void; remove?: () => void; add?: () => void;
   studentView: boolean; reload: () => Promise<void>;
   editWorkout?: (index: number, picker: boolean, groupId?: string) => void;
 }) {
-  const t = useTheme();
   const [localOpen, setLocalOpen] = useState<string | number | null>(null);
   const [localLoadTab, setLocalLoadTab] = useState<LoadTab | undefined>();
   const [localFeedbacks, setLocalFeedbacks] = useState(false);
   const open = route ? route.workoutId ?? null : localOpen;
   const setOpen = (id: string | number | null) => route ? route.selectWorkout(id === null ? undefined : String(id)) : setLocalOpen(id);
   const [menu, setMenu] = useState(false);
-  const card = { padding: 16, borderRadius: 8, marginBottom: 0, backgroundColor: t.backgroundElement, borderWidth: 0 };
+  const [ordering,setOrdering]=useState(false),[order,setOrder]=useState(plan.workouts.map((w,i)=>w.id??String(i))),[savingOrder,setSavingOrder]=useState(false),[orderError,setOrderError]=useState('');
+  const orderLock=useRef(false);
+  const reorder=(from:number,to:number)=>setOrder(ids=>{const next=[...ids];const [id]=next.splice(from,1);next.splice(to,0,id);return next;});
   const workoutIndex = plan.workouts.findIndex((workout, index) => open === (workout.id ?? index));
   if (workoutIndex >= 0) {
     const i = workoutIndex, w = plan.workouts[i];
@@ -68,46 +77,16 @@ function PlanDetails({ plan, edit, archive, remove, add, studentView, reload, ed
           add={editWorkout ? () => { editWorkout(i, true); } : undefined} />;
   }
   if (studentView) return <StudentRoutineDetails plan={plan} openWorkout={id => { setLocalLoadTab(undefined); setLocalFeedbacks(false); setOpen(id); }} openHistory={(id, tab) => { if (route?.selectHistory) route.selectHistory(String(id), tab); else { setLocalFeedbacks(tab === 'feedbacks'); setLocalLoadTab(tab === 'graficos' ? tab : undefined); setOpen(id); } }} />;
-  return <View style={{ gap: 14 }}>
-    <Card style={card}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 14, marginBottom: 14, borderBottomWidth: 1, borderBottomColor: t.border }}>
-        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}><Label size={22}>↔</Label></View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label size={16} bold>{plan.title}</Label>
-          <Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : "Sem término definido"}</Label>
-          <Label size={12}>{plan.objective} · {plan.difficulty}</Label>
-        </View>
-        {edit && <Pressable accessibilityRole="button" accessibilityLabel="Opções desta rotina" onPress={() => setMenu(true)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Label size={22}>⋮</Label></Pressable>}
-      </View>
-      <View style={{ gap: 12 }}>
-        <View><Label size={12} bold>Status da rotina</Label><Label size={13}>{plan.status === "ativo" ? "Ativa" : plan.status === "rascunho" ? "Rascunho" : "Arquivada"}</Label></View>
-        <View><Label size={12} bold>Visibilidade para o aluno</Label><Label size={13}>{plan.status === 'arquivado' ? 'Oculta para o aluno' : plan.publishedAt ? "Publicada para o aluno vinculado" : "Ainda não publicada"}</Label></View>
-        {plan.student && <View><Label size={12} bold>Personal responsável</Label><Label size={13}>{plan.student.personal.name}</Label></View>}
-        {!!plan.instructions && <View><Label size={12} bold>Orientações</Label><Label size={13}>{plan.instructions}</Label></View>}
-      </View>
-    </Card>
-    {edit && add && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      <View style={{ flex: 1, minWidth: 140 }}><Button variant="secondary" onPress={edit}>Reordenar treinos</Button></View>
-      <View style={{ flex: 1, minWidth: 140 }}><Button onPress={add}>+ Adicionar treino</Button></View>
-    </View>}
-    {!plan.workouts.length && <Notice>Esta rotina ainda não possui treinos.</Notice>}
-    {plan.workouts.map((w, i) => {
-      const expanded = open === (w.id ?? i);
-      return <Card key={w.id ?? i} style={card}>
-        <Pressable accessibilityRole="button" accessibilityLabel={w.name + (w.subtitle ? ` · ${w.subtitle}` : "")} aria-expanded={expanded}
-          onPress={() => setOpen(expanded ? null : (w.id ?? i))} style={{ minHeight: 44, gap: 5 }}>
-          <Label size={15} bold>{w.name}</Label>
-          {!!w.subtitle && <Label size={13}>{w.subtitle}</Label>}
-        </Pressable>
-        <View style={{ marginVertical: 10 }}><Label size={12} muted>{w.exercises.length} exercício(s) na prescrição</Label></View>
-        <Button variant="secondary" onPress={() => setOpen(expanded ? null : (w.id ?? i))}>{expanded ? "Recolher exercícios" : "Ver exercícios"}</Button>
-        <View style={{ gap: 8, marginTop: 8 }}>
-          <WorkoutFeedbacks workout={w} canSend={studentView && plan.status === "ativo" && plan.student?.linkStatus === "active"} reload={reload} />
-        </View>
-
-
-      </Card>;
-    })}
+  return <View style={{gap:16}}>
+    <RoutineHeader plan={plan} edit={edit} options={edit?()=>setMenu(true):undefined}/>
+    {edit&&add&&<View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:10}}><View style={{flex:1,minWidth:120}}><Label size={13} muted>{plan.workouts.length} treinos nesta rotina</Label></View><Button variant="secondary" onPress={()=>{setOrder(plan.workouts.map((w,i)=>w.id??String(i)));setOrdering(value=>!value);}}> {ordering?'Cancelar reordenação':'Reordenar treinos'} </Button><Button onPress={add}>+ Adicionar treino</Button></View>}
+    {ordering&&<View style={{gap:8}}><Label size={12} muted>Arraste pela alça ou use os controles para mover. Confirme para salvar a sequência.</Label><Notice error>{orderError}</Notice><Button disabled={savingOrder} onPress={async()=>{if(orderLock.current)return;orderLock.current=true;setSavingOrder(true);setOrderError('');try{await api('/workout-plans/'+plan.id,'PUT',{...plan,workouts:order.map(id=>plan.workouts.find((w,i)=>(w.id??String(i))===id)!)});setOrdering(false);await reload();}catch(e){setOrderError(e instanceof Error?e.message:'Não foi possível salvar a ordem.');}finally{setSavingOrder(false);orderLock.current=false;}}}>{savingOrder?'Salvando…':'Salvar ordem dos treinos'}</Button></View>}
+    {!plan.workouts.length&&<Notice>Esta rotina ainda não possui treinos.</Notice>}
+    <SortableExercises ids={ordering?order:plan.workouts.map((w,i)=>w.id??String(i))} labels={Object.fromEntries(plan.workouts.map((w,i)=>[w.id??String(i),w.name]))} disabled={!ordering||savingOrder} reorder={reorder}>{(id,handle)=>{
+      const i=plan.workouts.findIndex((w,wi)=>(w.id??String(wi))===id),w=plan.workouts[i],position=order.indexOf(id);
+      return <View style={{marginBottom:10}}><RoutineWorkoutRow highlighted={!!w.id&&highlighted.includes(w.id)} workout={w} index={i} handle={ordering?handle:undefined} open={()=>setOpen(w.id??i)} edit={!ordering&&editWorkout?()=>editWorkout(i,false):undefined} feedbacks={!ordering?<WorkoutFeedbacks workout={w} canSend={false} reload={reload} executionView/>:null}
+        controls={ordering?<View style={{flexDirection:'row',gap:6}}><Button variant="secondary" disabled={savingOrder||position===0} label={'Subir treino '+w.name} onPress={()=>reorder(position,position-1)}>Subir</Button><Button variant="secondary" disabled={savingOrder||position===order.length-1} label={'Descer treino '+w.name} onPress={()=>reorder(position,position+1)}>Descer</Button></View>:undefined}/></View>;
+    }}</SortableExercises>
     {menu && <Dialog title="Opções da rotina" onClose={() => setMenu(false)}>
       <View style={{ gap: 12 }}>
         <Button onPress={() => { setMenu(false); edit?.(); }}>Editar plano</Button>
@@ -117,41 +96,16 @@ function PlanDetails({ plan, edit, archive, remove, add, studentView, reload, ed
     </Dialog>}
   </View>;
 }
-function PlanCard({ plan, onOpen, onActions, onPublish }: {
-  plan: Plan; onOpen: () => void; onActions?: () => void; onPublish?: () => void;
-}) {
-  const t = useTheme();
-  const status = plan.status === "rascunho" ? "Rascunho" : plan.status === "arquivado" ? "Arquivada"
-    : plan.startsAt > today() ? "Futura" : plan.endsAt && plan.endsAt < today() ? "Encerrada" : "Atual";
-  return <View style={{ borderWidth: 1, borderColor: t.border, backgroundColor: t.background, borderRadius: 8 }}>
-    <View style={{ flexDirection: "row", alignItems: "center" }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Abrir rotina ${plan.title}`} onPress={onOpen}
-      style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, minHeight: 96, opacity: pressed ? 0.7 : 1 })}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}><Label size={22}>↔</Label></View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Label size={14} bold>{plan.title}</Label>
-        <Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : "Sem término definido"}</Label>
-        <Label size={11} muted>{plan.objective} · {plan.difficulty}</Label>
-        <Label size={11}>{status} · {plan.workouts.length} treino(s)</Label>
-      </View>
-    </Pressable>
-    {onActions && <Pressable accessibilityRole="button" accessibilityLabel={`Opções da rotina ${plan.title}`} onPress={onActions}
-      style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", marginTop: 6 }}><Label size={22}>⋮</Label></Pressable>}
-    </View>
-    {onPublish && <View style={{ padding: 14, paddingTop: 0, gap: 8 }}>
-      <Label size={12}>Rascunho: o aluno ainda não vê estes treinos.</Label>
-      <Button onPress={onPublish} label={`Liberar rotina ${plan.title} para o aluno`}>Liberar para o aluno</Button>
-    </View>}
-  </View>;
-}
 export function WorkoutPlans({
   studentId,
+  studentName,
   studentView = false,
   hideRoutineBack = false,
   route,
 }: {
   route?: WorkoutRoute;
   studentId?: string;
+  studentName?: string;
   studentView?: boolean;
   hideRoutineBack?: boolean;
 }) {
@@ -159,6 +113,10 @@ export function WorkoutPlans({
     studentView ? "/me/workout-plans" : `/students/${studentId}/workout-plans`,
   );
   const t = useTheme();
+  const dashboard=useStudentDashboard();
+  const setDashboardDirty=dashboard?.setDirty;
+  const [addChoice,setAddChoice]=useState<Plan|null>(null),[catalogPlan,setCatalogPlan]=useState<Plan|null>(null);
+  const [importing,setImporting]=useState(false),[importError,setImportError]=useState('');const importLock=useRef(false);
   const [section, setSection] = useState("Rotinas de treino");
   const [filter, setFilter] = useState("Todas");
   const [localSelected, setLocalSelected] = useState<string | null>(null);
@@ -171,6 +129,8 @@ export function WorkoutPlans({
   const [initialWorkout, setInitialWorkout] = useState<number | null>(null);
   const [addingWorkout, setAddingWorkout] = useState(false);
   const [editing, setEditing] = useState<Plan | "new" | null>(null);
+  const dirtyEditor=!!editing;
+  useEffect(()=>{setDashboardDirty?.(dirtyEditor);return()=>setDashboardDirty?.(false);},[dirtyEditor,setDashboardDirty]);
   const [programPicker, setProgramPicker] = useState(false);
   const [programData, setProgramData] = useState<PlanData | undefined>();
   const programs = useResource<Program[]>(programPicker ? "/programs" : null);
@@ -180,6 +140,8 @@ export function WorkoutPlans({
   const [discard, setDiscard] = useState(false);
   const [childScreen, setChildScreen] = useState(false);
   const [success, setSuccess] = useState("");
+  const [highlighted,setHighlighted]=useState<string[]>([]);
+  useEffect(()=>{if(!highlighted.length)return;const timer=setTimeout(()=>setHighlighted([]),8000);return()=>clearTimeout(timer);},[highlighted]);
   const [studentReloading, setStudentReloading] = useState(false);
   const plans =
     data?.filter((p) => (!studentId || p.studentId === studentId) && (!studentView || p.status === 'ativo' && !!p.publishedAt)) ?? [];
@@ -199,8 +161,9 @@ export function WorkoutPlans({
       void reload().finally(() => setStudentReloading(false));
     }} />;
   if (editing && studentId) return <>
+        <RoutineTrail plan={editing==="new"?undefined:editing} route={route}/>
         <WorkoutScreen
-          hideHeader={childScreen}
+          hideHeader={childScreen||addingWorkout||initialWorkout!==null}
           title={addingWorkout ? "Adicionar treino" : editing === "new" ? "Criar plano" : "Editar plano"}
           backLabel="Voltar à rotina"
           back={() => setDiscard(true)}
@@ -242,46 +205,38 @@ export function WorkoutPlans({
       )}
   </>;
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
+      {!studentView&&selectedPlan&&<RoutineTrail plan={selectedPlan} route={route}/>}
       <Notice>{success}</Notice>
       <Notice error>{error}</Notice>
       {loading && <Notice>Carregando rotinas…</Notice>}
+      {!!selected&&!selectedPlan&&!loading&&!error&&<Notice error>Rotina não encontrada ou indisponível.</Notice>}
       {error && <Button onPress={() => void reload()}>Tentar novamente</Button>}
       {selectedPlan ? <>
         {!hideRoutineBack && !route?.workoutId && (studentView
           ? <StudentPageHeader title="Minha rotina" backLabel="Voltar às rotinas" back={() => setSelected(null)} />
           : <View style={{ alignSelf: "flex-start" }}><Button variant="secondary" onPress={() => setSelected(null)}>‹ Todas as rotinas</Button></View>)}
-        <PlanDetails key={selectedPlan.id} route={route} plan={selectedPlan} studentView={studentView} reload={reload}
+        <PlanDetails key={selectedPlan.id+"-"+selectedPlan.revision} route={route} plan={selectedPlan} highlighted={highlighted} studentView={studentView} reload={reload}
           editWorkout={studentView ? undefined : (index, picker, groupId) => {
             setInitialGroup(groupId);
             setInitialWorkout(index); setInitialPicker(picker); setEditing(selectedPlan);
           }}
-          add={studentView ? undefined : () => {
-            setAddingWorkout(true);
-            setInitialWorkout(selectedPlan.workouts.length);
-            setEditing({ ...selectedPlan, workouts: [...selectedPlan.workouts, {
-              name: `Treino ${String.fromCharCode(65 + selectedPlan.workouts.length)}`,
-              subtitle: "", instructions: "", exercises: [],
-            }] });
-          }} edit={studentView ? undefined : () => setEditing(selectedPlan)}
+          add={studentView?undefined:()=>setAddChoice(selectedPlan)} edit={studentView ? undefined : () => setEditing(selectedPlan)}
           archive={studentView ? undefined : () => setArchive(selectedPlan)} remove={studentView ? undefined : () => setRemove(selectedPlan)} />
-      </> : <>
+      </> : <TrainingSurface>
+        {!studentView&&<TrainingHeading name={studentName} embedded/>}
+        <View style={{padding:16,gap:16}}>
         <View style={{ flexDirection: "row", gap: 6 }}>
           {["Rotinas de treino", "Arquivadas"].map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value}
             aria-selected={section === value} onPress={() => setSection(value)}
             style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: 6,
-              backgroundColor: section === value ? t.accentSoft : t.backgroundElement,
+              borderWidth:1,borderColor:section===value?t.accent:t.border,backgroundColor: section === value ? t.accentSoft : t.backgroundElement,boxShadow:section===value?`inset 0 -5px 15px ${t.brand}18`:undefined,
               borderBottomWidth: 3, borderBottomColor: section === value ? t.accent : "transparent" }}>
             <Label size={13} bold>{value}</Label>
           </Pressable>)}
         </View>
-        <View style={{ backgroundColor: t.backgroundElement, borderRadius: 8, padding: 12, gap: 12 }}>
-          {!studentView && <Pressable accessibilityRole="button" accessibilityLabel="Criar rotina" onPress={() => setEditing("new")}
-            style={{ minHeight: 52, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: t.accent, backgroundColor: t.background, borderRadius: 6 }}>
-            <Label size={14} bold>+ Criar rotina</Label>
-          </Pressable>}
-          {!studentView && <Button variant="secondary" onPress={() => { setInitialTemplatePicker(true); setEditing("new"); }}>Usar treino</Button>}
-          {!studentView && <Button variant="secondary" onPress={() => setProgramPicker(true)}>Usar rotina de Programas</Button>}
+        <View style={{gap:16}}>
+          {!studentView&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}><TrainingAction primary icon={Plus} title="Criar rotina" description="Monte uma nova rotina do zero" onPress={()=>setEditing('new')}/><TrainingAction icon={Layers} title="Usar treino" description="Aplique um treino já criado como rotina" onPress={()=>{setInitialTemplatePicker(true);setEditing('new');}}/><TrainingAction icon={CalendarDays} title="Usar rotina de Programas" description="Crie uma rotina a partir de um programa" onPress={()=>setProgramPicker(true)}/></View>}
           {section !== "Arquivadas" && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {["Todas", "Atuais", "Futuras", "Encerradas", ...(!studentView ? ["Rascunhos"] : [])].map(value =>
               <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Filtrar rotinas: ${value}`} aria-pressed={filter === value}
@@ -290,11 +245,15 @@ export function WorkoutPlans({
               </Pressable>)}
           </View>}
           {!loading && !error && !visible.length && <Notice>{section === "Arquivadas" ? "Nenhuma rotina arquivada." : "Nenhuma rotina neste filtro."}</Notice>}
-          {visible.map(plan => <PlanCard key={plan.id} plan={plan} onOpen={() => setSelected(plan.id)}
+          {visible.map(plan => <RoutineCard key={plan.id} plan={plan} onOpen={() => setSelected(plan.id)}
+            onEdit={!studentView?()=>setEditing(plan):undefined}
             onPublish={!studentView && plan.status === "rascunho" ? () => setPublish(plan) : undefined}
             onActions={studentView ? undefined : () => setActions(plan)} />)}
         </View>
-      </>}
+        </View>
+      </TrainingSurface>}
+      {addChoice&&<Dialog title="Adicionar treino à rotina" onClose={()=>setAddChoice(null)}><Label muted>Crie uma nova prescrição ou reutilize um treino do seu catálogo.</Label><View style={{gap:12,marginTop:16}}><TrainingAction primary icon={Plus} title="Criar treino do zero" description="Monte uma prescrição para esta rotina" onPress={()=>{const plan=addChoice;setAddChoice(null);setAddingWorkout(true);setInitialWorkout(plan.workouts.length);setEditing({...plan,workouts:[...plan.workouts,{name:'Treino '+String.fromCharCode(65+plan.workouts.length),subtitle:'',instructions:'',exercises:[]}]});}}/><TrainingAction icon={Layers} title="Usar treino do catálogo" description="Importe um treino que você já preparou" onPress={()=>{setCatalogPlan(addChoice);setImportError('');setAddChoice(null);}}/></View></Dialog>}
+      {catalogPlan&&<Dialog title="Adicionar treinos do catálogo" onClose={()=>{if(!importing)setCatalogPlan(null);}}><Notice>Rotina: {catalogPlan.title}. As cópias serão adicionadas ao final, na ordem da seleção. A publicação atual será mantida. Nomes iguais ficam em treinos separados.</Notice><Notice error>{importError}</Notice><PreparedWorkouts selectionLimit={30-catalogPlan.workouts.length} selectionBusy={importing} selectMany={async models=>{if(importLock.current)return;importLock.current=true;setImporting(true);setImportError('');try{const saved=await api<Plan>('/workout-plans/'+catalogPlan.id+'/import','POST',{revision:catalogPlan.revision,items:models.map(model=>({id:model.id,revision:model.revision}))});setHighlighted(saved.workouts.filter(w=>!catalogPlan.workouts.some(old=>old.id===w.id)).flatMap(w=>w.id?[w.id]:[]));setCatalogPlan(null);setSuccess(models.length+' treino(s) adicionado(s) à rotina.');await reload();}catch(e){setImportError(e instanceof Error?e.message:'Não foi possível importar.');}finally{importLock.current=false;setImporting(false);}}}/></Dialog>}
       {programPicker && <Dialog title="Escolher rotina" onClose={() => setProgramPicker(false)}>
         <Notice error>{programs.error}</Notice>
         {programs.loading && <Notice>Carregando rotinas…</Notice>}
@@ -351,3 +310,5 @@ export function WorkoutPlans({
     </View>
   );
 }
+
+function RoutineTrail({plan,route}:{plan?:Plan;route?:WorkoutRoute}){const workout=plan?.workouts.find(w=>w.id===route?.workoutId);return <View accessibilityLabel="Navegação da rotina" style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Voltar às rotinas de treino" onPress={()=>route?.selectPlan()} style={{minHeight:44,justifyContent:'center'}}><Label size={12} muted>Rotinas de treino</Label></Pressable>{plan&&<><Label muted>/</Label><Pressable accessibilityRole="button" accessibilityLabel={'Voltar à rotina '+plan.title} onPress={()=>route?.selectWorkout()} style={{minHeight:44,justifyContent:'center'}}><Label size={12} bold>{plan.title}</Label></Pressable></>}{workout&&<><Label muted>/</Label><Label size={12}>{workout.name}</Label></>}</View>;}

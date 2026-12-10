@@ -63,7 +63,7 @@ export function PlanForm({
   useEffect(() => { screenChanged?.(childScreen); }, [childScreen, screenChanged]);
   return (
     <SaveForm
-      hideActions={focused || templatePicker}
+      hideActions={focused || templatePicker || open!==null}
       label={addingWorkout ? "Salvar treino" : data.status === "rascunho" ? "Salvar rascunho" : data.status === "ativo" ? "Salvar e liberar para o aluno" : "Salvar plano arquivado"}
       cancel={cancel}
       save={async options => {
@@ -139,7 +139,7 @@ export function PlanForm({
       </Card></WorkoutScreen>}
       {data.workouts.map((w, index) => (
         <Card key={w.id ?? `new-${index}`} style={(addingWorkout && index !== initialWorkout) || (focused && open !== index) || templatePicker ? { display: "none" } : focused ? { padding: 0, borderWidth: 0, marginBottom: 0, backgroundColor: "transparent" } : undefined}>
-          <View style={focused ? { display: "none" } : undefined}>
+          <View style={focused||open===index ? { display: "none" } : undefined}>
           <Label size={20} bold>
             {index + 1}. {w.name || "Novo treino"}
           </Label>
