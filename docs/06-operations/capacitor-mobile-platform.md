@@ -26,6 +26,9 @@
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/NativeApi.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoDownload.java",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoPlayer.java",
+    "native-capacitor/android/app/src/test/java/br/com/coletivopindorama/tapago/ExerciseVideoPlayerTest.java",
+    "src/components/workouts/exercise-video-dialog.tsx",
+    "src/features/personal/silent-youtube.ts",
     "src/components/workouts/exercise-video.web.tsx",
     "src/components/workouts/native-video-thumbnail.tsx",
     "src/hooks/use-native-exercise-video.ts",
@@ -40,7 +43,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -271,3 +274,11 @@ O APK preview 1.2.9, código 10209, incorpora o dashboard individual e as rotina
 Build preview debug/release e AndroidTest, 19 testes Java e lint Android passaram (zero erros e 47 avisos). A compilação utilizou Gradle 8.14.3 já previsto no repositório, preservando a configuração local divergente do wrapper. Não havia aparelho ou emulador conectado; não se afirma teste de instalação ou reprodução em dispositivo nesta entrega.
 
 O arquivo local ta-pago-testes-1.2.9.apk tem 13.836.716 bytes e SHA-256 1523c00bbffbe61911d8c352958395fbe65dc95386b2306b936b9d2b0abe116e. O site recebeu a revisão e08ddb10cebf6cfbd1871b5c51f468ca7d94491c: 78 arquivos verificados, dois alterados e nenhuma migração. Backup, preservação de contas/sessões/configuração, hashes públicos, rotas, saúde da API e remoção do atualizador temporário foram confirmados. Esta atualização não substitui o pacote Android legado nem gera distribuição iOS.
+
+## Vídeo sobreposto e gesto para fechar no APK 1.2.10
+
+A versão preview 1.2.10, código 10210, coloca play/pause sobre o vídeo do YouTube e mantém a reprodução silenciosa. A janela do aluno tem fechamento por arraste vertical para cima, animação de 180 ms, botão próprio de 48 pontos, fundo e Voltar. Movimento reduzido desativa a animação. O vídeo inline retorna à miniatura com o gesto. O player Android de arquivos privados também reconhece o arraste, ajustando o limiar pela densidade; parada do vídeo e remoção do arquivo temporário continuam no encerramento. O APK incorpora também a abertura de rotinas e treinos por toda a área dos cards.
+
+Validação observada: quatro cenários de navegador, com toque real emulado pelo Chromium, nos dois temas e tamanhos mobile/desktop; cobrem play/pause sobreposto, áudio desativado, movimentos curtos/laterais/para baixo, fechar por gesto, botão, movimento reduzido e mensagens de origem indevida. Os cenários usam API YouTube simulada. Um ensaio separado na rede real confirmou vídeo em reprodução, readyState 4, volume zero e muted. Typecheck, lint dos arquivos alterados e 21 testes unitários de execução/vídeo passaram. Build preview debug/release e AndroidTest, 20 testes Java e lint Android passaram (zero erros, 47 avisos). Não houve instalação ou ensaio de gesto em aparelho Android físico; a compilação de AndroidTest não equivale à execução da instrumentação.
+
+O pacote br.com.coletivopindorama.tapago.capacitor e o certificado SHA-256 e91539811231a7792bcbbb05a05ba7a71a2588858c506a56386ebc470eb6b111 foram conferidos por aapt e apksigner. Instalar sobre Tá Pago · testes sem desinstalar. O APK ta-pago-testes-1.2.10.apk tem 13.838.848 bytes e SHA-256 07171becaf820d057e97d02bec5e4ddb6f20b266995714c2014086460f6aa7aa. Não foi necessário alterar API ou banco nesta revisão.

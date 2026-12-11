@@ -12,12 +12,14 @@ export function ExerciseVideo({
   preview = false,
   autoPlay = false,
   onPreviewError,
+  onDismiss,
 }: {
   source: ExerciseVideoSource;
   title: string;
   preview?: boolean;
   autoPlay?: boolean;
   onPreviewError?: () => void;
+  onDismiss?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   const origin = new URL(apiBase()).origin;
@@ -49,7 +51,7 @@ export function ExerciseVideo({
           width: "100%",
           aspectRatio: preview ? undefined : 16 / 9,
           height: preview ? "100%" : undefined,
-          minHeight: preview ? 0 : 244,
+          minHeight: preview ? 0 : 200,
           borderRadius: 10,
           overflow: "hidden",
           backgroundColor: "#000",
@@ -70,7 +72,7 @@ export function ExerciseVideo({
           setSupportMultipleWindows={false}
           onError={fail}
           onHttpError={fail}
-          onMessage={event => { if (event.nativeEvent.data === "video-error") fail(); }}
+          onMessage={event => { if (event.nativeEvent.data === "video-error") fail(); else if (event.nativeEvent.data === 'tapago-video-dismiss') onDismiss?.(); }}
           style={{ flex: 1, backgroundColor: "#000" }}
         />}
       </View>

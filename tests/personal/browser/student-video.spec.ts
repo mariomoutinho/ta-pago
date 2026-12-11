@@ -1,9 +1,19 @@
-﻿import{test,expect}from'@playwright/test';
+import{test,expect}from'@playwright/test';
 import{mkdtempSync,writeFileSync,rmSync,readFileSync}from'node:fs';import{tmpdir}from'node:os';import path from'node:path';import{execFileSync}from'node:child_process';import type{Server}from'node:http';import{createDb}from'../../../server/db';import{createTestApp,provisionPersonal}from'../fixtures';
+import type {Page,Locator} from '@playwright/test';
 const folder=mkdtempSync(path.join(tmpdir(),'tapago-student-video-')),url=`file:${folder}/db`,db=createDb(url),base='http://127.0.0.1:3225',headers={'X-Requested-With':'TaPago'};let server:Server;
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});process.env.PERSONAL_APP_ORIGINS=base;server=createTestApp(db).listen(3225,'127.0.0.1');});
 test.afterAll(async()=>{await new Promise<void>(r=>server.close(()=>r()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
 const youtubeStub=`window.YT={Player:function(id,options){var frame=document.createElement('iframe');frame.id=id;document.getElementById(id).replaceWith(frame);var player={mute:function(){window.testMuted=true},setVolume:function(v){window.testVolume=v},getIframe:function(){return frame},playVideo:function(){options.events.onStateChange({data:1})},pauseVideo:function(){options.events.onStateChange({data:2})}};setTimeout(function(){options.events.onReady({target:player})},0);return player;}};window.onYouTubeIframeAPIReady();`;
+async function swipe(page:Page,player:Locator,dx:number,dy:number){
+ await player.scrollIntoViewIfNeeded();const box=(await player.boundingBox())!,x=box.x+box.width*.7,y=box.y+box.height*.65;
+ const session=await page.context().newCDPSession(page);
+ try{
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let step=1;step<=8;step++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*step/8,y:y+dy*step/8}]});
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ }finally{await session.detach();}
+}
 for(const device of['mobile','desktop'])test.describe(device,()=>{
  test.use({hasTouch:device==='mobile',isMobile:device==='mobile'});
  for(const theme of['light','dark'])test(`prévia grande, orientações e vídeos silenciosos ${theme} ${device}`,async({page})=>{
@@ -20,7 +30,20 @@ for(const device of['mobile','desktop'])test.describe(device,()=>{
   const player=page.getByTitle('Vídeo: Supino com vídeo',{exact:true});await expect(player).toBeVisible();expect((await player.boundingBox())!.height).toBeGreaterThanOrEqual(200);
   const frame=page.frameLocator('iframe[title="Vídeo: Supino com vídeo"]');await expect(frame.getByRole('button',{name:'Pausar vídeo',exact:true})).toBeVisible();await frame.getByRole('button',{name:'Pausar vídeo',exact:true}).click();await expect(frame.getByRole('button',{name:'Reproduzir vídeo',exact:true})).toBeVisible();await frame.getByRole('button',{name:'Reproduzir vídeo',exact:true}).click();await expect(frame.locator('iframe')).toHaveAttribute('inert','');await expect(frame.locator('iframe')).toHaveCSS('pointer-events','none');
   expect(await frame.locator('body').evaluate(()=>({muted:(window as any).testMuted,volume:(window as any).testVolume}))).toEqual({muted:true,volume:0});
+  const stageBounds=(await frame.locator('#stage').boundingBox())!,controlBounds=(await frame.getByRole('button',{name:'Pausar vídeo',exact:true}).boundingBox())!;
+  expect(controlBounds.y).toBeGreaterThanOrEqual(stageBounds.y);expect(controlBounds.y+controlBounds.height).toBeLessThanOrEqual(stageBounds.y+stageBounds.height);
   const video=page.getByLabel('Vídeo: Rosca com vídeo local',{exact:true});await expect(video).toBeVisible();expect((await video.boundingBox())!.height).toBeGreaterThanOrEqual(200);await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.readyState)).toBeGreaterThanOrEqual(2);await expect(video).not.toHaveAttribute('controls');await video.evaluate((v:HTMLVideoElement)=>{v.muted=false;v.volume=1});await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.muted&&v.volume===0)).toBe(true);
   await page.screenshot({path:`data/silent-video-${theme}-${device}.png`,fullPage:true});
+  const thumbnail=page.getByRole('button',{name:'Visualizar vídeo de Supino com vídeo',exact:true}).first();await thumbnail.click();
+  const dialog=page.getByTestId('exercise-video-dialog'),dialogPlayer=dialog.getByTitle('Vídeo: Supino com vídeo',{exact:true}),dialogFrame=dialog.frameLocator('iframe[title="Vídeo: Supino com vídeo"]');
+  await expect(dialog).toBeVisible();await expect(dialogFrame.getByRole('button',{name:'Pausar vídeo',exact:true})).toBeVisible();
+  await dialogFrame.getByRole('button',{name:'Pausar vídeo',exact:true}).click();await expect(dialogFrame.getByRole('button',{name:'Reproduzir vídeo',exact:true})).toBeVisible();
+  await page.evaluate(()=>window.postMessage('tapago-video-dismiss',window.location.origin));await expect(dialog).toBeVisible();
+  await swipe(page,dialogPlayer,0,-24);await expect(dialog).toBeVisible();await swipe(page,dialogPlayer,35,0);await expect(dialog).toBeVisible();await swipe(page,dialogPlayer,0,35);await expect(dialog).toBeVisible();
+  await page.screenshot({path:`data/video-overlay-${theme}-${device}.png`});
+  await swipe(page,dialogPlayer,0,-100);await expect(dialog).toHaveCount(0);await expect(player).toBeVisible();
+  await thumbnail.click();await dialog.getByRole('button',{name:'Fechar vídeo',exact:true}).click();await expect(dialog).toHaveCount(0);
+  await page.emulateMedia({reducedMotion:'reduce'});await thumbnail.click();await swipe(page,dialogPlayer,0,-100);await expect(dialog).toHaveCount(0);
+  await swipe(page,player,0,-100);await expect(player).toHaveCount(0);await expect(page.getByRole('button',{name:'Visualizar vídeo de Supino com vídeo',exact:true}).last()).toBeVisible();
  });
 });

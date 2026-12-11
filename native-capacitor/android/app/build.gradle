@@ -14,8 +14,8 @@ android {
         applicationId "br.com.coletivopindorama.tapago"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10209
-        versionName "1.2.9-capacitor-poc"
+        versionCode 10210
+        versionName "1.2.10-capacitor-poc"
         manifestPlaceholders = [taPagoScheme: 'tapago']
         buildConfigField 'String', 'DEEP_LINK_SCHEME', '"tapago"'
         minSdkVersion 26

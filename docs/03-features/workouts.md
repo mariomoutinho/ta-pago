@@ -18,6 +18,7 @@
     "src/components/workouts/editor-preferences.tsx",
     "src/components/workouts/editor-toast.tsx",
     "src/components/workouts/exercise-media-preview.tsx",
+    "src/components/workouts/exercise-video-dialog.tsx",
     "src/components/workouts/prescription-comments.tsx",
     "backend-php/src/TrainingMethods.php",
     "backend-php/migrations/20261207_training_methods.sql",
@@ -173,7 +174,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.35.0",
+  "version": "12.36.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -605,3 +606,7 @@ Iniciar treino apresenta a escolha entre Usar cronômetro e Marcar séries sem c
 Os cards expandidos exibem o vídeo em largura completa, com altura mínima de 200 px, diretamente na ficha. Frases padronizadas como Carga por halter e Carga total adicionada, sem contar o equipamento são omitidas da apresentação, mantendo outras orientações. O conteúdo cadastrado não é apagado.
 
 Vídeos locais utilizam reprodução silenciosa com controles próprios de play/pause e sem controles nativos de áudio. O YouTube é incorporado pela IFrame API com controles próprios, mute/volume zero, iframe sem interação de mouse/toque/teclado e sem opção de abrir o vídeo externamente pelo aplicativo. A política de conteúdo permite apenas o domínio oficial necessário ao script da API. Miniaturas recolhidas continuam leves; os vídeos entram na área expandida. O player privado Android existente permanece silencioso.
+
+Os controles de reprodução ficam sobre a imagem: play central quando pausado e pausa no canto inferior durante a reprodução, sem faixa adicional abaixo do vídeo. Na janela de vídeo do aluno, um arraste predominantemente vertical para cima, maior que 64 pontos, fecha o player com deslocamento e desaparecimento em 180 ms. Gestos curtos, laterais ou para baixo não fecham. O botão Fechar vídeo mantém uma área própria de 48 pontos; fundo e Voltar também fecham. A janela não usa rolagem interna. A preferência de movimento reduzido remove a animação. No vídeo YouTube diretamente na ficha, o gesto retorna à miniatura, que permite abrir a janela novamente. O evento vindo do documento do player é aceito apenas da própria janela iframe e da mesma origem; mensagens de outras janelas não fecham o vídeo.
+
+O player Android de arquivos privados também reconhece o arraste para cima, com limiar ajustado pela densidade e animação quando habilitada pelo sistema. O encerramento mantém a parada da reprodução e a remoção do arquivo temporário privado.
