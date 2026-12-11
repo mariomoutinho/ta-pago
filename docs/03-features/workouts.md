@@ -168,7 +168,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.31.0",
+  "version": "12.32.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -577,10 +577,16 @@ No desktop, apenas a rota de execução permite a largura Focus.executionWidth (
 
 O layout aninhado de `/alunos/[id]` mantém uma identificação e as abas do aluno nas rotas de perfil, rotina e treino. A seção usa parâmetros de URL para rotina e treino; o editor solicita confirmação antes de descartar alterações. O início da preparação do aluno fica antes da lista de exercícios, no mesmo painel de preparação.
 
-A listagem profissional apresenta painel único, abas de rotinas/arquivadas, ações de criar, usar treino e usar programa, filtros por situação e linhas horizontais com período, objetivo, nível e quantidade real de treinos. A rotina permite reordenar com arraste, teclado ou botões, confirmando ou cancelando antes de persistir.
+A listagem profissional apresenta painel único, abas de rotinas/arquivadas, ações de criar, usar treino e usar programa, filtros por situação e linhas horizontais com período, objetivo, nível e quantidade real de treinos. A rotina permite reordenar com arraste ou teclado, confirmando ou cancelando antes de persistir.
 
 O seletor existente do catálogo permite múltipla seleção entre pastas, busca e prévia somente de leitura. A confirmação envia uma única operação para `POST /workout-plans/:id/import`, incluindo revisão da rotina e dos modelos. Node e PHP verificam propriedade, vínculo com aluno, revisões e exercícios antes de gravar todas as cópias. Erros não geram importação parcial; uma repetição com revisão antiga recebe conflito. O limite é de 30 treinos por rotina.
 
 A cópia usa o contrato de prescrição, gera novos IDs e mantém etapas, séries, tempos, cargas prescritas, métodos, combinações e alternativas. Progresso, cargas realizadas, sessões e feedbacks não entram na cópia. Nomes iguais permanecem em treinos distintos. O estado de publicação da rotina é preservado; não há nova migração de banco.
 
 A revisão detalhada e as limitações estão em [Revisão do dashboard de treinos](../04-development/student-training-dashboard-review.md).
+
+## Interação dos cards e ordenação consistente
+
+Os cards de rotina abrem a página da rotina com os treinos listados ao clicar na área de conteúdo. Os cards de treino abrem a prescrição; no formulário de edição, o clique abre o editor. Ações de editar, opções, feedback e arraste permanecem independentes.
+
+A ordenação dos treinos usa o mesmo SortableExercises dos exercícios, com alça de arraste, mouse/toque e Alt + setas na web, sem botões de subir/descer. No formulário, chaves locais estáveis mantêm a identidade dos treinos novos durante o arraste; a ordem só é persistida ao salvar. Na página da rotina, a reordenação continua exigindo confirmação e pode ser cancelada.

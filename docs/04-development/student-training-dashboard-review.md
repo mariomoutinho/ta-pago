@@ -25,12 +25,15 @@
     "backend-php/src/Workouts.php",
     "tests/personal/training-dashboard.test.ts",
     "tests/personal/browser/student-training-dashboard.spec.ts",
-    "backend-php/tests/training-dashboard.php"
+    "backend-php/tests/training-dashboard.php",
+    "src/components/workouts/plan-form.tsx",
+    "src/components/workouts/sortable-exercises.tsx",
+    "src/components/workouts/sortable-exercises.web.tsx"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -87,3 +90,9 @@ A revisão visual considera a imagem fornecida, sem afirmar equivalência pixel 
 Validação local executada: 339 testes da aplicação aprovados (55 arquivos), 33 verificações focadas de prescrição/importação, 21 verificações PHP em banco isolado e 7 testes de navegador. A revisão adicional das capturas repetiu os dois cenários do dashboard com sucesso. Typecheck do aplicativo e servidor, lint dos componentes alterados, exportação web, sintaxe de 51 arquivos PHP, construção e verificação do pacote (78 arquivos) e seus 8 testes passaram.
 
 As suítes gerais de documentação e inventário têm limitações preexistentes neste Windows: docs:test passou 32/34 (duas falhas EPERM ao criar links simbólicos); code:test passou 17/20 (duas falhas de links simbólicos e uma de proveniência/caminhos no teste isolado). O php:test geral interrompe na verificação legada de progresso (esperado 400, recebido 409); os 21 testes PHP específicos desta entrega passaram. Não se presume aprovação remota de CI.
+
+## Interação dos cards e ordenação consistente
+
+Os cards de rotina abrem a página da rotina com os treinos listados ao clicar na área de conteúdo. Os cards de treino abrem a prescrição; no formulário de edição, o clique abre o editor. Ações de editar, opções, feedback e arraste permanecem independentes.
+
+A ordenação dos treinos usa o mesmo SortableExercises dos exercícios, com alça de arraste, mouse/toque e Alt + setas na web, sem botões de subir/descer. No formulário, chaves locais estáveis mantêm a identidade dos treinos novos durante o arraste; a ordem só é persistida ao salvar. Na página da rotina, a reordenação continua exigindo confirmação e pode ser cancelada.

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
 import {
   Button,
   Card,
@@ -9,12 +9,14 @@ import {
   s,
 } from "@/components/personal/ui";
 import { api, today } from "@/features/personal/api";
-import { planSchema, type Plan, type PlanData } from "../../../shared/workouts";
+import { planSchema, type Plan, type PlanData, type WorkoutData } from "../../../shared/workouts";
 import { SaveForm, TextFields } from "./form";
 import { identifyWorkout, prescriptionKey, move, WorkoutEditor } from "./workout-editor";
 import { WorkoutScreen } from "./workout-screen";
 import { PreparedWorkouts } from "./prepared-workouts";
 import { canPersistExerciseOrder } from "../../../shared/workout-groups";
+import { SortableExercises } from "./sortable-exercises";
+import { studioWebProps } from "../studio/controls";
 export function PlanForm({
   studentId,
   plan,
@@ -52,6 +54,13 @@ export function PlanForm({
       workouts: [],
     },
   );
+  const [workoutKeys, setWorkoutKeys] = useState(() => data.workouts.map((_, i) => 'workout-' + i));
+  const nextKey = useRef(data.workouts.length);
+  const appendWorkout = (workout: WorkoutData) => {
+    setWorkoutKeys(keys => [...keys, 'workout-' + nextKey.current++]);
+    setData(current => ({...current, workouts: [...current.workouts, workout]}));
+    setOpen(data.workouts.length);
+  };
   const [open, setOpen] = useState<number | null>(initialWorkout);
   const [savedWorkouts, setSavedWorkouts] = useState(plan?.workouts);
   const [remove, setRemove] = useState<number | null>(null);
@@ -132,17 +141,14 @@ export function PlanForm({
       </View>
       {templatePicker && !pending && <WorkoutScreen title="Escolher treino" backLabel="Voltar ao plano" back={() => setTemplatePicker(false)}><Card>
         <PreparedWorkouts select={workout => {
-          setData(current => ({ ...current, workouts: [...current.workouts, identifyWorkout(workout)] }));
-          setOpen(data.workouts.length);
+          appendWorkout(identifyWorkout(workout));
           setTemplatePicker(false);
         }} />
       </Card></WorkoutScreen>}
-      {data.workouts.map((w, index) => (
-        <Card key={w.id ?? `new-${index}`} style={(addingWorkout && index !== initialWorkout) || (focused && open !== index) || templatePicker ? { display: "none" } : focused ? { padding: 0, borderWidth: 0, marginBottom: 0, backgroundColor: "transparent" } : undefined}>
+      <SortableExercises itemLabel="treino" ids={workoutKeys} labels={Object.fromEntries(workoutKeys.map((key,i)=>[key,data.workouts[i].name]))} disabled={pending || open!==null || templatePicker} reorder={(from,to)=>{setData(current=>({...current,workouts:move(current.workouts,from,to-from)}));setWorkoutKeys(keys=>move(keys,from,to-from));}}>{(key,handle)=>{const index=workoutKeys.indexOf(key),w=data.workouts[index];return (
+        <Card key={key} style={(addingWorkout && index !== initialWorkout) || (focused && open !== index) || templatePicker ? { display: "none" } : focused ? { padding: 0, borderWidth: 0, marginBottom: 0, backgroundColor: "transparent" } : undefined}>
           <View style={focused||open===index ? { display: "none" } : undefined}>
-          <Label size={20} bold>
-            {index + 1}. {w.name || "Novo treino"}
-          </Label>
+          <View style={{flexDirection:'row',alignItems:'center',gap:12}}>{handle}<Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel={'Abrir treino no editor '+(w.name||'Novo treino')} disabled={pending} onPress={()=>setOpen(index)} style={{flex:1,minHeight:52,justifyContent:'center'}}><Label size={20} bold>{index + 1}. {w.name || "Novo treino"}</Label></Pressable></View>
           <View style={addingWorkout ? { display: "none" } : s.row}>
             <Button
               disabled={pending}
@@ -161,33 +167,10 @@ export function PlanForm({
                   name: `${w.name} (cópia)`,
 
                 };
-                setData({ ...data, workouts: [...data.workouts, copy] });
-                setOpen(data.workouts.length);
+                appendWorkout(copy);
               }}
             >
               Duplicar treino
-            </Button>
-            <Button
-              label={`Subir treino ${index + 1}`}
-              disabled={pending || index === 0}
-              variant="secondary"
-              onPress={() => {
-                setData({ ...data, workouts: move(data.workouts, index, -1) });
-                setOpen(null);
-              }}
-            >
-              ↑
-            </Button>
-            <Button
-              label={`Descer treino ${index + 1}`}
-              disabled={pending || index === data.workouts.length - 1}
-              variant="secondary"
-              onPress={() => {
-                setData({ ...data, workouts: move(data.workouts, index, 1) });
-                setOpen(null);
-              }}
-            >
-              ↓
             </Button>
             <Button
               disabled={pending}
@@ -224,24 +207,13 @@ export function PlanForm({
             />
           )}
         </Card>
-      ))}
+      );}}</SortableExercises>
       <View style={addingWorkout || focused || templatePicker ? { display: "none" } : undefined}><Button
         disabled={pending}
         variant="secondary"
         onPress={() => {
-          setData({
-            ...data,
-            workouts: [
-              ...data.workouts,
-              {
-                name: `Treino ${String.fromCharCode(65 + data.workouts.length)}`,
-                subtitle: "",
-                instructions: "",
-                exercises: [],
-              },
-            ],
-          });
-          setOpen(data.workouts.length);
+          appendWorkout({name: 'Treino '+String.fromCharCode(65+data.workouts.length), subtitle:'',instructions:'',exercises:[]});
+
         }}
       >
         + Adicionar treino
@@ -256,6 +228,7 @@ export function PlanForm({
               ...data,
               workouts: data.workouts.filter((_, i) => i !== remove),
             });
+            setWorkoutKeys(keys=>keys.filter((_,i)=>i!==remove));
             setOpen(null);
           }}
         />

@@ -43,15 +43,16 @@ export function RoutineBadge({ plan }: { plan: Plan }) {
 export function RoutineCard({ plan, onOpen, onActions, onPublish, onEdit }: { plan: Plan; onOpen: () => void; onActions?: () => void; onPublish?: () => void; onEdit?:()=>void }) {
   const t = useTheme(), { width } = useWindowDimensions(), compact=width<800, Icon=/\bcasa\b/i.test(plan.title)?Home:Dumbbell;
   return <TrainingSurface illuminated={routineStatus(plan) === 'Atual'} curves={routineStatus(plan) === 'Atual'}><View style={{ flexDirection: 'row', flexWrap:'wrap', alignItems: 'center', padding: compact?12:14, gap:12, minHeight:76 }}>
+    <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel={'Abrir rotina pelo card '+plan.title} onPress={onOpen} style={({pressed})=>({flex:1,minWidth:compact?0:300,flexDirection:'row',flexWrap:compact?'wrap':'nowrap',alignItems:'center',gap:12,minHeight:48,opacity:pressed?.7:1})}>
     <GlowingIcon size={44}><Icon size={24} color={t.accent}/></GlowingIcon>
-    <View style={{ flex: 1, minWidth:compact?160:220, gap: 7, paddingLeft:14,borderLeftWidth:1,borderLeftColor:t.border }}><Label size={18} bold>{plan.title}</Label>
+    <View style={{ flex: 1, minWidth:compact?120:220, gap: 7, paddingLeft:14,borderLeftWidth:1,borderLeftColor:t.border }}><Label size={18} bold>{plan.title}</Label>
       <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:12}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:7}}><CalendarDays size={15} color={t.textSecondary}/><Label size={11} muted>{formatDate(plan.startsAt)} – {plan.endsAt ? formatDate(plan.endsAt) : 'Sem término definido'}</Label></View>
         <View style={{flexDirection:'row',alignItems:'center',gap:7}}><Target size={15} color={t.textSecondary}/><Label size={11} muted>{plan.objective} · {plan.difficulty}</Label></View>
         <View style={{flexDirection:'row',alignItems:'center',gap:7}}><Dumbbell size={15} color={t.textSecondary}/><Label size={11} muted>{plan.workouts.length} treino(s)</Label></View>
       </View>
     </View>
-    <RoutineBadge plan={plan}/><View style={{flexDirection:'row',alignItems:'center',gap:8,marginLeft:'auto'}}>
+    <RoutineBadge plan={plan}/></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8,marginLeft:'auto'}}>
       {onEdit&&<IconButton label={'Editar rotina '+plan.title} onPress={onEdit}><Pencil size={18} color={t.textSecondary}/></IconButton>}
       <IconButton selected label={'Abrir rotina '+plan.title} onPress={onOpen}><ChevronRight size={20} color={t.accent}/></IconButton>
       {onActions&&<IconButton label={'Opções da rotina '+plan.title} onPress={onActions}><Ellipsis size={20} color={t.textSecondary}/></IconButton>}
@@ -69,7 +70,7 @@ export function RoutineHeader({ plan, edit, options }: { plan: Plan; edit?: () =
 export function RoutineWorkoutRow({ workout, index, open, edit, feedbacks, handle, controls, highlighted }: { workout: WorkoutData; index: number; open: () => void; edit?: () => void; feedbacks: ReactNode; handle?: ReactNode; controls?: ReactNode; highlighted?: boolean }) {
   const t = useTheme();
   return <TrainingSurface illuminated={highlighted}><View style={{ minHeight: 92, padding: 14, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-    {handle}<View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Label bold>{String.fromCharCode(65 + index)}</Label></View><View style={{ flex: 1, minWidth: 140, gap: 5 }}><Label size={16} bold>{workout.name}</Label>{!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}<Label size={11} muted>{workout.exercises.length} exercícios · {totalPrescribedSets(workout.exercises)} séries</Label></View>
+    {handle}<Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel={'Abrir treino '+workout.name} onPress={open} style={({pressed})=>({flex:1,minWidth:180,minHeight:60,flexDirection:'row',alignItems:'center',gap:12,opacity:pressed?.7:1})}><View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Label bold>{String.fromCharCode(65 + index)}</Label></View><View style={{ flex: 1, minWidth: 140, gap: 5 }}><Label size={16} bold>{workout.name}</Label>{!!workout.subtitle && <Label size={12} muted>{workout.subtitle}</Label>}<Label size={11} muted>{workout.exercises.length} exercícios · {totalPrescribedSets(workout.exercises)} séries</Label></View></Pressable>
     <Button variant="secondary" label={`Ver exercícios de ${workout.name}`} onPress={open}>Ver exercícios</Button>{feedbacks}{edit && <IconButton label={`Editar treino ${workout.name}`} onPress={edit}><Pencil size={18} color={t.accent}/></IconButton>}{controls}
   </View></TrainingSurface>;
 }
