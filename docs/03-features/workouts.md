@@ -173,7 +173,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.34.0",
+  "version": "12.35.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -592,7 +592,7 @@ A revisão detalhada e as limitações estão em [Revisão do dashboard de trein
 
 ## Interação dos cards e ordenação consistente
 
-Os cards de rotina abrem a página da rotina com os treinos listados ao clicar na área de conteúdo. Os cards de treino abrem a prescrição; no formulário de edição, o clique abre o editor. Ações de editar, opções, feedback e arraste permanecem independentes.
+Os cards de rotina abrem a página da rotina com os treinos listados ao clicar em toda a superfície, inclusive margens e espaços vazios. O mesmo vale para abrir a prescrição nos cards de treino; no formulário de edição, o clique abre o editor. A área de abertura é um controle próprio que cobre o card, enquanto editar, opções, publicação, feedback e arraste ficam acima dela e permanecem independentes. A navegação não altera dados da rotina ou do treino.
 
 A ordenação dos treinos usa o mesmo SortableExercises dos exercícios, com alça de arraste, mouse/toque e Alt + setas na web, sem botões de subir/descer. No formulário, chaves locais estáveis mantêm a identidade dos treinos novos durante o arraste; a ordem só é persistida ao salvar. Na página da rotina, a reordenação continua exigindo confirmação e pode ser cancelada.
 
