@@ -4,7 +4,7 @@
   "title": "Prova de conceito mobile multiplataforma com Capacitor",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
   "language": "pt-BR",
   "tags": [
     "06-operations",
@@ -17,6 +17,7 @@
     "scripts/capacitor/prepare.mjs",
     "scripts/capacitor/build.mjs",
     "scripts/capacitor/test-android.mjs",
+    "native-capacitor/android/app/build.gradle",
     "src/features/native/contracts.ts",
     "src/features/native/capacitor.web.ts",
     "shared/bounded-request.ts",
@@ -39,7 +40,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -262,3 +263,11 @@ Build preview debug/release e AndroidTest, lint Android, 19 testes Java e tipos 
 A versão preview 1.2.8, código 10208, incorpora os redesigns de entrada e Administração já presentes no código web. Mantém o pacote br.com.coletivopindorama.tapago.capacitor e a configuração de assinatura anterior. É uma atualização do aplicativo Tá Pago · testes; instalar sobre a versão anterior preserva o armazenamento desse pacote, sujeito à validação da assinatura Android. Não substitui automaticamente o APK legado. O pacote contém a interface local e usa a API de produção pelo adaptador nativo existente. Não foram alterados cofre, banco ou autenticação para esta atualização.
 
 Validação da entrega: build preview debug/release e AndroidTest, lint Android e 19 testes Java passaram. aapt confirmou versão 1.2.8/código 10208 e apksigner verificou o mesmo certificado SHA-256 da versão 1.2.7. O novo APK tem 13.830.648 bytes e SHA-256 87216a7678bee7c7b0836b5f55eda707cc224b601c3a7c124e8970281497e3d7. Não houve ensaio em aparelho físico nesta entrega. O site recebeu a revisão 00d480d, com 78 arquivos verificados, 10 alterados, backup validado e preservação de contas, sessões e configuração. A tela publicada foi renderizada no Brave sem erros JavaScript.
+
+## Atualização de testes 1.2.9 — 11/12/2026
+
+O APK preview 1.2.9, código 10209, incorpora o dashboard individual e as rotinas atualizadas, a escolha entre cronômetro e registro manual, vídeos silenciosos ampliados e o checkbox da preparação que permite desfazer a conclusão pelo mesmo controle. O pacote br.com.coletivopindorama.tapago.capacitor e o certificado SHA-256 e91539811231a7792bcbbb05a05ba7a71a2588858c506a56386ebc470eb6b111 permanecem iguais aos da versão 1.2.8, conferidos por aapt e apksigner. A instalação deve ocorrer sobre Tá Pago · testes, sem desinstalar.
+
+Build preview debug/release e AndroidTest, 19 testes Java e lint Android passaram (zero erros e 47 avisos). A compilação utilizou Gradle 8.14.3 já previsto no repositório, preservando a configuração local divergente do wrapper. Não havia aparelho ou emulador conectado; não se afirma teste de instalação ou reprodução em dispositivo nesta entrega.
+
+O arquivo local ta-pago-testes-1.2.9.apk tem 13.836.716 bytes e SHA-256 1523c00bbffbe61911d8c352958395fbe65dc95386b2306b936b9d2b0abe116e. O site recebeu a revisão e08ddb10cebf6cfbd1871b5c51f468ca7d94491c: 78 arquivos verificados, dois alterados e nenhuma migração. Backup, preservação de contas/sessões/configuração, hashes públicos, rotas, saúde da API e remoção do atualizador temporário foram confirmados. Esta atualização não substitui o pacote Android legado nem gera distribuição iOS.
