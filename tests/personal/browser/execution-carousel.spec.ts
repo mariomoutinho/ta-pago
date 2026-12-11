@@ -26,7 +26,7 @@ async function fixture(page: Page, teacher: BrowserContext, count: number, metho
   expect(response.status(),await response.text()).toBe(201);const plan=await response.json(),workout=plan.workouts[0];
   await page.goto(base+'/treinos');const later=page.getByRole('button',{name:'Agora não',exact:true});await later.waitFor({state:'visible',timeout:2000}).catch(()=>{});if(await later.isVisible())await later.click();
   await page.getByRole('link',{name:'Abrir rotina Rotina carrossel',exact:true}).click();await page.getByRole('button',{name:'Treino carrossel',exact:true}).click();
-  if(stage)await page.getByRole('button',{name:'Detalhes da preparação: Exercício 1',exact:true}).click();else await page.getByRole('button',{name:'Expandir todos',exact:true}).click();if(start)await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
+  if(stage)await page.getByRole('button',{name:'Detalhes da preparação: Exercício 1',exact:true}).click();else await page.getByRole('button',{name:'Expandir todos',exact:true}).click();if(start){await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click();}
   return {workout,plan,state:async()=>await(await page.request.get(base+`/api/me/workouts/${workout.id}/execution`)).json()};
 }
 const counter=(page:Page,n:number,remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício ${n}: ${remaining} restantes`,exact:true});

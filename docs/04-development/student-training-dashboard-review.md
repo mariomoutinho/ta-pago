@@ -4,7 +4,7 @@
   "title": "Revisão do dashboard de treinos do aluno",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
   "language": "pt-BR",
   "tags": [
     "workouts",
@@ -28,12 +28,26 @@
     "backend-php/tests/training-dashboard.php",
     "src/components/workouts/plan-form.tsx",
     "src/components/workouts/sortable-exercises.tsx",
-    "src/components/workouts/sortable-exercises.web.tsx"
+    "src/components/workouts/sortable-exercises.web.tsx",
+    "src/components/workouts/student-workout-stages.tsx",
+    "src/components/workouts/student-progress.tsx",
+    "src/components/workouts/student-prescription.tsx",
+    "src/components/workouts/exercise-media-preview.tsx",
+    "src/components/workouts/exercise-video.web.tsx",
+    "src/components/workouts/exercise-video.tsx",
+    "src/features/personal/silent-youtube.ts",
+    "shared/student-execution.ts",
+    "backend-php/src/TrainingSessions.php",
+    "backend-php/public/.htaccess",
+    "server/app.ts",
+    "tests/personal/manual-execution.test.ts",
+    "tests/personal/browser/preparation.spec.ts",
+    "tests/personal/browser/student-video.spec.ts"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -96,3 +110,15 @@ As suítes gerais de documentação e inventário têm limitações preexistente
 Os cards de rotina abrem a página da rotina com os treinos listados ao clicar na área de conteúdo. Os cards de treino abrem a prescrição; no formulário de edição, o clique abre o editor. Ações de editar, opções, feedback e arraste permanecem independentes.
 
 A ordenação dos treinos usa o mesmo SortableExercises dos exercícios, com alça de arraste, mouse/toque e Alt + setas na web, sem botões de subir/descer. No formulário, chaves locais estáveis mantêm a identidade dos treinos novos durante o arraste; a ordem só é persistida ao salvar. Na página da rotina, a reordenação continua exigindo confirmação e pode ser cancelada.
+
+## Preparação, execução manual e vídeos silenciosos — 11/12/2026
+
+A revisão seguinte acrescenta recolhimento automático da preparação concluída, escolha de execução ao iniciar o treino e vídeos ampliados no card. O registro manual é uma transição atômica no backend Node/PHP, com skipRest opcional, preservando revisões e idempotência. Não há migração de banco nem alteração da prescrição para simular descanso zero.
+
+As frases padronizadas sobre carga são filtradas apenas na apresentação do aluno. O YouTube utiliza a API oficial com controles próprios e iframe não interativo; vídeos locais mantêm mute e volume zero, inclusive se ocorrer volumechange. Links externos de vídeo não suportado não são oferecidos como alternativa que permita áudio. A CSP foi ajustada para o script oficial e para o documento interno do player.
+
+A validação focada cobre 25 testes de transição/contrato/vídeo, 30 verificações PHP em banco isolado, seis cenários de preparação (incluindo modo manual, recarga e desfazer) e quatro cenários de vídeo em desktop/mobile nos dois temas. Os vídeos locais usam MP4 sintético versionado; a API do YouTube é simulada nos testes de navegador para verificar controles e chamadas de mute/volume sem depender da rede externa. Esses testes não equivalem a reprodução real pela rede do YouTube ou validação em aparelho físico. O player privado Android existente conserva a miniatura ampla e a abertura do player nativo silencioso; esta entrega não gera APK.
+
+Capturas locais: data/preparation-complete-light.png, data/preparation-complete-dark.png e data/silent-video-{light,dark}-{mobile,desktop}.png. As limitações preexistentes de symlinks/proveniência das suítes documentais e de inventário continuam registradas na seção anterior.
+
+Nesta revisão, a suíte completa da aplicação passou com 342 testes em 56 arquivos. O pacote de publicação passou na validação de 78 arquivos e nos oito testes de integridade. Typecheck do aplicativo/servidor e lint dos componentes alterados passaram.

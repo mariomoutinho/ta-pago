@@ -268,6 +268,7 @@ trait Workouts {
             $counts=$next['completedSets'];$counts[$row]++;$remaining=array_sum(array_column($rows,'sets'))-array_sum($counts);
             $seconds=$remaining?($rows[$row]['restSeconds']??0):($hasOther?($item['series']?($item['restSeconds']??$rows[$row]['restSeconds']??0):($rows[$row]['restSeconds']??0)):0);
             $saved=$item['studentLoads']??null;$load=($saved['date']??null)===$date&&($saved['prescription']??null)===$this->loadPrescription($item)?($saved['loads'][$row]??null):null;
+            if($d['skipRest']??false)$seconds=0;
             $pending=['id'=>$d['operationId'],'row'=>$row,'next'=>$counts,'load'=>$load,'durationMs'=>$seconds*1000,'deadline'=>$now+$seconds*1000,'pausedMs'=>null,'kind'=>$remaining?'series':'exercise'];
             if(!$seconds)$confirm($pending);else $next['pending']=$pending;
         }elseif($action==='undo'){

@@ -105,7 +105,7 @@ test('ABC longitudinal integra rotina, gráficos, planilha, feedbacks, mobilidad
   await expect(page.getByText('Grupo combinado · prescrições individuais', { exact: true })).toBeVisible();
   await shot('mobility');
   if (!localReview) {
-    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     await page.clock.install();
     // Conclusão real apenas no banco descartável. Não altera o histórico local de Ronaldo.
     for (const [i, item] of workout.exercises.entries()) {

@@ -4,7 +4,7 @@
   "title": "Treinos personalizados",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -163,12 +163,16 @@
     "src/components/workouts/routine-dashboard.tsx",
     "tests/personal/training-dashboard.test.ts",
     "tests/personal/browser/student-training-dashboard.spec.ts",
-    "backend-php/tests/training-dashboard.php"
+    "backend-php/tests/training-dashboard.php",
+    "src/features/personal/silent-youtube.ts",
+    "backend-php/public/.htaccess",
+    "tests/personal/manual-execution.test.ts",
+    "tests/personal/browser/student-video.spec.ts"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.32.0",
+  "version": "12.33.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -590,3 +594,13 @@ A revisão detalhada e as limitações estão em [Revisão do dashboard de trein
 Os cards de rotina abrem a página da rotina com os treinos listados ao clicar na área de conteúdo. Os cards de treino abrem a prescrição; no formulário de edição, o clique abre o editor. Ações de editar, opções, feedback e arraste permanecem independentes.
 
 A ordenação dos treinos usa o mesmo SortableExercises dos exercícios, com alça de arraste, mouse/toque e Alt + setas na web, sem botões de subir/descer. No formulário, chaves locais estáveis mantêm a identidade dos treinos novos durante o arraste; a ordem só é persistida ao salvar. Na página da rotina, a reordenação continua exigindo confirmação e pode ser cancelada.
+
+## Preparação concluída e escolha de execução
+
+Ao confirmar todos os exercícios de preparação/aquecimento, o painel se recolhe automaticamente e mantém o título Preparação concluída. O aluno pode expandir para consultar ou desfazer; desfazer reabre o painel e a conclusão posterior volta a recolhê-lo.
+
+Iniciar treino apresenta a escolha entre Usar cronômetro e Marcar séries sem cronômetro, antes de iniciar a sessão. A escolha é preservada no cache do treino durante a retomada. O modo manual oculta o cronômetro de execução e envia skipRest no comando de registro. A transição confirma uma única série sem abrir descanso; versões, idempotência, sequência das combinações, etapas de drop-set, cargas e repetições continuam validadas. A prescrição do professor permanece intacta. O modo com cronômetro mantém o comportamento anterior.
+
+Os cards expandidos exibem o vídeo em largura completa, com altura mínima de 200 px, diretamente na ficha. Frases padronizadas como Carga por halter e Carga total adicionada, sem contar o equipamento são omitidas da apresentação, mantendo outras orientações. O conteúdo cadastrado não é apagado.
+
+Vídeos locais utilizam reprodução silenciosa com controles próprios de play/pause e sem controles nativos de áudio. O YouTube é incorporado pela IFrame API com controles próprios, mute/volume zero, iframe sem interação de mouse/toque/teclado e sem opção de abrir o vídeo externamente pelo aplicativo. A política de conteúdo permite apenas o domínio oficial necessário ao script da API. Miniaturas recolhidas continuam leves; os vídeos entram na área expandida. O player privado Android existente permanece silencioso.

@@ -115,7 +115,7 @@ test('rotina, evolução e planilha usam sessões reais, isolam dados e respeita
     await page.getByRole('button', { name: 'Feedbacks (0)', exact: true }).click();
     await expect(page.getByText('Nenhum feedback registrado para este treino.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fechar', exact: true }).click();
-    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click(); await page.clock.install();
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click(); await page.clock.install();
     for (const name of names) {
       await page.getByRole('button', { name: 'Expandir ' + name, exact: true }).click();
       const load = page.getByLabel('Carga 1 (kg)', { exact: true }).filter({ visible: true }).last();

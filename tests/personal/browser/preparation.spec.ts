@@ -59,7 +59,7 @@ for (const theme of ['light', 'dark']) test(`mover combinação e exercício ind
   } finally { await pupilContext.close(); }
 });
 
-for (const theme of ['light', 'dark']) test(`preparação individual, resumo, carrossel, recarga e desfazer em ${theme}`, async ({ page, browser }) => {
+for (const {theme,manual} of [{theme:'light',manual:false},{theme:'dark',manual:false},{theme:'dark',manual:true}]) test(`preparação individual, resumo, carrossel, recarga e desfazer em ${theme} ${manual?'sem cronômetro':'com cronômetro'}`, async ({ page, browser }) => {
   test.setTimeout(120000); page.setDefaultTimeout(15000);
   const teacher = await browser.newContext();
   try {
@@ -70,19 +70,19 @@ for (const theme of ['light', 'dark']) test(`preparação individual, resumo, ca
     await db.student.update({ where: { id: student.id }, data: { accountId: account.id, linkStatus: 'active' } });
     const exercises = [];
     for (let index = 1; index <= 5; index++) exercises.push(await (await teacher.request.post(base + '/api/exercises', { headers, data: { name: index < 5 ? `Mobilidade ${index}` : 'Leg Press 45', category: index < 5 ? 'Mobilidade' : 'Musculação', videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' } })).json());
-    const response = await teacher.request.post(base + `/api/students/${student.id}/workout-plans`, { headers, data: { title: 'Rotina preparação', objective: 'Mobilidade', difficulty: 'Iniciante', startsAt: '2026-01-01', status: 'ativo', workouts: [{ name: 'Treino de Pernas', exercises: exercises.map((exercise, index) => ({ exerciseId: exercise.id, stage: index < 4 ? 'preparation' : 'main', ...(index < 4 ? { groupId: 'prep', groupCompletionMode: 'individual', combination: { method: 'free', name: 'Mobilidade inicial', sets: 1, internalRestSeconds: 0, restSeconds: 0 } } : {}), series: [{ type: index < 4 ? 'repetitions-time' : 'repetitions-load', sets: index < 4 ? 1 : 3, repetitions: index === 0 ? '' : '10', durationSeconds: index === 0 ? 1 : null, load: index < 4 ? null : 20, restSeconds: 0 }] })) }] } });
+    const response = await teacher.request.post(base + `/api/students/${student.id}/workout-plans`, { headers, data: { title: 'Rotina preparação', objective: 'Mobilidade', difficulty: 'Iniciante', startsAt: '2026-01-01', status: 'ativo', workouts: [{ name: 'Treino de Pernas', exercises: exercises.map((exercise, index) => ({ exerciseId: exercise.id, stage: index < 4 ? 'preparation' : 'main', ...(index < 4 ? { groupId: 'prep', groupCompletionMode: 'individual', combination: { method: 'free', name: 'Mobilidade inicial', sets: 1, internalRestSeconds: 0, restSeconds: 0 } } : {}), series: [{ type: index < 4 ? 'repetitions-time' : 'repetitions-load', sets: index < 4 ? 1 : 3, repetitions: index === 0 ? '' : '10', durationSeconds: index === 0 ? 1 : null, load: index < 4 ? null : 20, restSeconds: manual&&index===4?60:0 }] })) }] } });
     expect(response.status(), await response.text()).toBe(201); const plan = await response.json(), workout = plan.workouts[0];
     await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme); await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + '/treinos'); await later(page); await page.getByRole('link', { name: 'Abrir rotina Rotina preparação', exact: true }).click(); await page.getByRole('button', { name: 'Treino de Pernas', exact: true }).click();
     const prep = page.getByTestId('student-preparation');
     await expect(prep).toBeVisible(); await expect(prep.getByRole('button', { name: /^Registrar série de Mobilidade/ })).toHaveCount(4);
-    await expect(prep.getByRole('button', { name: 'Iniciar preparação', exact: true })).toBeEnabled();
-    const startBounds=await prep.getByRole('button',{name:'Iniciar preparação',exact:true}).boundingBox(),firstBounds=await prep.getByTestId('preparation-row-'+workout.exercises[0].id).boundingBox();expect(startBounds!.y+startBounds!.height).toBeLessThanOrEqual(firstBounds!.y);
+    await expect(prep.getByRole('button', { name: 'Iniciar treino', exact: true })).toBeEnabled();
+    const startBounds=await prep.getByRole('button',{name:'Iniciar treino',exact:true}).boundingBox(),firstBounds=await prep.getByTestId('preparation-row-'+workout.exercises[0].id).boundingBox();expect(startBounds!.y+startBounds!.height).toBeLessThanOrEqual(firstBounds!.y);
     await page.screenshot({ path: `data/preparation-before-${theme}.png`, fullPage: true });
-    await prep.getByRole('button', { name: 'Iniciar preparação', exact: true }).click();
+    await prep.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:manual?'Marcar séries sem cronômetro':'Usar cronômetro',exact:true}).click();
     const first = page.getByTestId('execution-panel-' + workout.exercises[0].id);
     await expect(first).toBeVisible(); await expect(first.getByRole('textbox', { name: 'Carga 1 (kg)', exact: true })).toHaveCount(0);
-    await first.getByRole('button', { name: 'Iniciar tempo', exact: true }).click(); await expect(first.getByText('Tempo concluído. Registre a série quando terminar.', { exact: true })).toBeVisible();
+    if(manual)await expect(first.getByRole('button',{name:'Iniciar tempo',exact:true})).toHaveCount(0);else{await first.getByRole('button', { name: 'Iniciar tempo', exact: true }).click(); await expect(first.getByText('Tempo concluído. Registre a série quando terminar.', { exact: true })).toBeVisible();}
     await first.getByRole('button', { name: 'Registrar série de Mobilidade 1: 1 restantes', exact: true }).click(); await expect(page.getByTestId('execution-panel-' + workout.exercises[1].id)).toBeVisible();
     await page.screenshot({ path: `data/preparation-expanded-${theme}.png`, fullPage: true });
     await prep.getByRole('button', { name: 'Voltar à lista da preparação', exact: true }).click();
@@ -90,10 +90,10 @@ for (const theme of ['light', 'dark']) test(`preparação individual, resumo, ca
     expect(state.progress[workout.exercises[0].id].completedSets).toEqual([1]); expect(state.progress[workout.exercises[1].id]).toBeUndefined(); await expect(page.getByRole('timer')).toHaveCount(0);
     await page.reload(); await expect(prep.getByRole('button', { name: 'Mobilidade 1: concluído', exact: true })).toBeVisible();
     await page.screenshot({ path: `data/preparation-partial-${theme}.png`, fullPage: true });
-    for (let index = 2; index <= 4; index++) { await prep.getByRole('button', { name: `Registrar série de Mobilidade ${index}: 1 restantes`, exact: true }).click(); await expect(prep.getByRole('button', { name: `Mobilidade ${index}: concluído`, exact: true })).toBeVisible(); }
-    await expect(prep.getByText('Preparação concluída ✓', { exact: true })).toBeVisible(); await expect(page.getByRole('timer')).toHaveCount(0);
-    await page.screenshot({ path: `data/preparation-complete-${theme}.png`, fullPage: true });
-    await prep.getByRole('button', { name: 'Recolher preparação', exact: true }).click(); await expect(prep.getByRole('button', { name: 'Mobilidade 4: concluído', exact: true })).toBeHidden(); await prep.getByRole('button', { name: 'Expandir preparação', exact: true }).click();
+    for (let index = 2; index <= 4; index++) { await prep.getByRole('button', { name: `Registrar série de Mobilidade ${index}: 1 restantes`, exact: true }).click(); if(index<4)await expect(prep.getByRole('button', { name: `Mobilidade ${index}: concluído`, exact: true })).toBeVisible(); }
+    await expect(prep.getByText('Preparação concluída', { exact: true })).toBeVisible(); await expect(page.getByRole('timer')).toHaveCount(0);
+    await expect.poll(async()=>(await prep.boundingBox())!.height).toBeLessThan(110);await prep.screenshot({ path: `data/preparation-complete-${theme}.png` });
+    await expect(prep.getByRole('button',{name:'Expandir preparação',exact:true})).toBeVisible(); await expect(prep.getByRole('button', { name: 'Mobilidade 4: concluído', exact: true })).toBeHidden(); await prep.getByRole('button', { name: 'Expandir preparação', exact: true }).click();
     await prep.getByRole('button', { name: 'Detalhes da preparação: Mobilidade 4', exact: true }).click();
     await page.getByTestId('execution-panel-' + workout.exercises[3].id).getByRole('button', { name: 'Desfazer última série de Mobilidade 4', exact: true }).click(); await expect(prep.getByText('Preparação / Aquecimento', { exact: true })).toBeVisible();
     await prep.getByRole('button', { name: 'Voltar à lista da preparação', exact: true }).click(); await prep.getByRole('button', { name: 'Registrar série de Mobilidade 4: 1 restantes', exact: true }).click();
@@ -142,7 +142,7 @@ test('edição de bi-set para circuito persiste método e 15 s sem depender do b
     const plan = await (await page.request.post(base + `/api/students/${student.id}/workout-plans`, { headers, data: { title: 'Circuito copiado', objective: 'Treino', difficulty: 'Iniciante', startsAt: '2026-01-01', status: 'ativo', workouts: [copyPreparedWorkout(saved)] } })).json();
     await pupil.goto(base + '/treinos'); await later(pupil); await pupil.getByRole('link', { name: 'Abrir rotina Circuito copiado', exact: true }).click(); await pupil.getByRole('button', { name: 'Modelo métodos', exact: true }).click();
     const prep = pupil.getByTestId('student-preparation'); await expect(prep.getByText('Circuito · 2 séries', { exact: true })).toBeVisible(); await expect(prep.getByText('Intervalo: 15 s · Entre séries: 60 s', { exact: true })).toBeVisible();
-    await prep.getByRole('button', { name: 'Iniciar preparação', exact: true }).click();
+    await prep.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await pupil.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     await pupil.getByTestId('execution-panel-' + plan.workouts[0].exercises[0].id).getByRole('button', { name: 'Registrar série de Método 1: 2 restantes', exact: true }).click(); await expect(pupil.getByRole('timer')).toHaveCount(1); await pupil.getByRole('button', { name: 'Pular', exact: true }).click(); await expect(pupil.getByTestId('execution-panel-' + plan.workouts[0].exercises[1].id)).toBeVisible();
     await pupil.screenshot({ path: 'data/preparation-circuit-student.png', fullPage: true });
     await page.getByRole('radio', { name: 'Tipo de combinação: Tri-set', exact: true }).click(); await page.getByRole('button', { name: 'Salvar combinação', exact: true }).click();

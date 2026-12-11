@@ -1,6 +1,6 @@
 import { exerciseVideoSource } from "@/features/personal/exercise-video";
 import { ExerciseVideo } from "./exercise-video";
-import { Image, Linking, Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import { useState } from "react";
 import { Button, Label, Notice } from "@/components/personal/ui";
 import type { Exercise, Prescription } from "../../../shared/workouts";
@@ -47,16 +47,7 @@ export function ExerciseDetails({ exercise, collapsible = false, compact = false
     <ExerciseVideo key={video.url} source={video} title={exercise.name} />
    )}
    {!!exercise.videoUrl && !video && (
-    <Button
-     variant="secondary"
-     onPress={() => {
-      void Linking.openURL(exercise.videoUrl).catch(() =>
-       setError("Não foi possível abrir o vídeo."),
-      );
-     }}
-    >
-     Abrir link de vídeo
-    </Button>
+    <Notice error>Formato de vídeo indisponível.</Notice>
    )}
    <Notice error>{error}</Notice>
    </>}

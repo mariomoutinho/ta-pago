@@ -52,7 +52,7 @@ for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`
     const counter=(n:number)=>page.getByRole('button',{name:`Registrar s\u00e9rie de ${name}: ${n} restantes`,exact:true});
     await expect(card.getByText(name,{exact:true})).toBeVisible();
     await card.getByRole('button',{name:'Detalhes de '+name,exact:true}).click();
-    await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
+    await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     await expect(page.getByText('Treino principal',{exact:true})).toBeVisible();
     const progressHeader=page.getByTestId('workout-progress-header');
     await expect(progressHeader.getByText('0%',{exact:true})).toBeVisible();
@@ -791,7 +791,7 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     await page.getByRole('link', { name: 'Abrir rotina Programa Execução', exact: true }).click();
     await page.getByRole('button', { name: 'Treino execução', exact: true }).click();
     const counter = (n: number) => page.getByRole('button', { name: `Registrar série de Supino execução: ${n} restantes`, exact: true });
-    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     await expect(counter(3)).toBeEnabled();
     await page.screenshot({ path: 'data/student-execution-pending.png', animations: 'disabled' });
     for (const width of [320, 768, 1280]) {
@@ -853,7 +853,7 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     await teacherPage.getByText(saved.comment, { exact: true }).scrollIntoViewIfNeeded();
     await teacherPage.screenshot({ path: 'data/student-execution-teacher-feedback.png', animations: 'disabled' });
     await page.goto(base + '/treinos?rotina=' + plan.id + '&treino=' + plan.workouts[1].id);
-    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     await expect(counter(2)).toBeEnabled(); await counter(2).click(); await expect(counter(1)).toBeEnabled(); await expect(page.getByRole('timer')).toHaveCount(0);
     await page.clock.fastForward(1000); await counter(1).click(); await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click(); await expect(page).toHaveURL(base + '/');
@@ -2426,7 +2426,7 @@ test("personal prepara treino sem aluno e copia para o perfil sem alterar o mode
     await expect(groupPage.getByText('Grupo Constância',{exact:true})).toBeVisible();
     await groupPage.getByRole('button',{name:'Aceitar e participar do grupo',exact:true}).click();
     await expect(groupPage.getByText('Desafio de novembro',{exact:true})).toBeVisible();
-    await pupil.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    await pupil.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await pupil.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     await pupil.evaluate(() => { (window as any).__restTones=0; const original=AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator=function(){ (window as any).__restTones++; return original.call(this); }; });
     await pupil.clock.install();
     const interval=pupil.getByRole('button', { name: 'Registrar série de Agachamento modelo: 3 restantes', exact: true });

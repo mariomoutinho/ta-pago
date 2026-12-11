@@ -41,7 +41,7 @@ for(const theme of ['light','dark'])for(const mixed of [false,true])test(`combin
     await expect(card.getByTestId('individual-combination-controls')).toBeVisible();
     await expect(card.getByRole('button',{name:/^Registrar s\u00e9rie de Mobilidade [1-4]:/})).toHaveCount(4);
     await expect(card.getByRole('button',{name:/^Registrar s\u00e9rie de Mobilidade 1 \+/})).toHaveCount(0);
-    await pupil.getByRole('button',{name:'Iniciar treino',exact:true}).click();
+    await pupil.getByRole('button',{name:'Iniciar treino',exact:true}).click();await pupil.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     await card.getByRole('button',{name:'Detalhes de Mobilidade 1 + Mobilidade 2 + Mobilidade 3 + Mobilidade 4',exact:true}).click();
     expect((await db.trainingSession.findFirstOrThrow({where:{accountId:account.id,status:'IN_PROGRESS'}})).progress).toEqual({});
     await card.getByRole('button',{name:'Detalhes de Mobilidade 1 + Mobilidade 2 + Mobilidade 3 + Mobilidade 4',exact:true}).click();

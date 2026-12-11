@@ -78,7 +78,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     helmet({
       contentSecurityPolicy: {
         directives: {
-          "script-src": ["'self'", "'unsafe-inline'"],
+          "script-src": ["'self'", "'unsafe-inline'", "https://www.youtube.com"],
           "frame-src": ["'self'", "https://www.youtube-nocookie.com"],
           "img-src": ["'self'", "data:", "https:", "http:"],
           "media-src": ["'self'", "https:", "http:"],

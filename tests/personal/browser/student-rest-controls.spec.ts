@@ -46,7 +46,7 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
     const advance = async (ms: number) => { now += ms; await page.clock.fastForward(ms); };
     const start = async (n: number) => { await advance(500); await counter(n).click(); await expect(page.getByRole('timer')).toBeVisible(); };
     const finish = async () => { await page.getByRole('button', { name: 'Pular', exact: true }).click(); await expect(page.getByRole('timer')).toHaveCount(0); };
-    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click(); await expect(counter(3)).toBeEnabled(); await expect(page.getByRole('heading', { name: 'Peito Tríceps e Ombro', exact: true })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click(); await expect(counter(3)).toBeEnabled(); await expect(page.getByRole('heading', { name: 'Peito Tríceps e Ombro', exact: true })).toHaveCount(1);
     await expect(page.getByText('Meus treinos', { exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Voltar aos treinos', exact: true })).toHaveCount(0);
     const guidance = page.getByRole('button', { name: 'Orientações gerais', exact: true }); await expect(guidance).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText(instructions, { exact: true })).not.toBeVisible(); await shot('initial');
@@ -147,7 +147,7 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
       expect(calendar.find((value:{id:string})=>value.id===completedSession.id).photos).toHaveLength(1);
     } else expect(await db.socialPost.count({where:{sessionId:completedSession.id}})).toBe(0);
     await page.goto(`${base}/treinos?rotina=${plan.id}&treino=${plan.workouts[1].id}`); await expect(page.getByRole('button', { name: 'Orientações gerais', exact: true })).toHaveCount(0);
-    const group = page.getByRole('button', { name: /^Expandir Mobilidade de ombros/ }); await group.click(); await expect(page.getByLabel('Carga 1 (kg)', { exact: true }).filter({ visible: true })).toHaveCount(0); await shot('mobility'); await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    const group = page.getByRole('button', { name: /^Expandir Mobilidade de ombros/ }); await group.click(); await expect(page.getByLabel('Carga 1 (kg)', { exact: true }).filter({ visible: true })).toHaveCount(0); await shot('mobility'); await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click();
     for (const exercise of exercises.slice(5)) { await advance(500); await page.getByRole('button', { name: `Registrar série de ${exercise.name}: 1 restantes`, exact: true }).click(); await expect(page.getByRole('timer')).toHaveCount(0); }
     await expect(page.getByText('Todas as séries realizadas', { exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Finalizar treino', exact: true }).click(); await expect(page.getByText('Treino concluído!', { exact: true })).toBeVisible();
     await page.goto(base+'/perfil'); await expect(page.getByTestId('student-month-total')).toHaveText('2'); expect(errors).toEqual([]);

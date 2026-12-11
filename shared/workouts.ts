@@ -206,6 +206,7 @@ export const studentProgressSchema = z.object({
 export type ExecutionSample = { performedExerciseId:string; name:string; alternativeExerciseId:string|null; load:number|null; repetitions:number|null; durationSeconds:number|null; prescribedRepetitions:string; completedAt:string; row:number; set:number };
 export type PendingSet = { id: string; row: number; next: number[]; load: number | null; repetitions?: number | null; execution?:ExecutionSample; durationMs: number; deadline: number; pausedMs: number | null; kind: 'series' | 'exercise' };
 export const executionCommandSchema = z.object({
+  skipRest: z.boolean().optional(),
   performedExerciseId: z.string().min(1).max(191).optional(),
   load: z.number().finite().min(0).max(1000000).nullable().optional(),
   sessionId: z.string().min(8).max(100).optional(),

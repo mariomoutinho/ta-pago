@@ -29,22 +29,23 @@ export function StudentWorkoutStages(props: Props) {
   const t = useTheme();
   const prep = organizeStages(items.filter(item => workoutStage(item) !== 'main')), main = items.filter(item => workoutStage(item) === 'main');
   const blocks = exerciseBlocks(prep), done = !!prep.length && prep.every(finished);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(done);
+  const [wasDone,setWasDone]=useState(done);
+  if(wasDone!==done){setWasDone(done);setCollapsed(done);}
   const [selection, setSelection] = useState<{ id: string; observed: typeof navigation; focus: NonNullable<typeof navigation> }>();
   const focus = selection && navigation === selection.observed ? selection.focus : navigation;
   const selected = selection ? (navigation !== selection.observed && prep.some(item => exerciseKey(item) === navigation?.itemId) ? navigation?.itemId : selection.id) : undefined;
   const activeId = props.pendingId ?? expected(prep), activeBlock = blocks.find(block => block.items.some(item => exerciseKey(item) === selected));
-  const complete = prep.filter(finished).length;
   const select = (id: string) => { setCollapsed(false); setSelection(previous => ({ id, observed: navigation, focus: { itemId: id, token: (previous?.focus.token ?? 0) + 1 } })); };
   return <View style={{ gap: 20, minWidth: 0 }}>
     {!!prep.length && <View testID="student-preparation" style={{ minWidth: 0, padding: 12, gap: 12, borderWidth: 1, borderColor: t.accent, borderRadius: 14, backgroundColor: t.background, boxShadow: `0 0 14px ${t.accentSoft}, inset 0 2px 12px ${t.accentSoft}` }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 34, height: 38, borderRadius: 9, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Flame color={t.accent} size={23} /></View>
-        <Pressable accessibilityRole="button" accessibilityLabel={collapsed ? 'Expandir preparação' : 'Recolher preparação'} aria-expanded={!collapsed} onPress={() => setCollapsed(value => !value)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}><Label bold size={14}>{done ? 'Preparação concluída ✓' : 'Preparação / Aquecimento'}</Label><Label size={11} muted>{done ? `${complete} de ${prep.length} exercícios concluídos` : 'Mobilidade e ativação antes do treino principal.'}</Label></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={collapsed ? 'Expandir preparação' : 'Recolher preparação'} aria-expanded={!collapsed} onPress={() => setCollapsed(value => !value)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}><Label bold size={14}>{done ? 'Preparação concluída' : 'Preparação / Aquecimento'}</Label>{!done&&<Label size={11} muted>Mobilidade e ativação antes do treino principal.</Label>}</Pressable>
         <ContextualInfo context={String(collapsed)} label="Sobre a preparação" text="Registre cada exercício individualmente. Os intervalos seguem a prescrição. Você pode consultar os detalhes e retornar à lista sem perder o progresso." />
         <ChevronDown color={t.accent} size={16} style={{ transform: [{ rotate: collapsed ? '0deg' : '180deg' }] }} />
       </View>
-    {!!prep.length&&<View testID="preparation-start-control">{!done && <Button disabled={props.busy} onPress={async () => { if (await props.startPreparation()) { const target = activeId ?? prep.find(item => !finished(item))?.id; if (target) select(target); } }}>{props.sessionRunning ? 'Continuar preparação' : 'Iniciar preparação'}</Button>}</View>}
+    {!!prep.length&&<View testID="preparation-start-control">{!done && <Button disabled={props.busy} onPress={async () => { if (await props.startPreparation()) { const target = activeId ?? prep.find(item => !finished(item))?.id; if (target) select(target); } }}>{props.sessionRunning ? 'Continuar treino' : 'Iniciar treino'}</Button>}</View>}
       <ExerciseExpansion open={!collapsed}>
         <View style={{ gap: 10 }}>
           {blocks.map((block, blockIndex) => {

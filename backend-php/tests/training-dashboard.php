@@ -22,4 +22,19 @@ trainingCheck($copy['exercises'][3]['combination']['internalRestSeconds']===0&&$
 trainingCheck(empty($copy['feedbacks'])&&empty($copy['completions'])&&!array_filter($copy['exercises'],fn($item)=>!empty($item['studentProgress'])||!empty($item['studentLoads'])),'Histórico não importado');
 trainingCall('a','POST',$endpoint,$body,409);$saved['workouts'][1]['exercises'][2]['series'][0]['load']=77;trainingCall('a','PUT','/workout-plans/'.$plan['id'],$saved);
 trainingCheck($db->required('WorkoutTemplate','id=?',[$model['id']])['exercises'][2]['series'][0]['load']===12,'Modelo independente');
+$db->create('User',['id'=>'test-manual-pupil','name'=>'Aluno manual','email'=>'manual@example.test','role'=>'student','passwordHash'=>TaPago\passwordHash('senha-sintetica')]);
+$tokens['pupil']=bin2hex(random_bytes(32));$db->create('Session',['id'=>hash('sha256',$tokens['pupil']),'userId'=>'test-manual-pupil','expiresAt'=>TaPago\PERSISTENT_SESSION_EXPIRY]);
+$db->update('Student',$student['id'],['accountId'=>'test-manual-pupil','linkStatus'=>'active']);
+$manualPlan=trainingCall('a','POST','/students/'.$student['id'].'/workout-plans',['title'=>'Rotina manual','objective'=>'Força','difficulty'=>'Iniciante','startsAt'=>'2026-01-01','status'=>'ativo','workouts'=>[['name'=>'Treino manual','exercises'=>[['exerciseId'=>$ids[0],'series'=>[['sets'=>2,'repetitions'=>'10','load'=>12,'restSeconds'=>60]],'restSeconds'=>90]]]]],201);
+$workout=$manualPlan['workouts'][0];$exercise=$workout['exercises'][0];
+$session=trainingCall('pupil','POST','/me/workouts/'.$workout['id'].'/start',['requestId'=>'manual-session-php']);
+$command=['sessionId'=>$session['id'],'revision'=>$manualPlan['revision'],'version'=>0,'operationId'=>'manual-series-php','action'=>'start','skipRest'=>true];
+$manual=trainingCall('pupil','POST','/me/workout-exercises/'.$exercise['id'].'/execution',$command);
+trainingCheck($manual['progress']['completedSets']===[1]&&$manual['progress']['pending']===null,'Série manual sem descanso');
+$repeat=trainingCall('pupil','POST','/me/workout-exercises/'.$exercise['id'].'/execution',$command);
+trainingCheck($repeat['progress']['completedSets']===[1],'Registro manual idempotente');
+$undone=trainingCall('pupil','POST','/me/workout-exercises/'.$exercise['id'].'/execution',[...$command,'action'=>'undo','version'=>$manual['progress']['version'],'operationId'=>'undo-manual-php']);
+$timed=trainingCall('pupil','POST','/me/workout-exercises/'.$exercise['id'].'/execution',[...$command,'skipRest'=>false,'version'=>$undone['progress']['version'],'operationId'=>'timed-series-php']);
+trainingCheck($timed['progress']['pending']!==null,'Modo com cronômetro preservado');
+
 echo "Dashboard de treinos PHP: $checks verificações aprovadas em banco isolado.\n";

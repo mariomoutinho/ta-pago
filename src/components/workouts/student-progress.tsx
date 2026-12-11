@@ -48,9 +48,12 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
  const [ready,setReady] = useState(false), [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [ending,setEnding] = useState(false), [left,setLeft] = useState(0);
  const [startRequest] = useState(() => `start:${Date.now()}:${Math.random().toString(36).slice(2)}`);
  const [review,setReview] = useState(false);
+ const timerMode=useRef(true),[useTimer,setUseTimer]=useState(true),[choosingMode,setChoosingMode]=useState(false);
+ const modeAnswer=useRef<((mode:boolean|null)=>void)|null>(null);
+ useEffect(()=>()=>{modeAnswer.current?.(null);modeAnswer.current=null;},[]);
  const [bulkError, setBulkError] = useState('');
  const [navigation, setNavigation] = useState<{ itemId: string; token: number }>();
- const persist = useCallback(() => { void writeWorkoutSession(cacheKey, JSON.stringify({ state: latest.current, drafts: repetitionDrafts.current, choices:choices.current, queued: queued.current })).catch(() => {}); }, [cacheKey]);
+ const persist = useCallback(() => { void writeWorkoutSession(cacheKey, JSON.stringify({ state: latest.current, drafts: repetitionDrafts.current, choices:choices.current, useTimer:timerMode.current, queued: queued.current })).catch(() => {}); }, [cacheKey]);
  const accept = useCallback((value: ExecutionState) => { latest.current = value; offset.current = value.serverNow - Date.now(); clock.current = {server:value.serverNow,monotonic:performance.now()}; persist(); if (mounted.current) { setState(value); setReady(true); setLeft(value.active ? pendingMilliseconds(value.active.pending,value.serverNow) : 0); } },[persist]);
  const refresh = useCallback(async () => {
   if (!enabled || lock.current || finalizedView.current) return; const id = ++request.current, mutation = generation.current, recoveringItem = queued.current?.itemId;
@@ -71,7 +74,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   mounted.current = true;
   void readWorkoutSession(cacheKey).then(raw => {
    if (!mounted.current || latest.current.serverNow || !raw) return;
-   try { const saved = JSON.parse(raw); if (saved.state?.session?.workoutId === workout.id && saved.state?.progress) { queued.current = saved.queued ?? null; setPendingSync(!!saved.queued); repetitionDrafts.current = saved.drafts ?? {}; choices.current=saved.choices??{}; const previous = saved.state; latest.current = previous; offset.current = 0; setState(previous); setReady(true); } } catch {}
+   try { const saved = JSON.parse(raw); if (saved.state?.session?.workoutId === workout.id && saved.state?.progress) { timerMode.current=saved.useTimer!==false;setUseTimer(timerMode.current);queued.current = saved.queued ?? null; setPendingSync(!!saved.queued); repetitionDrafts.current = saved.drafts ?? {}; choices.current=saved.choices??{}; const previous = saved.state; latest.current = previous; offset.current = 0; setState(previous); setReady(true); } } catch {}
   }).finally(() => { if (mounted.current) void refresh(); });
   const remove = onAppRecovery(() => void refresh());
   return () => { mounted.current = false; remove(); sound.current?.close(); };
@@ -95,7 +98,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   recordReliabilityEvent(action === 'start' ? 'rest-start' : action === 'pause' ? 'rest-pause' : action === 'resume' ? 'rest-resume' : action === 'finish' ? 'rest-finish' : 'rest-cancel');
   const operationId = action === 'finish' && pending ? `finish:${pending.id}` : `${action}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
   try {
-   const payload = { ...(action==='start'&&selected&&Object.hasOwn(item,'alternativeConfiguration')?{performedExerciseId:performedId,...(hasDraftLoad?{load:rawLoad?Number(rawLoad.replace(',','.')):null}:{})}:{}), sessionId: latest.current.session!.id, repetitions: raw ? Number(raw) : null, revision, version: previous?.version ?? 0, operationId, action, ...(pending ? { pendingId: pending.id } : {}), ...(undoGroup ? { undoGroup: undoGroup.map(member => ({ id: member.id!, version: latest.current.progress[member.id!]?.version ?? 0 })) } : {}) };
+   const payload = { ...(action==='start'&&!timerMode.current?{skipRest:true}:{}), ...(action==='start'&&selected&&Object.hasOwn(item,'alternativeConfiguration')?{performedExerciseId:performedId,...(hasDraftLoad?{load:rawLoad?Number(rawLoad.replace(',','.')):null}:{})}:{}), sessionId: latest.current.session!.id, repetitions: raw ? Number(raw) : null, revision, version: previous?.version ?? 0, operationId, action, ...(pending ? { pendingId: pending.id } : {}), ...(undoGroup ? { undoGroup: undoGroup.map(member => ({ id: member.id!, version: latest.current.progress[member.id!]?.version ?? 0 })) } : {}) };
    if (['pause','cancel','undo','finish'].includes(action)) void syncRestAlarm(null).catch(() => {});
    queued.current = { itemId: item.id, payload }; setPendingSync(true); persist();
    const result = await api<{ progress: ExecutionProgress; groupProgress?: ExecutionState['progress']; serverNow: number; sessionStatus: string }>(`/me/workout-exercises/${item.id}/execution`,'POST',payload);
@@ -127,11 +130,17 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   finally { lock.current = false; setBusy(false); await refresh(); if (failure) setError(failure); }
   return !failure;
  }
+ async function beginWorkout(){
+  if(!ready||busy||!editable||modeAnswer.current||state.activeSession&&!state.session)return false;
+  if(!state.session){setChoosingMode(true);const mode=await new Promise<boolean|null>(resolve=>{modeAnswer.current=resolve;});if(mode===null)return false;timerMode.current=mode;setUseTimer(mode);persist();}
+  return state.session?.status==='PAUSED'?sessionAction('resume'):state.session?.status==='IN_PROGRESS'?true:sessionAction('start');
+ }
+ const answerMode=(mode:boolean|null)=>{setChoosingMode(false);modeAnswer.current?.(mode);modeAnswer.current=null;};
  const counts = (item: Prescription) => state.progress[item.id ?? '']?.completedSets ?? prescribedSets(item).map(() => 0);
  const finished = (item: Prescription) => exerciseFinished(prescribedSets(item),counts(item));
  const totals = executionTotals(workout.exercises,counts), all = workout.exercises.length > 0 && workout.exercises.every(finished);
  const canMark = ready && !loadsBusy && !busy && !batchBusy && !pendingSync && student?.editable && state.session?.status === 'IN_PROGRESS';
- const contextual = state.session?.status === 'PAUSED' ? 'Treino pausado. Seu progresso está salvo.' : state.active ? state.active.pending.pausedMs !== null ? 'Descanso pausado.' : 'Descanso em andamento.' : !state.session ? workout.exercises.some(item => workoutStage(item) !== 'main') ? 'Inicie a preparação para começar.' : 'Pressione Iniciar treino para começar.' : all ? 'Todas as séries realizadas.' : notice || 'Registre a série após realizar o exercício.';
+ const contextual = state.session?.status === 'PAUSED' ? 'Treino pausado. Seu progresso está salvo.' : state.active ? state.active.pending.pausedMs !== null ? 'Descanso pausado.' : 'Descanso em andamento.' : !state.session ? workout.exercises.some(item => workoutStage(item) !== 'main') ? 'Pressione Iniciar treino para começar.' : 'Pressione Iniciar treino para começar.' : all ? 'Todas as séries realizadas.' : notice || 'Registre a série após realizar o exercício.';
  async function completeAll() {
   if (!ready || !editable || loadsBusy || lock.current || batchLock.current || queued.current || latest.current.activeSession && !latest.current.session) return;
   lock.current = true; batchLock.current = true; generation.current++; setBatchBusy(true); setBulkError('');
@@ -154,7 +163,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
  return {selectAlternative,alternativeValues, counts,busy: busy || batchBusy,finished,hideExercises: all && !review,pendingId: state.active?.itemId, repetitions: (id: string, row: number, value: string) => { (repetitionDrafts.current[id] ??= [])[row] = value; persist(); },
   footer: student && !all && !!workout.exercises.length && <View testID="workout-complete-all" style={{ gap: 8, padding: 14, borderWidth: 1, borderColor: t.accent, borderRadius: 12, backgroundColor: t.accentSoft }}><Label bold>Terminou o treino?</Label><Label size={12}>Se usou a ficha apenas para consultar os exercícios, marque todas as séries restantes de uma vez.</Label><Notice error>{bulkError}</Notice><Button disabled={!ready || !editable || loadsBusy || busy || batchBusy || pendingSync || !!state.activeSession && !state.session} onPress={() => void completeAll()}>{batchBusy ? 'Registrando séries…' : 'Marcar tudo e finalizar'}</Button></View>,
   navigation, draftKey: cacheKey + '.' + revision, sessionId: state.session?.id, sessionRunning: state.session?.status === 'IN_PROGRESS',
-  startPreparation: async () => { if (!ready || busy || !editable || state.activeSession && !state.session) return false; return state.session?.status === 'PAUSED' ? sessionAction('resume') : state.session?.status === 'IN_PROGRESS' ? true : sessionAction('start'); },
+  useTimer, startPreparation: beginWorkout,
   repetitionValue: (id: string, row: number) => repetitionDrafts.current[id]?.[row] ?? '',
   expected: (items: Prescription[]) => !ready ? undefined : state.active && items.some(item => item.id === state.active!.itemId) ? state.active.itemId : items.find(item => !finished(item) && methodExecution(workout.exercises,item,state.progress)?.allowed !== false)?.id,
   summary: (items: Prescription[]) => {
@@ -189,12 +198,12 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   </View></PageTopBar>,
   notice: student && <View style={{ gap: 9 }}>
    {!all && <View accessibilityLiveRegion="polite"><Label size={11}>{contextual}</Label>{!state.active && workout.exercises.filter(item => item.combination && methodExecution(workout.exercises, item, state.progress)?.allowed).map(item => <Label key={item.id} size={12} bold>Próximo: {item.exercise?.name}</Label>)}</View>}
-   {!state.session && !state.activeSession && !workout.exercises.some(item => workoutStage(item) !== 'main') && <Pressable accessibilityRole="button" accessibilityLabel="Iniciar treino" disabled={!ready || busy || !student.editable} onPress={() => void sessionAction('start')} style={({pressed})=>({minHeight:48,borderRadius:11,backgroundColor:t.primaryAction,opacity:!ready||busy||!student.editable?0.45:pressed?0.75:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10})}><Play size={21} color="#FFFFFF" /><Text style={{color:'#FFFFFF',fontFamily:Fonts.sans,fontSize:14,fontWeight:'700'}}>Iniciar treino</Text></Pressable>}
+   {!state.session && !state.activeSession && !workout.exercises.some(item => workoutStage(item) !== 'main') && <Pressable accessibilityRole="button" accessibilityLabel="Iniciar treino" disabled={!ready || busy || !student.editable} onPress={() => void beginWorkout()} style={({pressed})=>({minHeight:48,borderRadius:11,backgroundColor:t.primaryAction,opacity:!ready||busy||!student.editable?0.45:pressed?0.75:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10})}><Play size={21} color="#FFFFFF" /><Text style={{color:'#FFFFFF',fontFamily:Fonts.sans,fontSize:14,fontWeight:'700'}}>Iniciar treino</Text></Pressable>}
    {state.session && !all && <><Label size={11} bold>{state.session.status === 'PAUSED' ? 'Treino pausado' : 'Treino em andamento'}</Label><View style={{ flexDirection: 'row',gap: 8 }}><View style={{ flex: 1 }}><Button disabled={busy} variant="secondary" onPress={() => void sessionAction(state.session?.status === 'PAUSED' ? 'resume' : 'pause')}>{state.session.status === 'PAUSED' ? 'Continuar treino' : 'Pausar treino'}</Button></View><View style={{ flex: 1 }}><Button disabled={busy} variant="danger" onPress={() => setEnding(true)}>Encerrar treino</Button></View></View></>}
    {!state.session && state.activeSession && <><Notice>Você tem um treino em andamento. Seu progresso está preservado.</Notice><Button variant="secondary" onPress={() => router.push({ pathname: '/treinos',params: { rotina: state.activeSession!.planId!,treino: state.activeSession!.workoutId! } })}>Continuar treino em andamento</Button></>}
    <Notice error>{error}</Notice>{error && <Button variant="secondary" onPress={() => void refresh()}>Atualizar treino</Button>}
    {!!alarmNotice && <><Notice>{alarmNotice}</Notice><Button variant="secondary" onPress={() => void enableRestAlarm().then(() => refresh()).catch(e => setAlarmNotice(message(e)))}>Permitir alertas de descanso</Button></>}
    {state.session && <View style={all ? undefined : {display:'none'}}><SessionFinalization workout={workout} reload={student.reload} review={() => setReview(v=>!v)} sessionId={state.session.id} name={state.session.name} persisted={() => { finalizedView.current = true;setReview(false);accept({...latest.current,session:{...latest.current.session!,status:'COMPLETED'}}); }} finalized={async () => { offerSessionSharing(state.session!.id); router.replace('/'); }} /></View>}
    {ending && <Dialog title="Encerrar treino?" onClose={() => setEnding(false)}><View style={{ gap: 12 }}><Label>Uma sessão encerrada antecipadamente não contará como concluída nem avançará a sequência.</Label><Button disabled={busy} onPress={() => setEnding(false)}>Continuar treinando</Button><Button disabled={busy} variant="secondary" onPress={() => void sessionAction('pause')}>Salvar progresso e retomar depois</Button><Button disabled={busy} variant="danger" onPress={() => void sessionAction('abandon')}>Encerrar sessão antecipadamente</Button></View></Dialog>}
-  </View>,dialog: null };
+  </View>,dialog: choosingMode&&<Dialog title="Como deseja realizar o treino?" onClose={()=>answerMode(null)}><View style={{gap:12}}><Label>Escolha como registrar suas séries.</Label><Button onPress={()=>answerMode(true)}>Usar cronômetro</Button><Button variant="secondary" onPress={()=>answerMode(false)}>Marcar séries sem cronômetro</Button></View></Dialog> };
 }

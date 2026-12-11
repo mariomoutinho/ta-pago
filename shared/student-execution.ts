@@ -60,6 +60,7 @@ export function transitionExecution(item: Prescription, previous: ExecutionProgr
       return next;
     }
     if (methodRest !== undefined) action.restSeconds = methodRest;
+    if (command.skipRest) action.restSeconds = 0;
     const pending: PendingSet = { id: command.operationId, row: action.row, next: action.next, load: validLoad(loads[action.row]) ? loads[action.row] : null, durationMs: action.restSeconds * 1000, deadline: now + action.restSeconds * 1000, pausedMs: null, kind: action.next.reduce((n, count) => n + count, 0) === (item.series.length ? item.series.reduce((n, row) => n + row.sets, 0) : item.sets ?? 1) ? 'exercise' : 'series' };
     pending.load = command.load !== undefined ? command.load : pending.load;
     const performedRow=initialSeries(performed)[action.row];

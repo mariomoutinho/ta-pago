@@ -4,7 +4,7 @@
   "title": "Identidade visual quente e tokens do Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
   "language": "pt-BR",
   "tags": [
     "design",
@@ -49,12 +49,27 @@
     "scripts/php/pwa.mjs",
     "src/components/workouts/routine-dashboard.tsx",
     "src/components/personal/student-dashboard-layout.tsx",
-    "src/components/studio/atmosphere.tsx"
+    "src/components/studio/atmosphere.tsx",
+    "src/components/workouts/student-workout-stages.tsx",
+    "src/components/workouts/student-progress.tsx",
+    "src/components/workouts/student-prescription.tsx",
+    "src/components/workouts/exercise-media-preview.tsx",
+    "src/components/workouts/exercise-video.web.tsx",
+    "src/components/workouts/exercise-video.tsx",
+    "src/features/personal/silent-youtube.ts",
+    "shared/student-execution.ts",
+    "shared/workouts.ts",
+    "backend-php/src/TrainingSessions.php",
+    "backend-php/public/.htaccess",
+    "server/app.ts",
+    "tests/personal/manual-execution.test.ts",
+    "tests/personal/browser/preparation.spec.ts",
+    "tests/personal/browser/student-video.spec.ts"
   ],
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -160,3 +175,7 @@ Na execução de treinos (/treinos com treino selecionado), StudentLayout permit
 A composição profissional utiliza um painel de rotinas com cabeçalho integrado, três ações horizontais e linhas compactas de rotina. A situação atual recebe borda e luz de destaque; o conteúdo usa tokens do tema para superfície, texto, contorno, destaque e estados semânticos. As curvas reutilizam AuroraLines com intensidade reduzida e não interferem com interação.
 
 TrainingSurface, TrainingHeading, TrainingAction, RoutineCard e RoutineWorkoutRow concentram essa composição. GlowingIcon aceita tamanho opcional, mantendo o padrão dos consumidores existentes. Metadados e ações se acomodam em linhas adicionais em telas menores; os controles de ação mantêm área mínima de 44 px. Os temas claro e escuro usam a mesma estrutura e os tokens centralizados, sem imagens decorativas externas.
+
+## Mídia na execução do aluno
+
+A prévia ampliada ocupa a largura do card expandido, preserva a proporção do movimento e utiliza fundo próprio de vídeo. Os controles de reproduzir/pausar têm área mínima de 44 px e não oferecem áudio. O player incorporado do YouTube possui área mínima de 200 px mais o controle, conforme as dimensões exigidas pela IFrame API. As orientações padronizadas sobre a composição da carga não ocupam mais uma caixa separada; orientações adicionais do professor são mantidas. Preparação concluída vira um cabeçalho recolhido e pode ser reaberta.
