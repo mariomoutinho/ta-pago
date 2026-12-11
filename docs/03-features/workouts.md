@@ -54,6 +54,7 @@
     "shared/exercise-catalog.json",
     "backend-php/tests/catalog-contract.php",
     "src/components/workouts/student-progress.tsx",
+    "src/components/workouts/set-counter.tsx",
     "src/components/workouts/completion-dialog.tsx",
     "shared/workout-progress.ts",
     "shared/workout-photo.ts",
@@ -172,7 +173,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.33.0",
+  "version": "12.34.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -597,7 +598,7 @@ A ordenação dos treinos usa o mesmo SortableExercises dos exercícios, com al�
 
 ## Preparação concluída e escolha de execução
 
-Ao confirmar todos os exercícios de preparação/aquecimento, o painel se recolhe automaticamente e mantém o título Preparação concluída. O aluno pode expandir para consultar ou desfazer; desfazer reabre o painel e a conclusão posterior volta a recolhê-lo.
+Ao confirmar todos os exercícios de preparação/aquecimento, o painel se recolhe automaticamente e mantém o título Preparação concluída. O aluno pode expandir para consultar ou desfazer. A marcação de cada exercício funciona como checkbox: outro clique no check de concluído desfaz a última série daquele exercício, no mesmo local, sem abrir os detalhes. A alteração é persistida, respeita os bloqueios da sessão e mantém os demais exercícios. Desfazer reabre o painel e a conclusão posterior volta a recolhê-lo.
 
 Iniciar treino apresenta a escolha entre Usar cronômetro e Marcar séries sem cronômetro, antes de iniciar a sessão. A escolha é preservada no cache do treino durante a retomada. O modo manual oculta o cronômetro de execução e envia skipRest no comando de registro. A transição confirma uma única série sem abrir descanso; versões, idempotência, sequência das combinações, etapas de drop-set, cargas e repetições continuam validadas. A prescrição do professor permanece intacta. O modo com cronômetro mantém o comportamento anterior.
 

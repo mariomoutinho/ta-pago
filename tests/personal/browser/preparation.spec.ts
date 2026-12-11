@@ -75,7 +75,7 @@ for (const {theme,manual} of [{theme:'light',manual:false},{theme:'dark',manual:
     await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme); await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + '/treinos'); await later(page); await page.getByRole('link', { name: 'Abrir rotina Rotina preparação', exact: true }).click(); await page.getByRole('button', { name: 'Treino de Pernas', exact: true }).click();
     const prep = page.getByTestId('student-preparation');
-    await expect(prep).toBeVisible(); await expect(prep.getByRole('button', { name: /^Registrar série de Mobilidade/ })).toHaveCount(4);
+    await expect(prep).toBeVisible(); await expect(prep.getByRole('checkbox', { name: /^Registrar série de Mobilidade/ })).toHaveCount(4);
     await expect(prep.getByRole('button', { name: 'Iniciar treino', exact: true })).toBeEnabled();
     const startBounds=await prep.getByRole('button',{name:'Iniciar treino',exact:true}).boundingBox(),firstBounds=await prep.getByTestId('preparation-row-'+workout.exercises[0].id).boundingBox();expect(startBounds!.y+startBounds!.height).toBeLessThanOrEqual(firstBounds!.y);
     await page.screenshot({ path: `data/preparation-before-${theme}.png`, fullPage: true });
@@ -88,15 +88,22 @@ for (const {theme,manual} of [{theme:'light',manual:false},{theme:'dark',manual:
     await prep.getByRole('button', { name: 'Voltar à lista da preparação', exact: true }).click();
     let state = await (await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).json();
     expect(state.progress[workout.exercises[0].id].completedSets).toEqual([1]); expect(state.progress[workout.exercises[1].id]).toBeUndefined(); await expect(page.getByRole('timer')).toHaveCount(0);
-    await page.reload(); await expect(prep.getByRole('button', { name: 'Mobilidade 1: concluído', exact: true })).toBeVisible();
+    await page.reload(); await expect(prep.getByRole('checkbox', { name: 'Mobilidade 1: concluído', exact: true })).toBeChecked();
     await page.screenshot({ path: `data/preparation-partial-${theme}.png`, fullPage: true });
-    for (let index = 2; index <= 4; index++) { await prep.getByRole('button', { name: `Registrar série de Mobilidade ${index}: 1 restantes`, exact: true }).click(); if(index<4)await expect(prep.getByRole('button', { name: `Mobilidade ${index}: concluído`, exact: true })).toBeVisible(); }
+    for (let index = 2; index <= 4; index++) { await prep.getByRole('checkbox', { name: `Registrar série de Mobilidade ${index}: 1 restantes`, exact: true }).click(); if(index<4)await expect(prep.getByRole('checkbox', { name: `Mobilidade ${index}: concluído`, exact: true })).toBeChecked(); }
     await expect(prep.getByText('Preparação concluída', { exact: true })).toBeVisible(); await expect(page.getByRole('timer')).toHaveCount(0);
     await expect.poll(async()=>(await prep.boundingBox())!.height).toBeLessThan(110);await prep.screenshot({ path: `data/preparation-complete-${theme}.png` });
-    await expect(prep.getByRole('button',{name:'Expandir preparação',exact:true})).toBeVisible(); await expect(prep.getByRole('button', { name: 'Mobilidade 4: concluído', exact: true })).toBeHidden(); await prep.getByRole('button', { name: 'Expandir preparação', exact: true }).click();
-    await prep.getByRole('button', { name: 'Detalhes da preparação: Mobilidade 4', exact: true }).click();
-    await page.getByTestId('execution-panel-' + workout.exercises[3].id).getByRole('button', { name: 'Desfazer última série de Mobilidade 4', exact: true }).click(); await expect(prep.getByText('Preparação / Aquecimento', { exact: true })).toBeVisible();
-    await prep.getByRole('button', { name: 'Voltar à lista da preparação', exact: true }).click(); await prep.getByRole('button', { name: 'Registrar série de Mobilidade 4: 1 restantes', exact: true }).click();
+    await expect(prep.getByRole('button',{name:'Expandir preparação',exact:true})).toBeVisible(); await expect(prep.getByRole('checkbox', { name: 'Mobilidade 4: concluído', exact: true })).toBeHidden(); await prep.getByRole('button', { name: 'Expandir preparação', exact: true }).click();
+    const completed = prep.getByRole('checkbox', { name: 'Mobilidade 4: concluído', exact: true });
+    await expect(completed).toBeChecked(); await completed.click();
+    await expect(prep.getByText('Preparação / Aquecimento', { exact: true })).toBeVisible();
+    state = await (await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).json();
+    expect(state.progress[workout.exercises[3].id].completedSets).toEqual([0]);
+    expect(state.progress[workout.exercises[0].id].completedSets).toEqual([1]);
+    await page.reload();
+    const unchecked = prep.getByRole('checkbox', { name: 'Registrar série de Mobilidade 4: 1 restantes', exact: true });
+    await expect(unchecked).not.toBeChecked(); await unchecked.click();
+    await expect(prep.getByText('Preparação concluída', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Registrar série de Leg Press 45: 3 restantes', exact: true }).click();
     state = await (await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).json(); expect(state.progress[workout.exercises[4].id].completedSets).toEqual([1]);
     for (const width of [320, 1280]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: `data/preparation-${theme}-${width}.png`, fullPage: true }); }

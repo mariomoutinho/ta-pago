@@ -181,10 +181,14 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
    }} />;
    return <View accessibilityLabel={remaining + ' séries combinadas restantes'} style={{width:44,height:44,borderRadius:8,backgroundColor:remaining ? t.backgroundElement : t.primaryAction,alignItems:'center',justifyContent:'center'}}><Text style={{color:remaining ? t.text : t.onPrimary,fontSize:18,fontWeight:'700'}}>{remaining || '✓'}</Text></View>;
   },
-  completion: (item: Prescription, compact = false) => <View style={{ alignItems: 'center' }}>{item.dropSet && !finished(item) && <Label size={11}>Etapa {(state.progress[item.id ?? '']?.dropStage ?? 0) + 1}/{item.dropSet.stages.length}</Label>}<SetCounter compact={compact} stage={item.dropSet ? { current: (state.progress[item.id ?? '']?.dropStage ?? 0) + 1, total: item.dropSet.stages.length } : undefined} name={item.exercise?.name ?? 'Exercício'} remaining={prescribedSets(item).reduce((n,total,i) => n+total-counts(item)[i],0)} disabled={!canMark || !!state.active || methodExecution(workout.exercises, item, state.progress)?.allowed === false} register={() => {
+  completion: (item: Prescription, compact = false) => {
+   const toggle = compact && workoutStage(item) !== 'main';
+   const canUndo = ready && !loadsBusy && !busy && !batchBusy && !pendingSync && student?.editable && ['IN_PROGRESS','AWAITING_FINALIZATION'].includes(state.session?.status ?? '') && !state.active;
+   return <View style={{ alignItems: 'center' }}>{item.dropSet && !finished(item) && <Label size={11}>Etapa {(state.progress[item.id ?? '']?.dropStage ?? 0) + 1}/{item.dropSet.stages.length}</Label>}<SetCounter compact={compact} stage={item.dropSet ? { current: (state.progress[item.id ?? '']?.dropStage ?? 0) + 1, total: item.dropSet.stages.length } : undefined} name={item.exercise?.name ?? 'Exercício'} remaining={prescribedSets(item).reduce((n,total,i) => n+total-counts(item)[i],0)} disabled={toggle && finished(item) ? !canUndo : !canMark || !!state.active || methodExecution(workout.exercises, item, state.progress)?.allowed === false} unregister={toggle ? () => { if (canUndo && !batchLock.current) void command(item,'undo'); } : undefined} register={() => {
    if (!canMark || state.active || batchLock.current || lastItem.current === item.id && Date.now()-lastClick.current < 450) return;
    lastClick.current = Date.now(); lastItem.current = item.id ?? ''; sound.current?.close(); sound.current = prepareRestSound(); void command(item,'start');
-  }} /></View>,
+  }} /></View>;
+  },
   inline: (item: Prescription) => item.id === state.active?.itemId && state.active ? <RestControls hideUndo={bisetUndoControl(workout.exercises.filter(other=>!!item.groupId&&other.groupId===item.groupId))} pending={state.active.pending} remainingMs={left} busy={busy || state.session?.status === 'PAUSED'} act={action => void command(item,action)} /> : null,
   undo: (item: Prescription | Prescription[]) => {
    const group = Array.isArray(item) ? item : null, target = group ? bisetUndoRound(group,state.progress)[0] : item as Prescription;
