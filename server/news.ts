@@ -17,7 +17,7 @@ export async function newsEvents(db: Db, owner: string): Promise<Omit<NewsItem,"
   const items:Omit<NewsItem,"read">[]=enrollments.map(row=>({id:row.id,kind:"enrollment",title:`${unseal<{name:string}>(row.payload).name} enviou um cadastro.`,createdAt:row.createdAt.toISOString(),url:row.status==="active"&&row.studentId?`/alunos/${row.studentId}`:`/alunos/cadastros?cadastro=${encodeURIComponent(row.id)}`}));
   for(const [rows,kind] of [[completions,"workout_completed"],[feedbacks,"feedback"]] as const) for(const row of rows){
     const student=row.workout.plan.student;
-    items.push({id:(kind==="feedback"?"feedback:":"completion:")+row.id,kind,title:student.name+(kind==="feedback"?" enviou um feedback sobre ":" concluiu ")+row.workout.name+".",createdAt:row.createdAt.toISOString(),url:`/alunos/${student.id}/treinos?rotina=${row.workout.planId}&treino=${row.workout.id}`});
+    items.push({id:(kind==="feedback"?"feedback:":"completion:")+row.id,kind,title:student.name+(kind==="feedback"?" enviou um feedback sobre ":" concluiu ")+row.workout.name+".",createdAt:row.createdAt.toISOString(),url:kind==="workout_completed"?`/alunos/${student.id}`:`/alunos/${student.id}/treinos?rotina=${row.workout.planId}&treino=${row.workout.id}`});
   }
   return items.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id)).slice(0,100);
 }

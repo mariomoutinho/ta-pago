@@ -4,7 +4,7 @@
   "title": "APK Android conectado ao site",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-14",
   "language": "pt-BR",
   "tags": ["06-operations", "android"],
   "indexable": true,
@@ -24,6 +24,9 @@
     "native-android/app/src/main/java/br/com/coletivopindorama/tapago/PushPolicy.java",
     "native-android/app/src/androidTest/java/br/com/coletivopindorama/tapago/PushDeliveryTest.java",
     "backend-php/src/AndroidPush.php",
+    "backend-php/src/News.php",
+    "server/news.ts",
+    "src/app/notificacao.tsx",
     "server/android-push.ts",
     "native-android/app/src/test/java/br/com/coletivopindorama/tapago/NavigationPolicyTest.java",
     "scripts/android/build.mjs",
@@ -33,7 +36,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "authority": "code",
   "audience": ["developer", "operations", "reviewer"],
   "sensitivity": "internal",
@@ -80,7 +83,7 @@ PHP e Express mantêm até dez instalações Android por personal, com tokens ci
 
 Cadastros, conclusões de treino e feedbacks disparam o envio após confirmar a transação; o mesmo cron existente processa tentativas pendentes e testes agendados. O envio tem IDs para evitar repetição, espera progressiva em falhas e remove tokens que o FCM identifica como `UNREGISTERED`. Erros genéricos de projeto ou permissão não removem dispositivos. O teste com app fechado é agendado para após 15 segundos, processado pelo cron em até cerca de 90 segundos.
 
-As mensagens de dados usam prioridade alta e o serviço nativo exibe o aviso imediatamente após validar o vínculo. O toque usa PendingIntent explícito e imutável para a Activity do Tá Pago, com ID validado. O resolver autenticado `/notificacao?aviso=...` consulta o feed da conta: cadastro pendente abre aprovação/recusa do cadastro específico; conclusão ou feedback abre treinos do aluno. Preserva o destino durante login e abre novidades se o ID não existe mais no feed. A mensagem não pode escolher uma URL externa.
+As mensagens de dados usam prioridade alta e o serviço nativo exibe o aviso imediatamente após validar o vínculo. O toque usa PendingIntent explícito e imutável para a Activity do Tá Pago, com ID validado. O resolver autenticado `/notificacao?aviso=...` consulta o feed da conta: cadastro pendente abre aprovação/recusa do cadastro específico; treino concluído abre a visão geral do perfil do aluno em `/alunos/{id}`; feedback abre o treino correspondente. O sino utiliza os mesmos destinos. Preserva o destino durante login e abre novidades se o ID não existe mais no feed. A mensagem não pode escolher uma URL externa.
 
 Recebimento real exige Google Play Services, internet, permissão do sistema e canal habilitado. O Android controla a apresentação como popup, Não perturbe e restrições de bateria; “Forçar parada” impede recebimento até reabrir o app. A aceitação HTTP do FCM não prova exibição no aparelho. O sino e o fluxo Web Push existente permanecem independentes.
 

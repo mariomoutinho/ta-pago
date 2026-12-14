@@ -4,7 +4,7 @@
   "title": "Módulo Personal integrado",
   "status": "proposed",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-14",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -143,7 +143,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.32.0",
+  "version": "4.33.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -296,7 +296,7 @@ O worker solicita imediatamente a apresenta??o do alerta, sem consultar a rede a
 
 Ao tocar, abre URL absoluta na mesma origem por clients.openWindow, que pode retomar o PWA instalado no Android, e tenta focar a janela retornada. Se a abertura falhar, tenta focar e navegar uma janela existente; erros de uma janela n?o interrompem a tentativa nas demais. Destinos externos ou fora de /notificacao s?o ignorados.
 
-A tela p?blica /notificacao mant?m o ID durante a autentica??o e consulta novamente o feed do personal autenticado antes de navegar. Um cadastro pendente abre /alunos/cadastros?cadastro=ID, filtrando a ficha correspondente com Aprovar, Recusar e Ver ficha. Ver todos os cadastros recebidos remove o filtro. Treino conclu?do ou feedback abre os treinos do aluno; cadastro j? aprovado segue o destino atual do feed. A leitura do evento ? registrada ao abrir. N?o permite que par?metros de URL escolham destinos externos ou acessem avisos de outro profissional. Sem evento dispon?vel, abre a central de novidades. Conta de aluno segue para a pr?pria p?gina inicial.
+A tela pública /notificacao mantém o ID durante a autenticação e consulta novamente o feed do personal autenticado antes de navegar. Um cadastro pendente abre /alunos/cadastros?cadastro=ID, filtrando a ficha correspondente com Aprovar, Recusar e Ver ficha. Ver todos os cadastros recebidos remove o filtro. Treino concluído abre a visão geral do perfil do aluno em /alunos/{id}; feedback abre o treino correspondente; cadastro já aprovado segue o destino atual do feed. O sino utiliza os mesmos destinos. A leitura do evento é registrada ao abrir. Não permite que parâmetros de URL escolham destinos externos ou acessem avisos de outro profissional. Sem evento disponível, abre a central de novidades. Conta de aluno segue para a própria página inicial.
 
 Valida??o: tr?s testes do worker cobrem abertura com app fechado, retorno a janela existente, consulta indispon?vel e bloqueio de URL externa. Cen?rios de navegador verificam entrada pelo aviso, tela espec?fica do cadastro, destino de treino e retomada ap?s login. O toque real no alerta do Android ainda precisa ser conferido ap?s a atualiza??o do worker no aparelho.
 

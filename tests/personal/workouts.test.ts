@@ -333,7 +333,7 @@ it("conclusão da sessão é exclusiva do aluno, persiste e gera novidade só pa
   const read=(await student.get('/api/me/workout-plans')).body.find((p:any)=>p.id===plan.id);
   expect(read.workouts[0].completions[0].id).toBe(first.body.id);
   const news=(await personal.get('/api/notifications/feed')).body;
-  expect(news.some((item:any)=>item.kind==='workout_completed'&&item.id===`completion:${first.body.id}`)).toBe(true);
+  expect(news.find((item:any)=>item.kind==='workout_completed'&&item.id===`completion:${first.body.id}`)?.url).toBe(`/alunos/${plan.studentId}`);
   expect((await other.get('/api/notifications/feed')).body).toEqual([]);
 });
 it("nega edição e acesso cruzado, inclusive IDs de filhos e biblioteca alheia", async () => {
