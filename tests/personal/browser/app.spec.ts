@@ -71,7 +71,7 @@ for (const [theme, typed] of [['light', false], ['dark', true]] as const) test(`
     await expect(card.getByRole('button',{name:/^Registrar série de /})).toHaveCount(1);
     await counter(2).click();await expect(page.getByRole('timer')).toHaveCount(1);
     const execution=await(await page.request.get(base+'/api/me/workouts/'+workout.id+'/execution')).json();expect(execution.progress[workout.exercises[0].id].completedSets).toEqual([1]);expect(execution.progress[workout.exercises[1].id].pending.next).toEqual([1]);
-    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(counter(1)).toBeEnabled();
+    await page.getByTestId('pending-set-counter').filter({ visible: true }).first().click();await expect(counter(1)).toBeEnabled();
     await expect(progressHeader.getByText('50%',{exact:true})).toBeVisible();
     await counter(1).click();
     await expect(page.getByRole('timer')).toHaveCount(0);await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();
@@ -800,11 +800,11 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     await page.setViewportSize({ width: 390, height: 844 }); await page.getByRole('button', { name: 'Ativar tema claro', exact: true }).click();
     await page.screenshot({ path: 'data/student-execution-light.png', animations: 'disabled' });
     await page.getByRole('button', { name: 'Ativar tema escuro', exact: true }).click();
-    await page.clock.install(); await counter(3).dblclick();
+    await page.clock.install(); await counter(3).click();
     await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 01:00');
-    await expect(counter(3)).toBeDisabled(); await expect(page.getByText('0 de 4 séries realizadas', { exact: true })).toBeVisible();
+    await expect(counter(3)).toBeEnabled(); await expect(page.getByText('0 de 4 séries realizadas', { exact: true })).toBeVisible();
     await page.screenshot({ path: 'data/student-execution-rest.png', animations: 'disabled' });
-    await page.reload(); await expect(counter(3)).toBeDisabled(); await expect(page.getByRole('timer')).toBeVisible();
+    await page.reload(); await expect(counter(3)).toBeEnabled(); await expect(page.getByRole('timer')).toBeVisible();
     await page.clock.fastForward(61000); await expect(counter(2)).toBeEnabled(); await expect(page.getByRole('timer')).toHaveCount(0);
     await counter(2).click(); await expect(page.getByRole('timer')).toBeVisible();
     await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
@@ -812,7 +812,7 @@ test('controle Focus registra séries, recupera descanso, conclui e entrega feed
     await expect(page.getByRole('button', { name: 'Expandir Supino execução', exact: true })).toBeVisible();
     await page.clock.fastForward(1000); await counter(2).click(); await expect(page.getByRole('timer')).toBeVisible();
     await page.clock.fastForward(61000); await expect(counter(1)).toBeEnabled(); await counter(1).click();
-    await expect(counter(1)).toBeDisabled();
+    await expect(counter(1)).toBeEnabled();
     await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 01:00');
     await expect(page.getByText('Descanso entre exercícios', { exact: true })).toBeVisible();
     const nextCounter = page.getByRole('button', { name: 'Registrar série de Remada execução: 1 restantes', exact: true });

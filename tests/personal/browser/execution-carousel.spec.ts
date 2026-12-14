@@ -215,7 +215,7 @@ test('marcação conjunta do bi-set recupera falha parcial sem duplicar e preser
     await expect(page.getByText('Falha sintética no segundo participante',{exact:true})).toBeVisible();
     let saved = await state(); expect(saved.progress[workout.exercises[0].id].completedSets).toEqual([1]); expect(saved.progress[workout.exercises[1].id]?.completedSets ?? [0]).toEqual([0]);
     await page.getByRole('button',{name:'Atualizar treino',exact:true}).click(); await expect(page.getByRole('timer')).toHaveCount(1);
-    await page.getByRole('button',{name:'Pular',exact:true}).click();
+    await page.getByTestId('pending-set-counter').filter({ visible: true }).first().click();
     await page.getByRole('button',{name:'Registrar série de Exercício 1 + Exercício 2: 1 restantes',exact:true}).click();
     await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled(); await expect(page.getByRole('timer')).toHaveCount(0);
     saved=await state(); expect(workout.exercises.every((item:any)=>saved.progress[item.id].completedSets[0]===2)).toBe(true);
@@ -248,7 +248,7 @@ for(const theme of ['light','dark']) test(`carrossel bi-set compacto, dados, aju
     await counter(page,1,3).click();await expect(position(page,2,2)).toBeVisible();await second.evaluate(element=>element.scrollIntoView({block:'center',inline:'nearest'}));await page.screenshot({path:`data/execution-carousel-biset-second-${theme}.png`,fullPage:true});
     await counter(page,2,3).click();await expect(page.getByRole('timer')).toHaveCount(1);await expect(second.getByRole('button',{name:'Registrar série de Exercício 2: 3 restantes',exact:true})).toBeDisabled();
     await page.getByRole('button',{name:'Pausar',exact:true}).click();await expect(page.getByText('Descanso pausado',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Retomar',exact:true}).click();
-    await page.getByRole('button',{name:'Pular',exact:true}).click();await expect(position(page,1,2)).toBeVisible();await expect(counter(page,1,2)).toBeEnabled();
+    await page.getByTestId('pending-set-counter').filter({ visible: true }).first().click();await expect(position(page,1,2)).toBeVisible();await expect(counter(page,1,2)).toBeEnabled();
     await page.getByRole('button',{name:'Pausar treino',exact:true}).click();await expect(counter(page,1,2)).toBeDisabled();await page.reload();await page.getByRole('button',{name:'Expandir todos',exact:true}).click();await page.getByRole('button',{name:'Continuar treino',exact:true}).click();await expect(counter(page,1,2)).toBeEnabled();
     saved=await state();expect(saved.progress[workout.exercises[0].id].loadSamples[0]).toEqual([32.5]);expect(saved.progress[workout.exercises[0].id].repetitionSamples[0]).toEqual([11]);
     for(const width of [320,390,1280]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);if(width===1280){await expect.poll(async()=>(await page.getByTestId('exercise-combination-carousel').boundingBox())!.width).toBeGreaterThan(750);expect((await page.getByTestId('floating-bottom-navigation').boundingBox())!.width).toBeLessThanOrEqual(480);}await page.screenshot({path:`data/execution-carousel-${theme}-${width}.png`,fullPage:true,animations:'disabled'});}
@@ -262,7 +262,7 @@ for(const scenario of [{name:'mobilidade por tempo',count:4,timed:true},{name:'m
     if(scenario.timed){await expect(page.getByRole('textbox',{name:'Carga 1 (kg)',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Iniciar tempo',exact:true}).click();await expect(page.getByText('Tempo concluído. Registre a série quando terminar.',{exact:true})).toBeVisible();expect(Object.keys((await state()).progress)).toHaveLength(0);}
     for(let i=1;i<=scenario.count;i++){
       await expect(position(page,i,scenario.count)).toBeVisible();await counter(page,i,1).click();
-      if(scenario.internal&&i<scenario.count){await expect(page.getByRole('timer')).toHaveCount(1);await page.getByRole('button',{name:'Pular',exact:true}).click();}else await expect(page.getByRole('timer')).toHaveCount(0);
+      if(scenario.internal&&i<scenario.count){await expect(page.getByRole('timer')).toHaveCount(1);await page.getByTestId('pending-set-counter').filter({ visible: true }).first().click();}else await expect(page.getByRole('timer')).toHaveCount(0);
       if(i<scenario.count){const saved=await state();expect(saved.progress[workout.exercises[i].id]?.completedSets??[0]).toEqual([0]);}
     }
     await expect(page.getByRole('button',{name:'Finalizar treino',exact:true})).toBeEnabled();const saved=await state();expect(workout.exercises.every((item:any)=>saved.progress[item.id].completedSets[0]===1)).toBe(true);

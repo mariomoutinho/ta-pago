@@ -17,6 +17,45 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await new Promise<void>(resolve => server.close(() => resolve())); await db.$disconnect(); rmSync(folder, { recursive: true, force: true }); });
 
+for (const theme of ['dark', 'light']) test(`segundo toque confirma a série com descanso ativo ou pausado: ${theme}`, async ({ page, browser }) => {
+  const teacher = await browser.newContext();
+  try {
+    await provisionBrowserPersonal(db, teacher.request, base, { headers, data: { name: 'Professor contador', email: `counter-${theme}-teacher@example.test`, password: 'teste123', role: 'personal' } });
+    const student = await (await teacher.request.post(base + '/api/students', { headers, data: { name: 'Aluno contador', startDate: brazilToday() } })).json();
+    await page.request.post(base + '/api/auth/register', { headers, data: { name: 'Aluno contador', email: `counter-${theme}-student@example.test`, password: 'teste123', role: 'student' } });
+    const invite = await (await teacher.request.post(base + `/api/students/${student.id}/invite`, { headers })).json();
+    await page.request.post(base + '/api/me/claim', { headers, data: { code: invite.code } });
+    const exercises = [];
+    for (const name of ['Supino contador', 'Remada contador']) exercises.push(await (await teacher.request.post(base + '/api/exercises', { headers, data: { name, muscleGroup: 'Peito', category: 'Musculação' } })).json());
+    const response = await teacher.request.post(base + `/api/students/${student.id}/workout-plans`, { headers, data: { title: 'Contador', startsAt: brazilToday(), objective: 'Hipertrofia', difficulty: 'Intermediário', status: 'ativo', workouts: [{ name: 'Treino contador', exercises: exercises.map(ex => ({ exerciseId: ex.id, restSeconds: 90, series: [{ sets: 2, repetitions: '10', restSeconds: 60 }] })) }] } });
+    expect(response.status(), await response.text()).toBe(201);
+    const plan = await response.json(), workout = plan.workouts[0];
+    await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${base}/treinos?rotina=${plan.id}&treino=${workout.id}`);
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Usar cronômetro', exact: true }).click();
+    const counter = (n: number) => page.getByRole('button', { name: `Registrar série de Supino contador: ${n} restantes`, exact: true });
+    const other = page.getByRole('button', { name: 'Registrar série de Remada contador: 2 restantes', exact: true });
+    for (const paused of [false, true]) {
+      const remaining = paused ? 1 : 2;
+      await counter(remaining).click();
+      await expect(page.getByRole('timer')).toBeVisible();
+      await expect(counter(remaining)).toBeEnabled();
+      await expect(other).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Pular', exact: true })).toHaveCount(0);
+      if (paused) await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+      await counter(remaining).click();
+      await expect(page.getByRole('timer')).toHaveCount(0);
+      await expect(page.getByText(`${paused ? 2 : 1} de 4 séries realizadas`, { exact: true })).toBeVisible();
+      const saved = await (await page.request.get(base + `/api/me/workouts/${workout.id}/execution`)).json();
+      expect(saved.progress[workout.exercises[0].id].completedSets).toEqual([paused ? 2 : 1]);
+      expect(saved.active).toBeNull();
+    }
+    await expect(other).toBeEnabled();
+  } finally { await teacher.close(); }
+});
+
 for (const theme of ['dark', 'light']) test(`execução e controles de descanso: ${theme}`, async ({ page, browser }) => {
   test.setTimeout(180000);
   const teacher = await browser.newContext(), errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -45,7 +84,7 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
     };
     const advance = async (ms: number) => { now += ms; await page.clock.fastForward(ms); };
     const start = async (n: number) => { await advance(500); await counter(n).click(); await expect(page.getByRole('timer')).toBeVisible(); };
-    const finish = async () => { await page.getByRole('button', { name: 'Pular', exact: true }).click(); await expect(page.getByRole('timer')).toHaveCount(0); };
+    const finish = async () => { await page.getByTestId('pending-set-counter').filter({ visible: true }).first().click(); await expect(page.getByRole('timer')).toHaveCount(0); };
     await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();await page.getByRole('button',{name:'Usar cronômetro',exact:true}).click(); await expect(counter(3)).toBeEnabled(); await expect(page.getByRole('heading', { name: 'Peito Tríceps e Ombro', exact: true })).toHaveCount(1);
     await expect(page.getByText('Meus treinos', { exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Voltar aos treinos', exact: true })).toHaveCount(0);
     const guidance = page.getByRole('button', { name: 'Orientações gerais', exact: true }); await expect(guidance).toHaveAttribute('aria-expanded', 'false');
@@ -62,8 +101,8 @@ for (const theme of ['dark', 'light']) test(`execução e controles de descanso:
     await page.route(executionEndpoint, async route => { const response = await route.fetch(); refreshCaptured(); await refreshGate; await route.fulfill({ response }); refreshDelivered(); }, { times: 1 });
     await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await captured;
     await start(3); releaseRefresh(); await delivered;
-    await expect(progress(0)).toBeVisible(); await expect(counter(3)).toBeDisabled(); await shot('active');
-    for (const width of [320, 360, 390, 430, 768, 1440]) { await page.setViewportSize({ width, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); const controls = page.getByTestId('student-rest-controls'); await expect(controls.getByRole('button')).toHaveCount(3); }
+    await expect(progress(0)).toBeVisible(); await expect(counter(3)).toBeEnabled(); await expect(page.getByRole('button', { name: 'Pular', exact: true })).toHaveCount(0); await shot('active');
+    for (const width of [320, 360, 390, 430, 768, 1440]) { await page.setViewportSize({ width, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); const controls = page.getByTestId('student-rest-controls'); await expect(controls.getByRole('button')).toHaveCount(2); }
     await page.setViewportSize({ width: 390, height: 844 });
     await advance(17000); await page.getByRole('button', { name: 'Pausar', exact: true }).click(); await expect(page.getByRole('button', {name:'Retomar',exact:true})).toBeVisible(); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 00:43'); await shot('paused');
     await advance(120000); await expect(page.getByRole('timer')).toHaveAttribute('aria-label', 'Descanso: 00:43'); await expect(progress(0)).toBeVisible();

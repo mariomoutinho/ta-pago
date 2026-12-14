@@ -169,7 +169,9 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   summary: (items: Prescription[]) => {
    if (groupCompletionMode(items) === 'individual') return null;
    const remaining = Math.max(0,...items.map(item => prescribedSets(item).reduce((n,total,i) => n + total - counts(item)[i],0)));
-   if (combinedExecutionControl(items)) return <SetCounter name={combinationTitle(items)} remaining={remaining} disabled={!canMark || !!state.active} register={() => {
+   const activeItem = items.find(item => item.id === state.active?.itemId);
+   if (combinedExecutionControl(items)) return <SetCounter pending={!!activeItem} name={combinationTitle(items)} remaining={remaining} disabled={!canMark || !!state.active && !activeItem} register={() => {
+    if (canMark && activeItem && latest.current.active?.itemId === activeItem.id) { void command(activeItem,'finish'); return; }
     const groupKey = 'group:' + items[0].groupId;
     if (!canMark || latest.current.active || batchLock.current || lastItem.current === groupKey && Date.now() - lastClick.current < 450) return;
     lastItem.current = groupKey; lastClick.current = Date.now(); batchLock.current = true; setBatchBusy(true);
@@ -182,10 +184,12 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
    return <View accessibilityLabel={remaining + ' séries combinadas restantes'} style={{width:44,height:44,borderRadius:8,backgroundColor:remaining ? t.backgroundElement : t.primaryAction,alignItems:'center',justifyContent:'center'}}><Text style={{color:remaining ? t.text : t.onPrimary,fontSize:18,fontWeight:'700'}}>{remaining || '✓'}</Text></View>;
   },
   completion: (item: Prescription, compact = false) => {
+   const active = !!state.active && state.active.itemId === item.id;
    const toggle = compact && workoutStage(item) !== 'main';
    const canUndo = ready && !loadsBusy && !busy && !batchBusy && !pendingSync && student?.editable && ['IN_PROGRESS','AWAITING_FINALIZATION'].includes(state.session?.status ?? '') && !state.active;
-   return <View style={{ alignItems: 'center' }}>{item.dropSet && !finished(item) && <Label size={11}>Etapa {(state.progress[item.id ?? '']?.dropStage ?? 0) + 1}/{item.dropSet.stages.length}</Label>}<SetCounter compact={compact} stage={item.dropSet ? { current: (state.progress[item.id ?? '']?.dropStage ?? 0) + 1, total: item.dropSet.stages.length } : undefined} name={item.exercise?.name ?? 'Exercício'} remaining={prescribedSets(item).reduce((n,total,i) => n+total-counts(item)[i],0)} disabled={toggle && finished(item) ? !canUndo : !canMark || !!state.active || methodExecution(workout.exercises, item, state.progress)?.allowed === false} unregister={toggle ? () => { if (canUndo && !batchLock.current) void command(item,'undo'); } : undefined} register={() => {
-   if (!canMark || state.active || batchLock.current || lastItem.current === item.id && Date.now()-lastClick.current < 450) return;
+   return <View style={{ alignItems: 'center' }}>{item.dropSet && !finished(item) && <Label size={11}>Etapa {(state.progress[item.id ?? '']?.dropStage ?? 0) + 1}/{item.dropSet.stages.length}</Label>}<SetCounter pending={active} compact={compact} stage={item.dropSet ? { current: (state.progress[item.id ?? '']?.dropStage ?? 0) + 1, total: item.dropSet.stages.length } : undefined} name={item.exercise?.name ?? 'Exercício'} remaining={prescribedSets(item).reduce((n,total,i) => n+total-counts(item)[i],0)} disabled={toggle && finished(item) ? !canUndo : !canMark || (state.active ? !active : methodExecution(workout.exercises, item, state.progress)?.allowed === false)} unregister={toggle ? () => { if (canUndo && !batchLock.current) void command(item,'undo'); } : undefined} register={() => {
+   if (canMark && active && latest.current.active?.itemId === item.id) { void command(item,'finish'); return; }
+   if (!canMark || latest.current.active || batchLock.current || lastItem.current === item.id && Date.now()-lastClick.current < 450) return;
    lastClick.current = Date.now(); lastItem.current = item.id ?? ''; sound.current?.close(); sound.current = prepareRestSound(); void command(item,'start');
   }} /></View>;
   },

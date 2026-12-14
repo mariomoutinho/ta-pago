@@ -4,7 +4,7 @@
   "title": "Execução do aluno e controles de descanso",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-14",
   "language": "pt-BR",
   "tags": [
     "03-features",
@@ -52,7 +52,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -80,9 +80,11 @@ WorkoutGuidance reúne subtítulo e orientações reais da prescrição em um ca
 
 StudentExerciseList usa os blocos reais de exerciseBlocks. Cards inicialmente recolhidos apresentam nome, contador quadrado de 44 px e seta independente de 44 px. Expandir todos/Recolher todos controla os detalhes convencionais; título e seta não registram séries. A expansão convencional mantém StudentPrescription, informações, imagens, vídeos, campos de carga e Desfazer última série. Modalidades sem carga continuam sem campos de kg. O modo profissional mantém WorkoutExerciseList e seu cronômetro anterior.
 
-Ao registrar uma série com descanso, apenas a área do cronômetro daquele card abre automaticamente. Os detalhes convencionais possuem estado independente. RestControls apresenta título de série ou transição, MM:SS centralizado, barra, Pausar/Retomar, Pular e Desfazer em uma linha. Retomar usa vermelho; pausa apresenta indicação vermelha translúcida e a mensagem de tempo preservado. A confirmação recolhe somente o cronômetro, sem apagar os detalhes ou estados dos outros exercícios.
+Ao registrar uma série com descanso, apenas a área do cronômetro daquele card abre automaticamente. Os detalhes convencionais possuem estado independente. RestControls apresenta título de série ou transição, MM:SS centralizado, barra, Pausar/Retomar e Desfazer em uma linha. Retomar usa vermelho; pausa apresenta indicação vermelha translúcida e a mensagem de tempo preservado. A confirmação recolhe somente o cronômetro, sem apagar os detalhes ou estados dos outros exercícios.
 
 ## Confirmação de séries
+
+O primeiro toque no contador inicia o descanso. Durante a contagem, inclusive pausada, o mesmo contador permanece habilitado: um segundo toque pula o descanso e confirma a série pendente. Não há botão separado Pular. Outros exercícios permanecem bloqueados; contadores conjuntos confirmam o participante com descanso pendente. As travas de requisição e o operationId preservam a confirmação única.
 
 O comportamento anterior gravava a série no clique e compensava visualmente o contador durante o descanso. Essa compensação foi removida. O fluxo atual persiste uma marcação pendente, mantendo contador, progresso e amostras de carga confirmadas inalterados até finish.
 
@@ -92,7 +94,7 @@ O comportamento anterior gravava a série no clique e compensava visualmente o c
 | start sem descanso | Confirma imediatamente, sem cronômetro |
 | pause | Guarda milissegundos restantes; mantém a marcação pendente |
 | resume | Define novo deadline a partir do restante, sem reiniciar a duração |
-| finish natural ou Pular | Confirma uma série e sua amostra; remove pending |
+| finish natural ou segundo toque no contador | Confirma uma série e sua amostra; remove pending |
 | cancel / Desfazer | Cancela apenas a marcação pendente, sem alterar séries anteriores |
 | undo / Desfazer última série | Reverte a última série confirmada daquele exercício e sua amostra |
 
@@ -131,7 +133,7 @@ Ambos os backends verificam conta, aluno, vínculo, plano publicado/ativo, trein
 
 student-rest-controls.test.ts cobre contagem pendente, 43 segundos preservados, retomada, cancelamento ativo/pausado, finish idempotente, undo, reabertura, zero segundos, transição de 90 segundos, comandos obsoletos, carga congelada, isolamento de conta e proteção histórica. Os resultados da versão anterior eram 174 de 176 testes Personal; a rodada do ciclo de sessões atualizou as expectativas e a invocação Prisma no Windows. Consulte a entrega e o guia de sessões para os resultados atuais.
 
-student-rest-controls.spec.ts testa o fluxo pelos controles reais nos dois temas, com relógios controlados no cliente e servidor: expansão sem marcação, pausa/retomada, reload, navegação, troca de tema, Pular ativo/pausado, cancelamento ativo/pausado, undo confirmado, transição, conclusão, snapshots, calendário, mobilidade combinada e ausência de orientações. Verifica 320, 360, 390, 430, 768 e 1440 px sem rolagem horizontal. As regressões de rotina, evolução, feedback, calendário e modo profissional continuam em app.spec.ts, load-evolution.spec.ts e no cenário ABC de Ronaldo com banco descartável.
+student-rest-controls.spec.ts testa o fluxo pelos controles reais nos dois temas, com relógios controlados no cliente e servidor: expansão sem marcação, pausa/retomada, reload, navegação, troca de tema, segundo toque no contador ativo/pausado, cancelamento ativo/pausado, undo confirmado, transição, conclusão, snapshots, calendário, mobilidade combinada e ausência de orientações. Verifica 320, 360, 390, 430, 768 e 1440 px sem rolagem horizontal. As regressões de rotina, evolução, feedback, calendário e modo profissional continuam em app.spec.ts, load-evolution.spec.ts e no cenário ABC de Ronaldo com banco descartável.
 
 As capturas ficam em data/student-rest-{estado}-{dark,light}.png, com viewport 390 × 844, fora do corpus/Git:
 
