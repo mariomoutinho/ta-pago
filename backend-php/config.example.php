@@ -12,6 +12,9 @@ return [
     'enrollmentKey' => '', // Mesma chave AES-256 atual (64 caracteres hexadecimais).
     'retentionDays' => 90,
     'registrationEnabled' => true,
+    // OAuth Web: manter o segredo somente nesta configuração privada, nunca no frontend.
+    'googleClientId' => '',
+    'googleClientSecret' => '',
     'authorizedPersonalIds' => [], // IDs existentes autorizados pelo responsável; vazio bloqueia todo personal.
     'authorizedAdminIds' => [], // Subconjunto dos professores autorizados com acesso à administração.
 ];

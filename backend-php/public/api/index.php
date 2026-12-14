@@ -24,6 +24,7 @@ try {
     $app=new \TaPago\App(tapagoDb($config),$config);
     $result=$app->handle($_SERVER['REQUEST_METHOD'],$path,$body);
     http_response_code($app->status);
+    if ($result instanceof \TaPago\GoogleRedirect) { $result->send(); exit; }
     if ($result instanceof \TaPago\VideoStream) { $result->send(); exit; }
     if ($result instanceof \TaPago\PrivateSessionImage) { $result->send(); exit; }
     if ($app->status!==204) echo \TaPago\encode($result);

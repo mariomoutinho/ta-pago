@@ -16,14 +16,15 @@ import { message } from '@/features/personal/api';
 import { WelcomeCarousel } from '@/components/personal/welcome-carousel';
 import { Field, Label, Notice } from '@/components/personal/ui';
 import { studioWebProps } from '@/components/studio/controls';
+import { GoogleLogin } from '@/components/personal/google-login';
 
 export default function SignIn({ afterLogin = '/' }: { afterLogin?: Href } = {}) {
   const { authenticate } = useSession(), t = useTheme(), { width } = useWindowDimensions();
   const compact = width < LoginVisual.breakpoint;
-  const params = useLocalSearchParams<{ email?: string }>();
+  const params = useLocalSearchParams<{ email?: string; googleError?: string }>();
   const [register, setRegister] = useState(false), [name, setName] = useState('');
   const [email, setEmail] = useState(typeof params.email === 'string' ? params.email : ''), [password, setPassword] = useState('');
-  const [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [error, setError] = useState(params.googleError === '1' ? 'Não foi possível entrar com Google. Tente novamente ou use sua senha.' : ''), [busy, setBusy] = useState(false);
   const lock = useRef(false), selection = useRef(0);
   const [remember, setRemember] = useState(false), [accounts, setAccounts] = useState<string[]>([]), [passwordVersion, setPasswordVersion] = useState(0);
   useEffect(() => {
@@ -67,13 +68,14 @@ export default function SignIn({ afterLogin = '/' }: { afterLogin?: Href } = {})
         <Field label="E-mail" appearance="login" leadingIcon={<UserRound size={21} strokeWidth={1.6} color={t.textSecondary}/>} value={email} onChangeText={value => { ++selection.current; setEmail(value); }} autoCapitalize="none" keyboardType="email-address" autoComplete={register ? 'email' : 'username'} textContentType="username" nativeID="login-email" editable={!busy}
           trailingAction={email ? <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel="Limpar e-mail" disabled={busy} onPress={() => { ++selection.current; setEmail(''); }} style={{ width: 44, height: LoginVisual.fieldHeight, alignItems: 'center', justifyContent: 'center' }}><X size={18} color={t.textSecondary}/></Pressable> : undefined}/>
         <PasswordField key={`${register}:${passwordVersion}`} appearance="login" label="Senha" value={password} onChangeText={value => { ++selection.current; setPassword(value); }} autoComplete={register ? 'new-password' : 'current-password'} textContentType={register ? 'newPassword' : 'password'} nativeID="login-password" editable={!busy} onSubmitEditing={() => void submit()}/>
-        <LoginHelp>{register ? 'Mínimo de 6 caracteres.' : 'Use sua senha ou os 4 dígitos do acesso inicial enviado pelo professor.'}</LoginHelp>
+        <LoginHelp>{register ? 'Mínimo de 6 caracteres.' : 'Digite sua senha.'}</LoginHelp>
         {!register && <View style={{ marginBottom: 16 }}><RememberLogin checked={remember} disabled={busy} change={() => setRemember(current => !current)}/><Label size={11} muted>{Platform.OS === 'web' ? 'As senhas são salvas pelo gerenciador do navegador, conforme sua confirmação e configurações.' : 'O acesso será salvo no armazenamento seguro deste dispositivo.'}</Label></View>}
         <Notice error>{error}</Notice>
         <View style={{ gap: 12 }}><LoginButton disabled={busy} onPress={() => void submit()}>{busy ? 'Aguarde…' : register ? 'Criar conta' : 'Entrar'}</LoginButton>
           <LoginButton secondary disabled={busy} onPress={() => { setRegister(!register); ++selection.current; setPassword(''); setPasswordVersion(current => current + 1); setError(''); }}>{register ? 'Já tenho uma conta' : 'Criar minha conta'}</LoginButton>
         </View>
       </LoginForm></View>
+      <GoogleLogin disabled={busy} returnTo={typeof afterLogin === 'string' ? afterLogin : '/'}/>
     </LoginAuthCard>
   </LoginPageLayout>;
 }

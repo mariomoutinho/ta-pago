@@ -28,6 +28,35 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await new Promise<void>(resolve => server.close(() => resolve())); await db.$disconnect(); rmSync(folder, { recursive: true, force: true }); });
 
+for (const theme of ['dark', 'light']) test(`login Google: senha sem restrição visual e início pelo botão em ${theme}`, async ({ page }) => {
+  await page.addInitScript(value => localStorage.setItem('tapago.theme', value), theme);
+  await page.route('**/api/auth/google/settings', route => route.fulfill({ json: { enabled: true } }));
+  await page.route('**/api/auth/google/start?*', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<p>Autorização Google simulada</p>' }));
+  await page.goto(base+'/entrar');
+  await expect(page.getByText('Digite sua senha.',{exact:true})).toBeVisible();
+  await expect(page.getByText(/4 dígitos/)).toHaveCount(0);
+  const button = page.getByRole('button',{name:'Continuar com Google',exact:true});
+  await expect(button).toBeVisible();
+  for (const width of [320,390,1440]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await button.scrollIntoViewIfNeeded();
+  await page.screenshot({path:`data/login-review/google-${theme}.png`,animations:'disabled'});
+  const started = page.waitForRequest(request => new URL(request.url()).pathname === '/api/auth/google/start');
+  await button.click();
+  const target = new URL((await started).url());
+  expect(target.searchParams.get('returnTo')).toBe('/');
+  await expect(page.getByText('Autorização Google simulada',{exact:true})).toBeVisible();
+});
+test('login Google fica oculto sem configuração e informa cancelamento sem expor detalhes', async ({ page }) => {
+  await page.route('**/api/auth/google/settings', route => route.fulfill({ json: { enabled: false } }));
+  await page.goto(base+'/entrar?googleError=1');
+  await expect(page.getByText('Não foi possível entrar com Google. Tente novamente ou use sua senha.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Continuar com Google',exact:true})).toHaveCount(0);
+});
+
 for (const theme of ['dark', 'light']) test(`login: composição, contas lembradas e responsividade ${theme}`, async ({ page }) => {
   test.setTimeout(180000);
   await page.addInitScript(theme => localStorage.setItem('tapago.theme', theme), theme);

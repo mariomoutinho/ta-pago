@@ -7,7 +7,9 @@ CREATE TABLE `User` (
   `role` LONGTEXT NOT NULL,
   `professionalAuthorized` TINYINT(1) NOT NULL,
   `passwordHash` LONGTEXT NOT NULL,
-  UNIQUE KEY `uq_User_0` (`email`)
+  `googleSubject` VARCHAR(191) NULL,
+  UNIQUE KEY `uq_User_0` (`email`),
+  UNIQUE KEY `uq_User_1` (`googleSubject`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE `Session` (

@@ -45,12 +45,21 @@
         "nullable": false,
         "id": false,
         "updatedAt": false
+      },
+      "googleSubject": {
+        "type": "String",
+        "nullable": true,
+        "id": false,
+        "updatedAt": false
       }
     },
     "relations": [],
     "unique": [
       [
         "email"
+      ],
+      [
+        "googleSubject"
       ]
     ],
     "indexes": []

@@ -11,6 +11,9 @@
   ],
   "indexable": true,
   "sources": [
+    "server/google-auth.ts",
+    "backend-php/src/GoogleAuth.php",
+    "src/components/personal/google-login.web.tsx",
     "src/app/entrar.tsx",
     "src/constants/login.ts",
     "src/components/personal/login-atmosphere.tsx",
@@ -143,7 +146,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "4.33.0",
+  "version": "4.34.0",
   "authority": "proposal",
   "audience": [
     "developer",
@@ -159,6 +162,10 @@
 ---
 
 # Módulo Personal integrado
+
+## Acesso com Google
+
+O navegador e PWA oferecem Continuar com Google após configurar o cliente OAuth Web no servidor. A implementação aceita Gmail verificado, vincula a conta existente pelo e-mail sem mudar a senha ou cria somente aluno; o identificador Google estável fica em User.googleSubject. A autorização profissional continua obrigatória. Sem credenciais, o botão fica oculto. A mensagem de login agora diz Digite sua senha, sem limitar visualmente o acesso a quatro dígitos. Consulte [ativação, migration, proteções e limites](../06-operations/google-login.md).
 
 ## Faixa de tempo nos presets e prescrições
 

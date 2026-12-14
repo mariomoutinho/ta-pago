@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace TaPago;
 
 final class App {
-    use Auth, Students, Evaluations, Workouts, TrainingSessions, Enrollment, Media, Groups, Admin, Social;
+    use Auth, GoogleAuth, Students, Evaluations, Workouts, TrainingSessions, Enrollment, Media, Groups, Admin, Social;
     public int $status=200;
     public ?array $user=null;
     public array $deferredNotifications=[];
@@ -14,15 +14,16 @@ final class App {
     private ?string $sessionId=null;
     private bool $writing=false;
     public Validation $validation;
-    public function __construct(public Db $db, public array $config) { $this->validation=new Validation(); }
+    public function __construct(public Db $db, public array $config, private ?GoogleOAuth $google=null) { $this->validation=new Validation(); }
     public function handle(string $method, string $path, array $body=[]): mixed {
         ensure(!isset($_SERVER['HTTP_ORIGIN']) || $_SERVER['HTTP_ORIGIN']===$this->config['origin'],'Origem não autorizada',403);
         if (!in_array($method,['GET','HEAD','OPTIONS'],true)) ensure(($_SERVER['HTTP_X_REQUESTED_WITH']??'')==='TaPago','Requisição inválida',403);
         if ($method==='OPTIONS') { $this->status=204; return null; }
         if (in_array($path,['/auth/login','/auth/register','/auth/password','/me/claim'],true)) $this->rate('auth');
+        if (in_array($path,['/auth/google/start','/auth/google/callback'],true)) $this->rate('auth');
         if (str_starts_with($path,'/public/enrollment/')) $this->rate('enrollment',30);
         if (str_starts_with($path,'/public/student-access/')) $this->rate('student-access');
-        $this->writing=!in_array($method,['GET','HEAD'],true) || ($method==='GET' && (in_array($path,['/exercises','/me/workout-recommendation'],true)||preg_match('~^/me/workouts/[^/]+/execution$~D',$path)));
+        $this->writing=!in_array($method,['GET','HEAD'],true) || ($method==='GET' && (in_array($path,['/auth/google/callback','/exercises','/me/workout-recommendation'],true)||preg_match('~^/me/workouts/[^/]+/execution$~D',$path)));
         if ($this->writing) $this->db->pdo->beginTransaction();
         try {
             $result=$this->dispatch($method,$path,$body);
@@ -31,11 +32,13 @@ final class App {
         } catch (\Throwable $e) {
             $this->deferredNotifications=[];
             if ($this->db->pdo->inTransaction()) $this->db->pdo->rollBack();
+            if($path==='/auth/google/callback')return new GoogleRedirect(($this->config['basePath']??'').'/entrar?googleError=1');
             throw $e;
         }
     }
     private function dispatch(string $method,string $path,array $body): mixed {
         if ($path==='/health' && $method==='GET') { $this->db->query('SELECT id FROM User LIMIT 1'); return ['status'=>'ok']; }
+        if($method==='GET'&&in_array($path,['/auth/google/settings','/auth/google/start','/auth/google/callback'],true))return $this->googleRoute($path);
         if ($method==='POST' && in_array($path,['/auth/login','/auth/register'],true)) return $this->authenticate($body,$path==='/auth/register');
         $this->user=$this->sessionUser();
         if ($path==='/auth/status' && $method==='GET') return ['user'=>$this->user];

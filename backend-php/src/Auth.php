@@ -65,7 +65,7 @@ trait Auth {
         ensure(is_string($input['email']??null) && (!$register || is_string($input['name']??null)),'Cadastro inválido');
         $email=strtolower(trim($input['email']??'')); $password=$input['password']??null;
         ensure(filter_var($email,FILTER_VALIDATE_EMAIL)!==false && strlen($email)<=254,'E-mail inválido');
-        ensure(is_string($password) && (mb_strlen($password)>=6 || (!$register&&preg_match('/^\d{4}$/D',$password)===1)),$register?'Use pelo menos 6 caracteres na senha.':'Informe sua senha ou os 4 dígitos do acesso inicial.');
+        ensure(is_string($password) && (mb_strlen($password)>=6 || (!$register&&preg_match('/^\d{4}$/D',$password)===1)),$register?'Use pelo menos 6 caracteres na senha.':'Informe sua senha.');
         if ($register) {
             ensure($this->config['registrationEnabled']??false,'Criação de contas indisponível',403);
             $name=trim($input['name']??''); $role=$input['role']??'';
@@ -82,6 +82,9 @@ trait Auth {
             $initial=str_starts_with($user['passwordHash'],'initial-pin:');$hash=$initial?substr($user['passwordHash'],12):$user['passwordHash'];
             if (!str_starts_with($hash,'bcrypt-sha384:')) $this->db->update('User',$user['id'],['passwordHash'=>($initial?'initial-pin:':'').passwordHash($password)]);
         }
+        return $this->establishSession($user);
+    }
+    private function establishSession(array $user): array {
         $token=bin2hex(random_bytes(32));
         $this->db->query('DELETE FROM Session WHERE expiresAt<?',[now()]);
         $this->db->create('Session',['id'=>hash('sha256',$token),'userId'=>$user['id'],'expiresAt'=>PERSISTENT_SESSION_EXPIRY]);

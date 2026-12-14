@@ -41,6 +41,7 @@ import { attendanceCalendar } from './attendance-calendar';
 import { attendanceCalendars } from './attendance-batch';
 import { engagementFromCalendar } from '../shared/student-roster';
 import { brazilToday } from '../shared/notifications';
+import { googleAuthRoutes, type GoogleOptions } from './google-auth';
 
 type Identity = { id: string; name: string; email: string; role: string; professionalAuthorized?: boolean; passwordHash?: string };
 const persistentSessionExpiry = new Date("9999-12-31T23:59:59.000Z");
@@ -56,7 +57,7 @@ const studentInclude = {
   },
   history: { orderBy: { createdAt: "desc" as const } },
 };
-export function createApp(db: Db, options: { authorizedPersonalIds?: readonly string[]; authorizedAdminIds?: readonly string[]; executionNow?: () => number } = {}) {
+export function createApp(db: Db, options: { authorizedPersonalIds?: readonly string[]; authorizedAdminIds?: readonly string[]; executionNow?: () => number; google?: GoogleOptions } = {}) {
   const authorizedAdminIds = options.authorizedAdminIds ?? (process.env.PERSONAL_ADMIN_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
   const authorizedPersonalIds = options.authorizedPersonalIds ??
     (process.env.PERSONAL_AUTHORIZED_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
@@ -168,6 +169,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     res: express.Response,
     user: Identity,
     status = 200,
+    returnTo?: string,
   ) {
     const token = newToken();
     await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
@@ -178,6 +180,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
         expiresAt: persistentSessionExpiry,
       },
     });
+    if (returnTo !== undefined) { res.cookie('tapago_session', token, cookie).redirect(returnTo); return; }
     res
       .cookie("tapago_session", token, cookie)
       .status(status)
@@ -190,6 +193,9 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     const user = await sessionUser(req, res);
     res.json({ user: user ? publicUser(user) : null });
   });
+  app.get('/api/auth/google/start', limit);
+  app.get('/api/auth/google/callback', limit);
+  app.use('/api/auth/google', googleAuthRoutes(db, authorizedAccount, establish, options.google));
   app.post("/api/auth/register", limit, async (req, res) => {
     const data = authSchema
       .extend({
@@ -206,7 +212,7 @@ export function createApp(db: Db, options: { authorizedPersonalIds?: readonly st
     await establish(req, res, user, 201);
   });
   app.post("/api/auth/login", limit, async (req, res) => {
-    const data = authSchema.extend({ password: z.string().refine(loginPasswordAllowed, 'Informe sua senha ou os 4 dígitos do acesso inicial.') }).parse(req.body);
+    const data = authSchema.extend({ password: z.string().refine(loginPasswordAllowed, 'Informe sua senha.') }).parse(req.body);
     const user = await db.user.findUnique({ where: { email: data.email } });
     if (!user || !(await verifyPassword(data.password, user.passwordHash)))
       throw new HttpError(401, "E-mail ou senha inválidos");

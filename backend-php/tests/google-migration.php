@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli')exit(1);
+require dirname(__DIR__).'/bootstrap.php';
+$config=tapagoConfig();$db=tapagoDb($config);
+if(!str_contains($config['dsn'],'dbname=tapago_test_google_')||$db->query('SHOW TABLES')->fetchColumn()!==false)throw new RuntimeException('Somente banco novo reservado para teste Google');
+$schema=str_replace("\r\n","\n",file_get_contents(dirname(__DIR__).'/schema.sql'));
+$column="  `googleSubject` VARCHAR(191) NULL,\n";$index=",\n  UNIQUE KEY `uq_User_1` (`googleSubject`)";
+if(substr_count($schema,$column)!==1||substr_count($schema,$index)!==1)throw new RuntimeException('Esquema de teste inesperado');
+$db->pdo->exec(str_replace([$column,$index],'',$schema));
+$db->query('INSERT INTO User (id,name,email,role,professionalAuthorized,passwordHash) VALUES (?,?,?,?,?,?)',['migration-google-student','Aluno preservado','migration-google@example.test','student',0,'synthetic-password-hash']);
+$db->query('INSERT INTO Session (id,userId,expiresAt) VALUES (?,?,?)',['migration-google-session','migration-google-student',\TaPago\PERSISTENT_SESSION_EXPIRY]);
+$before=$db->query('SELECT * FROM User WHERE id=?',['migration-google-student'])->fetch(PDO::FETCH_ASSOC);
+$session=$db->query('SELECT * FROM Session WHERE id=?',['migration-google-session'])->fetch(PDO::FETCH_ASSOC);
+$db->pdo->exec(file_get_contents(dirname(__DIR__).'/migrations/20261214_google_login.sql'));
+$after=$db->query('SELECT * FROM User WHERE id=?',['migration-google-student'])->fetch(PDO::FETCH_ASSOC);
+if(!array_key_exists('googleSubject',$after)||$after['googleSubject']!==null)throw new RuntimeException('Vínculo inicial precisa ser nulo');
+unset($after['googleSubject']);
+if($before!==$after||$session!==$db->query('SELECT * FROM Session WHERE id=?',['migration-google-session'])->fetch(PDO::FETCH_ASSOC))throw new RuntimeException('Conta ou sessão alterada pela migration');
+echo "Migration Google preservou a conta e a sessão existentes.\n";
