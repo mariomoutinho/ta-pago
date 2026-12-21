@@ -180,7 +180,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.42.0",
+  "version": "12.43.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -622,6 +622,8 @@ Ao confirmar todos os exercícios de preparação/aquecimento, o painel se recol
 Iniciar treino apresenta a escolha entre Usar cronômetro e Marcar séries sem cronômetro, antes de iniciar a sessão. A escolha é preservada no cache do treino durante a retomada. O modo manual oculta o cronômetro de execução e envia skipRest no comando de registro. A transição confirma uma única série sem abrir descanso; versões, idempotência, sequência das combinações, etapas de drop-set, cargas e repetições continuam validadas. A prescrição do professor permanece intacta. O modo com cronômetro mantém o comportamento anterior.
 
 A visualização mantém estável a lista de exercícios entre atualizações da tela, evitando consultas repetidas que sobrescrevam a sessão ou os registros. Os testes de navegador verificam início, marcação, pausa, retomada e encerramento nos dois modos.
+
+Após o encerramento antecipado, iniciar novamente na mesma página cria uma nova sessão com progresso zerado. O identificador de início é renovado quando a sessão anterior deixa de estar ativa e é mantido nas tentativas de uma mesma solicitação, para evitar duplicação em caso de falha de comunicação.
 
 Os cards expandidos exibem o vídeo em largura completa, com altura mínima de 200 px, diretamente na ficha. Frases padronizadas como Carga por halter e Carga total adicionada, sem contar o equipamento são omitidas da apresentação, mantendo outras orientações. O conteúdo cadastrado não é apagado.
 

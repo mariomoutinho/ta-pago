@@ -48,6 +48,13 @@ for (const timer of [false, true]) test(`sessão mantém início, séries e cont
     await page.getByRole('button', { name: 'Encerrar treino', exact: true }).click();
     await page.getByRole('button', { name: 'Encerrar sessão antecipadamente', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Iniciar treino', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    await page.getByRole('button', { name: timer ? 'Usar cronômetro' : 'Marcar séries sem cronômetro', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Pausar treino', exact: true })).toBeVisible();
+    await expect(page.getByText('0 de 2 séries realizadas', { exact: true })).toBeVisible();
+    await counter.click();
+    if (timer) { await expect(page.getByRole('timer')).toBeVisible(); await counter.click(); }
+    await expect(page.getByText('1 de 2 séries realizadas', { exact: true })).toBeVisible();
     expect(reads).toBeLessThan(15);
   } finally { await teacher.close(); }
 });

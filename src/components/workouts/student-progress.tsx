@@ -46,7 +46,8 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
  const [alarmNotice, setAlarmNotice] = useState('');
  const [pendingSync, setPendingSync] = useState(false);
  const [ready,setReady] = useState(false), [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [ending,setEnding] = useState(false), [left,setLeft] = useState(0);
- const [startRequest] = useState(() => `start:${Date.now()}:${Math.random().toString(36).slice(2)}`);
+ const startRequest = useRef<string | null>(null);
+ const startRequestId = () => startRequest.current ??= `start:${Date.now()}:${Math.random().toString(36).slice(2)}`;
  const [review,setReview] = useState(false);
  const timerMode=useRef(true),[useTimer,setUseTimer]=useState(true),[choosingMode,setChoosingMode]=useState(false);
  const modeAnswer=useRef<((mode:boolean|null)=>void)|null>(null);
@@ -54,7 +55,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
  const [bulkError, setBulkError] = useState('');
  const [navigation, setNavigation] = useState<{ itemId: string; token: number }>();
  const persist = useCallback(() => { void writeWorkoutSession(cacheKey, JSON.stringify({ state: latest.current, drafts: repetitionDrafts.current, choices:choices.current, useTimer:timerMode.current, queued: queued.current })).catch(() => {}); }, [cacheKey]);
- const accept = useCallback((value: ExecutionState) => { latest.current = value; offset.current = value.serverNow - Date.now(); clock.current = {server:value.serverNow,monotonic:performance.now()}; persist(); if (mounted.current) { setState(value); setReady(true); setLeft(value.active ? pendingMilliseconds(value.active.pending,value.serverNow) : 0); } },[persist]);
+ const accept = useCallback((value: ExecutionState) => { if (latest.current.session && latest.current.session.id !== value.session?.id) startRequest.current = null; latest.current = value; offset.current = value.serverNow - Date.now(); clock.current = {server:value.serverNow,monotonic:performance.now()}; persist(); if (mounted.current) { setState(value); setReady(true); setLeft(value.active ? pendingMilliseconds(value.active.pending,value.serverNow) : 0); } },[persist]);
  const refresh = useCallback(async () => {
   if (!enabled || lock.current || finalizedView.current) return; const id = ++request.current, mutation = generation.current, recoveringItem = queued.current?.itemId;
   if (queued.current) {
@@ -125,7 +126,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
  },[state.active,state.session?.status,workout.exercises,command]);
  async function sessionAction(action: 'start' | 'pause' | 'resume' | 'abandon') {
   if (lock.current || batchLock.current) return; lock.current = true; generation.current++; setBusy(true); setError(''); let failure = '';
-  try { void syncRestAlarm(null).catch(() => setAlarmNotice('Não foi possível cancelar o alerta. Verifique as permissões do aplicativo.')); await api(action === 'start' ? `/me/workouts/${workout.id}/start` : `/me/training-sessions/${state.session!.id}/${action}`,'POST',action === 'start' ? { requestId: startRequest } : {}); setEnding(false); setNotice(''); }
+  try { void syncRestAlarm(null).catch(() => setAlarmNotice('Não foi possível cancelar o alerta. Verifique as permissões do aplicativo.')); await api(action === 'start' ? `/me/workouts/${workout.id}/start` : `/me/training-sessions/${state.session!.id}/${action}`,'POST',action === 'start' ? { requestId: startRequestId() } : {}); setEnding(false); setNotice(''); }
   catch(e) { failure = message(e); }
   finally { lock.current = false; setBusy(false); await refresh(); if (failure) setError(failure); }
   return !failure;
@@ -147,7 +148,7 @@ export function useStudentProgress(workout: WorkoutData, student: Student | unde
   try {
    await syncRestAlarm(null);
    if (!latest.current.session) {
-    await api(`/me/workouts/${workout.id}/start`, 'POST', { requestId: startRequest });
+    await api(`/me/workouts/${workout.id}/start`, 'POST', { requestId: startRequestId() });
     accept(await api<ExecutionState>(`/me/workouts/${workout.id}/execution`));
    }
    const session = latest.current.session;
