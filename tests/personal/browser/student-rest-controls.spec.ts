@@ -17,6 +17,41 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await new Promise<void>(resolve => server.close(() => resolve())); await db.$disconnect(); rmSync(folder, { recursive: true, force: true }); });
 
+for (const timer of [false, true]) test(`sessão mantém início, séries e controles ${timer ? 'com' : 'sem'} cronômetro`, async ({ page, browser }) => {
+  const teacher = await browser.newContext();
+  try {
+    const suffix = timer ? 'timer' : 'manual';
+    await provisionBrowserPersonal(db, teacher.request, base, { headers, data: { name: 'Professor sessão', email: `session-${suffix}-teacher@example.test`, password: 'teste123', role: 'personal' } });
+    const student = await (await teacher.request.post(base + '/api/students', { headers, data: { name: 'Aluno sessão', startDate: brazilToday() } })).json();
+    await page.request.post(base + '/api/auth/register', { headers, data: { name: 'Aluno sessão', email: `session-${suffix}-student@example.test`, password: 'teste123', role: 'student' } });
+    const invite = await (await teacher.request.post(base + `/api/students/${student.id}/invite`, { headers })).json();
+    await page.request.post(base + '/api/me/claim', { headers, data: { code: invite.code } });
+    const exercise = await (await teacher.request.post(base + '/api/exercises', { headers, data: { name: 'Exercício sessão', category: 'Musculação' } })).json();
+    const response = await teacher.request.post(base + `/api/students/${student.id}/workout-plans`, { headers, data: { title: 'Rotina sessão', startsAt: brazilToday(), objective: 'Hipertrofia', difficulty: 'Iniciante', status: 'ativo', workouts: [{ name: 'Treino sessão', exercises: [{ exerciseId: exercise.id, restSeconds: 60, series: [{ sets: 2, repetitions: '10', restSeconds: 60 }] }] }] } });
+    expect(response.status(), await response.text()).toBe(201);
+    const plan = await response.json(), workout = plan.workouts[0];
+    let reads = 0;
+    page.on('request', request => { if (request.method() === 'GET' && request.url().includes(`/me/workouts/${workout.id}/execution`)) reads++; });
+    await page.goto(`${base}/treinos?rotina=${plan.id}&treino=${workout.id}`);
+    await page.getByRole('button', { name: 'Iniciar treino', exact: true }).click();
+    await page.getByRole('button', { name: timer ? 'Usar cronômetro' : 'Marcar séries sem cronômetro', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Pausar treino', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Encerrar treino', exact: true })).toBeVisible();
+    const counter = page.getByRole('button', { name: 'Registrar série de Exercício sessão: 2 restantes', exact: true });
+    await counter.click();
+    if (timer) { await expect(page.getByRole('timer')).toBeVisible(); await counter.click(); }
+    await expect(page.getByText('1 de 2 séries realizadas', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Pausar treino', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Continuar treino', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar treino', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Pausar treino', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Encerrar treino', exact: true }).click();
+    await page.getByRole('button', { name: 'Encerrar sessão antecipadamente', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Iniciar treino', exact: true })).toBeVisible();
+    expect(reads).toBeLessThan(15);
+  } finally { await teacher.close(); }
+});
+
 for (const theme of ['dark', 'light']) test(`segundo toque confirma a série com descanso ativo ou pausado: ${theme}`, async ({ page, browser }) => {
   const teacher = await browser.newContext();
   try {

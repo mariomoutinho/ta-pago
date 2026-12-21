@@ -1,5 +1,5 @@
 import { StudentAlternative } from './student-alternative';
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { Button, Label, Notice } from "@/components/personal/ui";
 import { message } from "@/features/personal/api";
@@ -31,7 +31,7 @@ export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExerc
  const [optimistic, setOptimistic] = useState<WorkoutData | null>(null);
  const [exerciseUpdates, setExerciseUpdates] = useState<Record<string, Exercise>>({});
  const base = optimistic ?? workout;
- const current = { ...base, exercises: base.exercises.map(item => ({ ...item, exercise: exerciseUpdates[item.exerciseId] ?? item.exercise, alternativeExercise: item.alternativeExerciseId ? exerciseUpdates[item.alternativeExerciseId] ?? item.alternativeExercise : item.alternativeExercise })) };
+ const current = useMemo(() => Object.keys(exerciseUpdates).length === 0 ? base : ({ ...base, exercises: base.exercises.map(item => ({ ...item, exercise: exerciseUpdates[item.exerciseId] ?? item.exercise, alternativeExercise: item.alternativeExerciseId ? exerciseUpdates[item.alternativeExerciseId] ?? item.alternativeExercise : item.alternativeExercise })) }), [base, exerciseUpdates]);
  const savingLoads = useRef(new Set<string>());
  const [loadsBusy, setLoadsBusy] = useState(false);
  const progress=useStudentProgress(current,student,loadsBusy);
