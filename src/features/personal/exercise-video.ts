@@ -1,4 +1,4 @@
-export type ExerciseVideoSource = { kind: "youtube" | "file"; url: string };
+export type ExerciseVideoSource = { kind: "youtube" | "file"; url: string; portrait?: boolean };
 
 /** Retorna somente o caminho de um vídeo privado na origem esperada. */
 export function exerciseVideoPrivatePath(value: string, origin: string): string | null {
@@ -64,6 +64,7 @@ export function exerciseVideoSource(value: string): ExerciseVideoSource | null {
       return {
         kind: "youtube",
         url: `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0`,
+        ...(url.pathname.startsWith('/shorts/') ? { portrait: true } : {}),
       };
     }
     if (/\.(mp4|webm|ogv|m4v|mov)$/i.test(url.pathname))

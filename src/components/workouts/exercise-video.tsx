@@ -60,7 +60,9 @@ export function ExerciseVideo({
       <View
         style={{
           width: "100%",
-          aspectRatio: preview ? undefined : 16 / 9,
+          aspectRatio: preview ? undefined : source.portrait ? 9 / 16 : 16 / 9,
+          maxWidth: source.portrait ? 360 : undefined,
+          alignSelf: 'center',
           height: preview ? "100%" : undefined,
           minHeight: preview ? 0 : 200,
           borderRadius: 10,
@@ -71,7 +73,7 @@ export function ExerciseVideo({
         {(!privateVideo || session) && <WebView
           accessibilityLabel={`${preview ? "Miniatura" : "Vídeo"}: ${title}`}
           source={{
-            html: source.kind === "youtube" ? silentYoutubeDocument(source.url,origin,autoPlay) : `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;position:relative}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${silentScript}${previewScript}</body></html>`,
+            html: source.kind === "youtube" ? silentYoutubeDocument(source.url,origin,autoPlay,source.portrait) : `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;position:relative}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${silentScript}${previewScript}</body></html>`,
             baseUrl: `${origin}/`,
           }}
           originWhitelist={["*"]}

@@ -9,6 +9,7 @@ import { ExerciseVideo } from './exercise-video';
 
 export function ExerciseVideoDialog({ source, title, close }: { source: ExerciseVideoSource; title: string; close: () => void }) {
   const t = useTheme(), insets = useSafeAreaInsets(), { height } = useWindowDimensions();
+  const aspectRatio = source.portrait ? 9 / 16 : 16 / 9;
   const [offset] = useState(() => new Animated.Value(0)), [opacity] = useState(() => new Animated.Value(1));
   const closing = useRef(false), reduced = useRef(false);
   useEffect(() => {
@@ -42,7 +43,7 @@ export function ExerciseVideoDialog({ source, title, close }: { source: Exercise
   return <Modal transparent visible animationType="none" onRequestClose={dismiss}>
     <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 12, paddingTop: Math.max(16, insets.top), paddingBottom: Math.max(16, insets.bottom), backgroundColor: t.overlay }}>
       <Pressable accessibilityLabel="Fechar vídeo pelo fundo" accessibilityRole="button" onPress={dismiss} style={StyleSheet.absoluteFill} />
-      <Animated.View {...pan.panHandlers} testID="exercise-video-dialog" accessibilityViewIsModal style={{ width: '100%', maxWidth: Math.min(760, Math.max(240, (height - Math.max(16, insets.top) - Math.max(16, insets.bottom) - 100) * 16 / 9)), alignSelf: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: t.background, borderWidth: 1, borderColor: t.border, opacity, transform: [{ translateY: offset }] }}>
+      <Animated.View {...pan.panHandlers} testID="exercise-video-dialog" accessibilityViewIsModal style={{ width: '100%', maxWidth: Math.min(760, Math.max(160, (height - Math.max(16, insets.top) - Math.max(16, insets.bottom) - 100) * aspectRatio)), alignSelf: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: t.background, borderWidth: 1, borderColor: t.border, opacity, transform: [{ translateY: offset }] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 4, minHeight: 52 }}>
           <View style={{ flex: 1, minWidth: 0 }}><Label bold size={14}>{title}</Label></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Fechar vídeo" onPress={dismiss} hitSlop={4} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><X size={23} color={t.text} /></Pressable>

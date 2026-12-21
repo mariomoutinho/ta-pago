@@ -44,7 +44,7 @@ export function ExerciseDetails({ exercise, collapsible = false, compact = false
     />
    )}
    {video && (
-    <ExerciseVideo key={video.url} source={video} title={exercise.name} />
+    <ExerciseVideo key={video.url} source={video} title={exercise.name} autoPlay />
    )}
    {!!exercise.videoUrl && !video && (
     <Notice error>Formato de vídeo indisponível.</Notice>

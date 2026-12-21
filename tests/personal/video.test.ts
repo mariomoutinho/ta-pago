@@ -18,6 +18,7 @@ it.each([
   expect(exerciseVideoSource(url)).toEqual({
     kind: "youtube",
     url: "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?playsinline=1&rel=0",
+    ...(new URL(url).pathname.startsWith('/shorts/') ? { portrait: true } : {}),
   });
 });
 it("reconhece vídeo direto e mantém a query de acesso", () => {

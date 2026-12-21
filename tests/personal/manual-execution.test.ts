@@ -21,6 +21,6 @@ it('registro manual mantém as etapas do drop-set e permite desfazer somente a s
 });
 it('player YouTube oferece apenas play/pause, silencia ao ficar pronto e bloqueia interação com o iframe',()=>{
  const html=silentYoutubeDocument('https://www.youtube-nocookie.com/embed/M7lc1UVf-VE','https://app.test',true);
- for(const value of ['controls:0','disablekb:1','player.mute()','player.setVolume(0)','pointer-events:none',"frame.setAttribute('inert','')",'player.pauseVideo()','player.playVideo()'])expect(html).toContain(value);
+ for(const value of ['autoplay:1','mute:1','controls:0','disablekb:1','player.mute()','player.setVolume(0)','pointer-events:none',"frame.setAttribute('aria-hidden','true')",'frame.tabIndex=-1','player.pauseVideo()','player.playVideo()','showPoster(true)','showPoster(false)'])expect(html).toContain(value);
  expect(html).not.toContain('unMute');
 });
