@@ -12,6 +12,37 @@ process.env.PERSONAL_APP_ORIGINS=base;process.env.PERSONAL_ENROLLMENT_ORIGIN=bas
 let server:Server;
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});await provisionPersonal(db,{name:'Professor do dashboard',email:'dashboard-ui@example.test',password:'senha-dashboard'});server=createTestApp(db).listen(3255,'127.0.0.1');mkdirSync('data/student-training-review',{recursive:true});});
 test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
+test('edição do exercício no treino prescrito usa o mesmo cadastro da biblioteca',async({page})=>{
+ await page.addLocatorHandler(page.getByRole('button',{name:'Agora não',exact:true}),locator=>locator.click());
+ expect((await page.request.post(base+'/api/auth/login',{headers,data:{email:'dashboard-ui@example.test',password:'senha-dashboard'}})).ok()).toBe(true);
+ const post=async(route:string,data:unknown)=>{const response=await page.request.post(base+'/api'+route,{headers,data});expect(response.ok(),await response.text()).toBe(true);return response.json();};
+ const student=await post('/students',{name:'Aluno de teste',startDate:'2026-12-10',mainGoal:'Força'});
+ const exercise=await post('/exercises',{name:'Exercício sem vídeo',category:'Musculação'});
+ const model=trainingModel([exercise.id],'Treino de teste');
+ const plan=await post(`/students/${student.id}/workout-plans`,{title:'Rotina de teste',objective:'Adaptação',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{...model,exercises:[model.exercises[0]]}]});
+ const original=(await(await page.request.get(base+`/api/students/${student.id}/workout-plans`)).json()).find((p:any)=>p.id===plan.id).workouts[0];
+ await page.goto(base+`/alunos/${student.id}/treinos?rotina=${plan.id}&treino=${original.id}`);
+ await page.getByRole('button',{name:'Detalhes de Exercício sem vídeo',exact:true}).click();
+ await page.getByRole('button',{name:'Editar exercício Exercício sem vídeo',exact:true}).click();
+ const dialog=page.getByTestId('dialog-panel');
+ await expect(dialog.getByRole('textbox',{name:'Nome do exercício *',exact:true})).toHaveValue('Exercício sem vídeo');
+ await dialog.getByRole('textbox',{name:'Nome do exercício *',exact:true}).fill('Exercício atualizado');
+ await dialog.getByRole('textbox',{name:'Vídeo (URL http/https)',exact:true}).fill('https://youtu.be/M7lc1UVf-VE');
+ await dialog.getByRole('button',{name:'Salvar exercício',exact:true}).click();
+ await expect(dialog).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Detalhes de Exercício atualizado',exact:true})).toBeVisible();
+ await expect(page).toHaveURL(new RegExp('treino='+original.id));
+ const updated=(await(await page.request.get(base+`/api/students/${student.id}/workout-plans`)).json()).find((p:any)=>p.id===plan.id).workouts[0];
+ expect(updated.exercises[0].series).toEqual(original.exercises[0].series);
+ expect(updated.exercises[0].exercise.videoUrl).toBe('https://youtu.be/M7lc1UVf-VE');
+ await page.getByRole('button',{name:'Ações de Exercício atualizado',exact:true}).click();
+ await page.getByRole('button',{name:'Editar exercício',exact:true}).click();
+ await expect(dialog.getByRole('textbox',{name:'Nome do exercício *',exact:true})).toHaveValue('Exercício atualizado');
+ await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();
+ await page.getByRole('button',{name:'Ações de Exercício atualizado',exact:true}).click();
+ await page.getByRole('button',{name:'Editar prescrição',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Editar prescrição',exact:true})).toBeVisible();
+});
 for(const theme of ['dark','light'])test(`dashboard integrado, catálogo, importação e navegação ${theme}`,async({page})=>{
  test.setTimeout(180000);const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);

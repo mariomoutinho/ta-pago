@@ -179,7 +179,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.40.0",
+  "version": "12.41.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -202,6 +202,8 @@
 ## Catálogo e retorno contextual
 
 No editor do treino, a ação **Editar exercício** abre o cadastro completo da biblioteca privada: nome, grupo muscular, categoria, descrição, imagem, observações e vídeo por URL ou envio de arquivo. Salvar atualiza o exercício na biblioteca e suas referências na composição aberta, sem alterar séries, cargas ou intervalos. O treino e os rascunhos permanecem abertos. A ação separada **Editar prescrição** continua abrindo a configuração específica do exercício naquele treino. Cancelar o cadastro não altera o exercício.
+
+Na visualização profissional do treino prescrito, o menu de ações e os detalhes expandidos também abrem o mesmo diálogo de edição da biblioteca. Ao salvar, o treino exibido atualiza nome e vídeo e recarrega os dados da rotina; a prescrição mantém seus próprios comandos e valores. A área do aluno não recebe essa ação profissional.
 
 O catálogo usa `folder`, `modelo` e `clonar` na URL, além de `q` e `ordem` para busca e ordenação. A pasta efetiva do modelo é obtida dos dados autorizados da API; um parâmetro de pasta incorreto não redefine seu vínculo. Modelos sem pasta retornam ao catálogo. IDs removidos mostram uma indisponibilidade com retorno seguro. No painel profissional do aluno, `rotina`, `treino` e `editar=1` identificam a rotina e o editor individual, inclusive após recarregar ou abrir um link direto.
 

@@ -25,7 +25,7 @@ import { initialSeries } from '../../../shared/series';
 export type WorkoutChange = "order" | "combine" | "separate" | "delete" | "duplicate" | "membership" | "edit";
 let sequence = 0;
 const nextOccurrenceKey = () => "local-" + Date.now() + "-" + ++sequence;
-export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey, editingChange }: {
+export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, editExercise, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey, editingChange }: {
  editingChange?: (value: boolean) => void;
  compact?: boolean; highlightKey?: string;
  summary?: (item: Prescription) => ReactNode;
@@ -39,6 +39,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
  change?: (next: Prescription[], operation: WorkoutChange) => Promise<void>;
  itemMenu?: (key: string, action: string) => void;
  editItem?: (key: string) => void;
+ editExercise?: (key: string) => void;
  addToGroup?: (groupId: string) => void;
  normalActions?: ReactNode;
  details: (item: Prescription, index: number) => ReactNode;
@@ -222,11 +223,12 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     {menuItem && <>
      {!menuItem.groupId && <Button disabled={disabled} variant="secondary" onPress={() => { setDropItem(menuItem); setMenu(null); }}>Configurar drop-set</Button>}
      {editItem && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); editItem(exerciseKey(menuItem)); }}>Editar prescrição</Button>}
+     {editExercise && menuItem.exercise && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); editExercise(exerciseKey(menuItem)); }}>Editar exercício</Button>}
      <Button disabled={disabled || items.length >= 100} variant="secondary" onPress={() => duplicate(menuItem)}>{menuItem.combination ? 'Duplicar como exercício individual' : 'Duplicar exercício'}</Button>
      <Button disabled={disabled} variant="secondary" onPress={() => { setSelected(current => new Set([...current, exerciseKey(menuItem)])); setMenu(null); }}>Combinar com outros exercícios</Button>
      {menuItem.groupId ? <Button disabled={disabled} variant="secondary" onPress={() => { if (menuItem.combination) { setConfiguring({ members: items.filter(item => item.groupId === menuItem.groupId) }); setMenu(null); } else void apply(detachExercise(items, exerciseKey(menuItem)), "membership").catch(() => {}); }}>Remover do grupo</Button> : blocks.some(block => block.groupId) && <Button disabled={disabled || !!menuItem.dropSet} variant="secondary" onPress={() => { setDestination({ itemKey: exerciseKey(menuItem) }); setMenu(null); }}>Adicionar ao grupo</Button>}
      {!!menuItem.groupId && <View style={s.row}>{[-1, 1].map(step => { const members = items.filter(item => item.groupId === menuItem.groupId), index = members.indexOf(menuItem); return <Button key={step} disabled={disabled || index + step < 0 || index + step >= members.length} variant="secondary" onPress={() => void apply(reorderGroupExercises(items, menuItem.groupId!, index, index + step), 'order').catch(() => {})}>{step < 0 ? 'Subir no grupo' : 'Descer no grupo'}</Button>; })}</View>}
-     {itemMenu && ["Editar exercício", "Trocar exercício", "Adicionar preset", "Salvar como preset", "Adicionar exercício alternativo"].map(action => <Button key={action} disabled={disabled} variant="secondary" onPress={() => { setMenu(null); setSelected(new Set()); itemMenu(exerciseKey(menuItem), action); }}>{action}</Button>)}
+     {itemMenu && ["Trocar exercício", "Adicionar preset", "Salvar como preset", "Adicionar exercício alternativo"].map(action => <Button key={action} disabled={disabled} variant="secondary" onPress={() => { setMenu(null); setSelected(new Set()); itemMenu(exerciseKey(menuItem), action); }}>{action}</Button>)}
      <Button disabled={disabled} variant="danger" onPress={() => { setRemove(new Set([exerciseKey(menuItem)])); setMenu(null); }}>Excluir</Button>
     </>}
    </View>

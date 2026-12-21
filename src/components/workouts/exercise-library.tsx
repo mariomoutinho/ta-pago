@@ -181,6 +181,11 @@ export function ExerciseForm({
     </Card>
   );
 }
+export function ExerciseEditDialog({ exercise, exercises, close, done }: { exercise: Exercise; exercises: Exercise[]; close: () => void; done: (exercise: Exercise) => void }) {
+  return <Dialog title={`Editar ${exercise.name}`} onClose={close}>
+    <ExerciseForm key={exercise.id} exercises={exercises} exercise={exercise} cancel={close} done={done} />
+  </Dialog>;
+}
 export function ExerciseThumbnail({ exercise, size = 64, width = size }: { exercise: Exercise; size?: number; width?: number }) {
   const t = useTheme();
   const [failed, setFailed] = useState(false);
@@ -310,18 +315,10 @@ export function ExerciseLibrary({
         </View>)}
       </View>
       {menu && <Dialog title={'Ações: ' + menu.name} onClose={() => setMenu(null)}><View style={{ gap: 10 }}><PrescriptionAction icon={Eye} title="Visualizar detalhes" onPress={() => { setExpanded(current => current.includes(menu.id) ? current : [...current, menu.id]); setMenu(null); }} /><PrescriptionAction icon={Pencil} title="Editar exercício" onPress={() => { setEdit(menu); setMenu(null); }} /><PrescriptionAction icon={Archive} title={menu.status === 'ativo' ? 'Arquivar exercício' : 'Restaurar exercício'} onPress={() => { setArchive(menu); setMenu(null); }} /></View></Dialog>}
-      {edit && edit !== "new" && <Dialog title={`Editar ${edit.name}`} onClose={() => setEdit(null)}>
-        <ExerciseForm
-          key={edit.id}
-          exercises={data ?? []}
-          exercise={edit}
-          cancel={() => setEdit(null)}
-          done={() => {
+      {edit && edit !== "new" && <ExerciseEditDialog exercise={edit} exercises={data ?? []} close={() => setEdit(null)} done={() => {
             setEdit(null);
             void reload();
-          }}
-        />
-      </Dialog>}
+          }} />}
       {archive && (
         <Confirm
           title={
