@@ -4,13 +4,17 @@
   "title": "Treinos personalizados",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-21",
   "language": "pt-BR",
   "tags": [
     "03-features"
   ],
   "indexable": true,
   "sources": [
+    "src/components/studio/floating-back-button.tsx",
+    "src/components/studio/navigation-guard.tsx",
+    "src/components/studio/browser-navigation-guard.web.ts",
+    "tests/personal/browser/catalog-navigation.spec.ts",
     "shared/training-methods.ts",
     "shared/student-execution.ts",
     "src/components/workouts/method-configurator.tsx",
@@ -174,7 +178,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.36.0",
+  "version": "12.37.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -193,6 +197,14 @@
 ---
 
 # Treinos personalizados
+
+## Catálogo e retorno contextual
+
+O catálogo usa `folder`, `modelo` e `clonar` na URL, além de `q` e `ordem` para busca e ordenação. A pasta efetiva do modelo é obtida dos dados autorizados da API; um parâmetro de pasta incorreto não redefine seu vínculo. Modelos sem pasta retornam ao catálogo. IDs removidos mostram uma indisponibilidade com retorno seguro. No painel profissional do aluno, `rotina`, `treino` e `editar=1` identificam a rotina e o editor individual, inclusive após recarregar ou abrir um link direto.
+
+`FloatingBackButton` ocupa uma camada do `Page` fora da rolagem, acompanha a sidebar e dá prioridade ao retorno da etapa interna ativa. Pasta retorna ao catálogo, modelo à sua pasta, treino individual à rotina e prévia ao editor. A página de pasta aproveita toda a largura útil, com contagem real de modelos, exercícios e séries, linhas compactas e ajuda contextual. Arraste, seleção, movimentação em lote e menus continuam nos handlers existentes. Busca e ordenação permanecem na URL; seleção e posição de rolagem são mantidas em memória na sessão profissional, por coleção, enquanto válidas. Não há URL externa de retorno.
+
+Editores com alterações comparam o conteúdo atual com o último conteúdo salvo e oferecem Salvar e voltar, Descartar alterações ou Continuar editando. Salvar e voltar aguarda a API; falhas mantêm editor e rascunho disponíveis. A proteção é compartilhada com sidebar, abas e breadcrumbs. Uma prescrição ainda aberta precisa ser confirmada ou cancelada antes da gravação do treino, evitando salvar dados antigos. Recarregamento e fechamento de aba usam a confirmação nativa do navegador. A implementação web do histórico mantém os IDs do Expo e registra a posição das entradas, revertendo uma travessia bloqueada antes de solicitar confirmação; não cria entradas de bloqueio extras. O nativo utiliza `usePreventRemove`.
 
 A prescrição e execução de alternativas com carga independente, registro por série e animação 3D estão descritas em [Exercícios alternativos](exercise-alternatives.md).
 
@@ -607,6 +619,6 @@ Os cards expandidos exibem o vídeo em largura completa, com altura mínima de 2
 
 Vídeos locais utilizam reprodução silenciosa com controles próprios de play/pause e sem controles nativos de áudio. O YouTube é incorporado pela IFrame API com controles próprios, mute/volume zero, iframe sem interação de mouse/toque/teclado e sem opção de abrir o vídeo externamente pelo aplicativo. A política de conteúdo permite apenas o domínio oficial necessário ao script da API. Miniaturas recolhidas continuam leves; os vídeos entram na área expandida. O player privado Android existente permanece silencioso.
 
-Os controles de reprodução ficam sobre a imagem: play central quando pausado e pausa no canto inferior durante a reprodução, sem faixa adicional abaixo do vídeo. Na janela de vídeo do aluno, um arraste predominantemente vertical para cima, maior que 64 pontos, fecha o player com deslocamento e desaparecimento em 180 ms. Gestos curtos, laterais ou para baixo não fecham. O botão Fechar vídeo mantém uma área própria de 48 pontos; fundo e Voltar também fecham. A janela não usa rolagem interna. A preferência de movimento reduzido remove a animação. No vídeo YouTube diretamente na ficha, o gesto retorna à miniatura, que permite abrir a janela novamente. O evento vindo do documento do player é aceito apenas da própria janela iframe e da mesma origem; mensagens de outras janelas não fecham o vídeo.
+Os controles de reprodução ficam sobre a imagem: play e pause no centro, na mesma posição, sem faixa adicional abaixo do vídeo. Na janela de vídeo do aluno, um arraste predominantemente vertical para cima, maior que 64 pontos, fecha o player com deslocamento e desaparecimento em 180 ms. Gestos curtos, laterais ou para baixo não fecham. O botão Fechar vídeo mantém uma área própria de 48 pontos; fundo e Voltar também fecham. A janela não usa rolagem interna. A preferência de movimento reduzido remove a animação. Tanto arquivos locais quanto YouTube diretamente na ficha possuem retorno visual durante o gesto e podem retornar à miniatura. O evento vindo do documento do player é aceito apenas da própria janela iframe e da mesma origem; mensagens de outras janelas não fecham o vídeo.
 
 O player Android de arquivos privados também reconhece o arraste para cima, com limiar ajustado pela densidade e animação quando habilitada pelo sistema. O encerramento mantém a parada da reprodução e a remoção do arquivo temporário privado.

@@ -31,6 +31,7 @@ import { EnrollmentNotifications } from "../personal/enrollment-notifications";
 import { IconButton, studioWebProps } from "./controls";
 import { StudioIcon } from "./icons";
 import { ProfessionalBreadcrumbProvider, useProfessionalBreadcrumbLabel } from './professional-breadcrumb';
+import { ProfessionalNavigationProvider, useProfessionalNavigation } from './navigation-guard';
 
 const routes: { href: string; label: string; icon: LucideIcon; admin?: boolean }[] = [
   { href: "/administracao", label: "Administração", icon: ShieldCheck, admin: true },
@@ -63,6 +64,7 @@ function SidebarItem({ item, collapsed, active, navigate, hint }: { item: typeof
 }
 
 function Sidebar({ collapsed, drawer, close, toggle, logout, pending }: { collapsed: boolean; drawer?: boolean; close: () => void; toggle: () => void; logout: () => void; pending: boolean }) {
+  const guard = useProfessionalNavigation(), navigate = (action: () => void) => guard ? guard.request(action) : action();
   const t = useTheme(), path = usePathname(), { user } = useSession();
   const { height } = useWindowDimensions(), compact = height < 800;
   const sidebar = useRef<View>(null);
@@ -73,17 +75,17 @@ function Sidebar({ collapsed, drawer, close, toggle, logout, pending }: { collap
   }
   return <View ref={sidebar} {...(Platform.OS === "web" ? { dataSet: { studioSidebar: t.canvas === StudioColors.dark.canvas ? "dark" : "light" } } : {})} testID="professional-sidebar" style={{ width: drawer ? "100%" : collapsed ? Studio.collapsedSidebar : Studio.sidebar, flex: 1, minHeight: 0, backgroundColor: t.sidebar, borderRightWidth: 1, borderColor: t.border, paddingHorizontal: collapsed ? 12 : 16, paddingTop: compact ? 16 : 24, paddingBottom: compact ? 16 : 20 }}>
     <View style={{ height: compact ? 54 : 64, flexShrink: 0, paddingHorizontal: 8, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
-      <Pressable accessibilityRole="link" accessibilityLabel="Ir para o início" onPress={() => { router.push("/"); close(); }}><Brand compact studio iconOnly={collapsed} /></Pressable>
+      <Pressable accessibilityRole="link" accessibilityLabel="Ir para o início" onPress={() => navigate(() => { router.push("/"); close(); })}><Brand compact studio iconOnly={collapsed} /></Pressable>
       {drawer && <IconButton label="Fechar menu" onPress={close}><X size={18} color={t.textSecondary} strokeWidth={Studio.strokeWidth} /></IconButton>}
     </View>
     <ScrollView testID="professional-sidebar-navigation" style={{ flex: 1, minHeight: 0, marginBottom: 12 }} contentContainerStyle={{ paddingTop: compact ? 8 : 18, paddingBottom: 8, gap: compact ? 4 : 8 }} onScroll={() => setTooltip(null)} scrollEventThrottle={16}>
       {!collapsed && <View style={{ paddingHorizontal: 12, marginBottom: 8 }}><Text style={{ fontFamily: Fonts.sans, color: t.subtle, fontSize: 10, fontWeight: "600", letterSpacing: 1.4 }}>ÁREA PROFISSIONAL</Text></View>}
-      {routes.filter(item => !item.admin || user?.isAdmin).map(item => <SidebarItem key={item.href} item={item} collapsed={collapsed} active={isActive(path, item.href)} hint={hint} navigate={() => { setTooltip(null); router.push(item.href as Href); close(); }} />)}
+      {routes.filter(item => !item.admin || user?.isAdmin).map(item => <SidebarItem key={item.href} item={item} collapsed={collapsed} active={isActive(path, item.href)} hint={hint} navigate={() => navigate(() => { setTooltip(null); router.push(item.href as Href); close(); })} />)}
     </ScrollView>
     <View testID="professional-sidebar-account" style={{ flexShrink: 0, borderTopWidth: 1, borderColor: t.border, paddingTop: compact ? 14 : 20, paddingHorizontal: collapsed ? 4 : 12, gap: compact ? 10 : 14 }}>
       {!collapsed && <View style={{ gap: 6 }}><Text style={{ fontFamily: Fonts.sans, color: t.subtle, fontSize: 9, fontWeight: "600", letterSpacing: 1 }}>CONTA PROFISSIONAL</Text><Text numberOfLines={2} style={{ color: t.text, fontFamily: Fonts.sans, fontSize: 14, fontWeight: "600" }}>{user?.name}</Text></View>}
       <View style={{ flexDirection: collapsed ? "column" : "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel="Sair" disabled={pending} onPress={logout}
+        <Pressable {...studioWebProps} accessibilityRole="button" accessibilityLabel="Sair" disabled={pending} onPress={() => navigate(logout)}
           style={({ pressed }) => ({ minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", gap: 10, opacity: pending || pressed ? 0.5 : 1 })}>
           <LogOut size={18} strokeWidth={Studio.strokeWidth} color={t.textSecondary} />{!collapsed && <Label size={13} muted>{pending ? "Saindo…" : "Sair"}</Label>}
         </Pressable>
@@ -137,5 +139,5 @@ function StudioFrame({ children }: { children: ReactNode }) {
 
 export function ProfessionalLayout({ children }: { children: ReactNode }) {
   const { scheme } = useThemePreference();
-  return <ThemeOverrideContext.Provider value={StudioColors[scheme]}><ProfessionalBreadcrumbProvider><StudioFrame>{children}</StudioFrame></ProfessionalBreadcrumbProvider></ThemeOverrideContext.Provider>;
+  return <ThemeOverrideContext.Provider value={StudioColors[scheme]}><ProfessionalNavigationProvider><ProfessionalBreadcrumbProvider><StudioFrame>{children}</StudioFrame></ProfessionalBreadcrumbProvider></ProfessionalNavigationProvider></ThemeOverrideContext.Provider>;
 }

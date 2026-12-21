@@ -10,6 +10,7 @@
 
 .workout-exercise-expansion { transition: grid-template-rows 160ms ease; }
 [data-studio-interactive] { transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease, box-shadow 180ms ease; }
+[data-testid="floating-back-button"] { transition: transform 180ms ease, border-color 180ms ease, opacity 180ms ease, box-shadow 180ms ease; }
 [data-studio-interactive]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 [data-studio-card] { transition: border-color 180ms ease, box-shadow 180ms ease; }
 [data-studio-card]:not([data-studio-selected="true"]):hover { border-color: var(--accent-soft) !important; box-shadow: 0 8px 32px var(--shadow); }

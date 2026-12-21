@@ -48,7 +48,7 @@ export function WorkoutWindow({ workout, close, edit, add, saveSeries, saveExerc
   } catch (e) { setOptimistic(null); setError(message(e)); throw e; }
   finally { setOptimistic(null); lock.current = false; setBusy(false); }
  }
- return <WorkoutScreen hideHeader={!!student} prescription={!!editing} title={editing ? "Editar prescrição" : current.name} backLabel={editing ? "Voltar ao treino" : "Voltar aos treinos"} back={() => { if (!busy) { if (editing) setEditing(null); else close(); } }}>
+ return <WorkoutScreen floatingBack={!student} hideHeader={!!student} prescription={!!editing} title={editing ? "Editar prescrição" : current.name} backLabel={editing ? "Voltar ao treino" : "Voltar à rotina"} back={() => { if (!busy) { if (editing) setEditing(null); else close(); } }}>
   <View style={{ gap: 12 }}>
    {progress.header}
    {student && <StudentPageHeader compact title={current.name} back={close} backLabel="Voltar à rotina" />}

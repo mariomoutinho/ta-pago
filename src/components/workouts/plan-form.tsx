@@ -17,6 +17,7 @@ import { PreparedWorkouts } from "./prepared-workouts";
 import { canPersistExerciseOrder } from "../../../shared/workout-groups";
 import { SortableExercises } from "./sortable-exercises";
 import { studioWebProps } from "../studio/controls";
+import { useProfessionalNavigation } from '../studio/navigation-guard';
 export function PlanForm({
   studentId,
   plan,
@@ -29,7 +30,9 @@ export function PlanForm({
   addingWorkout = false,
   initialData,
   screenChanged,
+  exit,
 }: {
+  exit?: () => void;
   initialData?: PlanData;
   addingWorkout?: boolean;
   screenChanged?: (active: boolean) => void;
@@ -42,6 +45,7 @@ export function PlanForm({
   done: (saved: Plan) => void;
   cancel: () => void;
 }) {
+  const navigationGuard = useProfessionalNavigation();
   const [data, setData] = useState<PlanData>(
     plan ? { ...plan, workouts: plan.workouts.map(identifyWorkout) } : initialData ? { ...initialData, workouts: initialData.workouts.map(identifyWorkout) } : {
       title: "",
@@ -54,6 +58,7 @@ export function PlanForm({
       workouts: [],
     },
   );
+  const [baseline, setBaseline] = useState(() => JSON.stringify(data));
   const [workoutKeys, setWorkoutKeys] = useState(() => data.workouts.map((_, i) => 'workout-' + i));
   const nextKey = useRef(data.workouts.length);
   const appendWorkout = (workout: WorkoutData) => {
@@ -75,6 +80,7 @@ export function PlanForm({
       hideActions={focused || templatePicker || open!==null}
       label={addingWorkout ? "Salvar treino" : data.status === "rascunho" ? "Salvar rascunho" : data.status === "ativo" ? "Salvar e liberar para o aluno" : "Salvar plano arquivado"}
       cancel={cancel}
+      navigationGuard={exit ? { dirty: pending || baseline !== JSON.stringify(data), discard: exit, label: 'Voltar à rotina' } : undefined}
       save={async options => {
         if (pending && !options?.composition)
           throw new Error(
@@ -94,7 +100,9 @@ export function PlanForm({
           plan ? "PUT" : "POST",
           parsed.data,
         );
-        done(saved);
+        setBaseline(JSON.stringify(data));
+        navigationGuard?.markSaved();
+        if (!options?.navigation) done(saved);
       }}
     >
       <View style={addingWorkout || focused || templatePicker ? { display: "none" } : undefined}><TextFields
@@ -139,7 +147,7 @@ export function PlanForm({
         {templatePicker ? "Fechar treinos do catálogo" : "Usar treino"}
       </Button>
       </View>
-      {templatePicker && !pending && <WorkoutScreen title="Escolher treino" backLabel="Voltar ao plano" back={() => setTemplatePicker(false)}><Card>
+      {templatePicker && !pending && <WorkoutScreen floatingBack title="Escolher treino" backLabel="Voltar à rotina" back={() => setTemplatePicker(false)}><Card>
         <PreparedWorkouts select={workout => {
           appendWorkout(identifyWorkout(workout));
           setTemplatePicker(false);
@@ -187,6 +195,7 @@ export function PlanForm({
                 const parsed = planSchema.parse({ ...data, workouts: data.workouts.map((value, i) => i === index ? { ...value, exercises } : value) });
                 const result = await api<typeof data>('/workout-plans/' + plan.id, 'PUT', parsed);
                 setData(current => ({ ...current, revision: result.revision, workouts: result.workouts }));
+                setBaseline(JSON.stringify({ ...data, revision: result.revision, workouts: result.workouts }));
                 setSavedWorkouts(result.workouts);
               } : undefined}
               screenChanged={setFocused}
@@ -194,6 +203,7 @@ export function PlanForm({
               persistOrder={plan && w.id && canPersistExerciseOrder(savedWorkouts?.find(previous => previous.id === w.id)?.exercises, w.exercises) ? async items => {
                 const result = await api<{ revision: number }>("/workout-plans/" + plan.id + "/workouts/" + w.id + "/order", "PUT", { revision: data.revision, ids: items.map(prescriptionKey) });
                 setData(current => ({ ...current, revision: result.revision }));
+                setBaseline(previous => { const saved = JSON.parse(previous) as PlanData; return JSON.stringify({ ...saved, revision: result.revision, workouts: saved.workouts.map(workout => workout.id !== w.id ? workout : { ...workout, exercises: items.map(item => workout.exercises.find(old => prescriptionKey(old) === prescriptionKey(item))!) }) }); });
               } : undefined}
               initialPicker={index === pickerWorkout}
               initialGroup={initialGroup}

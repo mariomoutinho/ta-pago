@@ -29,7 +29,9 @@ import Layers from 'lucide-react-native/icons/layers';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import { LoadEvolution, type LoadTab } from '@/components/student/load-evolution';
 import { WorkoutSessions } from '@/components/student/workout-sessions';
-export type WorkoutRoute = { planId?: string; workoutId?: string; loadTab?: LoadTab; feedbacks?: boolean; selectHistory?: (id: string, tab: 'graficos' | 'feedbacks') => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
+import { FloatingBackButton } from '../studio/floating-back-button';
+import { useIsFocused } from 'expo-router/react-navigation';
+export type WorkoutRoute = { planId?: string; workoutId?: string; editor?: boolean; selectEditor?: (plan: string, workout?: string) => void; loadTab?: LoadTab; feedbacks?: boolean; selectHistory?: (id: string, tab: 'graficos' | 'feedbacks') => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
 function PlanDetails({ plan, edit, archive, remove, add, studentView, reload, editWorkout, route, highlighted=[] }: {
   highlighted?:string[];
   route?: WorkoutRoute;
@@ -121,15 +123,21 @@ export function WorkoutPlans({
   const [filter, setFilter] = useState("Todas");
   const [localSelected, setLocalSelected] = useState<string | null>(null);
   const selected = route ? route.planId ?? null : localSelected;
+  const plans = data?.filter((p) => (!studentId || p.studentId === studentId) && (!studentView || p.status === 'ativo' && !!p.publishedAt)) ?? [];
+  const selectedPlan = plans.find(p => p.id === selected);
+  const focusedPage = useIsFocused();
   const setSelected = (id: string | null) => route ? route.selectPlan(id ?? undefined) : setLocalSelected(id);
   const [actions, setActions] = useState<Plan | null>(null);
   const [initialGroup, setInitialGroup] = useState<string | undefined>();
   const [initialPicker, setInitialPicker] = useState(false);
   const [initialTemplatePicker, setInitialTemplatePicker] = useState(false);
-  const [initialWorkout, setInitialWorkout] = useState<number | null>(null);
+  const [localInitialWorkout, setInitialWorkout] = useState<number | null>(null);
+  const routeWorkoutIndex = selectedPlan?.workouts.findIndex(item => item.id === route?.workoutId) ?? -1;
+  const initialWorkout = localInitialWorkout ?? (route?.editor && routeWorkoutIndex >= 0 ? routeWorkoutIndex : null);
   const [addingWorkout, setAddingWorkout] = useState(false);
-  const [editing, setEditing] = useState<Plan | "new" | null>(null);
-  const dirtyEditor=!!editing;
+  const [localEditing, setEditing] = useState<Plan | "new" | null>(null);
+  const editing = localEditing ?? (route?.editor ? selectedPlan ?? null : null);
+  const dirtyEditor=!!editing&&focusedPage;
   useEffect(()=>{setDashboardDirty?.(dirtyEditor);return()=>setDashboardDirty?.(false);},[dirtyEditor,setDashboardDirty]);
   const [programPicker, setProgramPicker] = useState(false);
   const [programData, setProgramData] = useState<PlanData | undefined>();
@@ -137,15 +145,11 @@ export function WorkoutPlans({
   const [archive, setArchive] = useState<Plan | null>(null);
   const [remove, setRemove] = useState<Plan | null>(null);
   const [publish, setPublish] = useState<Plan | null>(null);
-  const [discard, setDiscard] = useState(false);
-  const [childScreen, setChildScreen] = useState(false);
   const [success, setSuccess] = useState("");
   const [highlighted,setHighlighted]=useState<string[]>([]);
   useEffect(()=>{if(!highlighted.length)return;const timer=setTimeout(()=>setHighlighted([]),8000);return()=>clearTimeout(timer);},[highlighted]);
   const [studentReloading, setStudentReloading] = useState(false);
-  const plans =
-    data?.filter((p) => (!studentId || p.studentId === studentId) && (!studentView || p.status === 'ativo' && !!p.publishedAt)) ?? [];
-  const selectedPlan = plans.find(p => p.id === selected);
+  const closeEditor = () => { setEditing(null); setProgramData(undefined); setAddingWorkout(false); setInitialWorkout(null); setInitialPicker(false); setInitialTemplatePicker(false); setInitialGroup(undefined); route?.selectWorkout(undefined); void reload(); };
   const visible = plans.filter(p => {
     if (section === "Arquivadas") return p.status === "arquivado";
     if (p.status === "arquivado") return false;
@@ -160,25 +164,25 @@ export function WorkoutPlans({
       setStudentReloading(true);
       void reload().finally(() => setStudentReloading(false));
     }} />;
-  if (editing && studentId) return <>
+  if (editing && studentId) return focusedPage ? <>
         <RoutineTrail plan={editing==="new"?undefined:editing} route={route}/>
         <WorkoutScreen
-          hideHeader={childScreen||addingWorkout||initialWorkout!==null}
+          hideHeader
           title={addingWorkout ? "Adicionar treino" : editing === "new" ? "Criar plano" : "Editar plano"}
           backLabel="Voltar à rotina"
-          back={() => setDiscard(true)}
+          back={closeEditor}
         >
           <PlanForm
             initialData={programData}
             addingWorkout={addingWorkout}
-            screenChanged={setChildScreen}
             studentId={studentId}
             initialWorkout={initialWorkout}
             initialPicker={initialPicker}
             initialGroup={initialGroup}
             initialTemplatePicker={initialTemplatePicker}
             plan={editing === "new" ? undefined : editing}
-            cancel={() => setDiscard(true)}
+            cancel={closeEditor}
+            exit={closeEditor}
             done={(saved) => {
               if (editing === "new") {
                 setSection("Rotinas de treino");
@@ -188,6 +192,7 @@ export function WorkoutPlans({
               setInitialWorkout(null); setInitialPicker(false); setInitialGroup(undefined);
               setInitialTemplatePicker(false);
               setEditing(null);
+              route?.selectWorkout(undefined);
               setProgramData(undefined);
               setAddingWorkout(false);
               setSuccess(saved.status === "rascunho" ? "Rascunho salvo. O aluno ainda não vê os treinos. Toque em Liberar para o aluno quando estiver pronto." : saved.status === "ativo" ? "Rotina salva e liberada para o aluno." : "Plano arquivado salvo.");
@@ -195,15 +200,7 @@ export function WorkoutPlans({
             }}
           />
         </WorkoutScreen>
-      {discard && (
-        <Confirm
-          title="Descartar alterações não salvas?"
-          description={addingWorkout ? "O novo treino ainda não foi salvo." : "As alterações do plano ainda não foram enviadas."}
-          onClose={() => setDiscard(false)}
-          onConfirm={async () => { setEditing(null); setProgramData(undefined); setAddingWorkout(false); setInitialWorkout(null); setInitialPicker(false); setInitialTemplatePicker(false); }}
-        />
-      )}
-  </>;
+  </> : null;
   return (
     <View style={{ gap: 16 }}>
       {!studentView&&selectedPlan&&<RoutineTrail plan={selectedPlan} route={route}/>}
@@ -215,13 +212,14 @@ export function WorkoutPlans({
       {selectedPlan ? <>
         {!hideRoutineBack && !route?.workoutId && (studentView
           ? <StudentPageHeader title="Minha rotina" backLabel="Voltar às rotinas" back={() => setSelected(null)} />
-          : <View style={{ alignSelf: "flex-start" }}><Button variant="secondary" onPress={() => setSelected(null)}>‹ Todas as rotinas</Button></View>)}
+          : <FloatingBackButton label="Voltar às rotinas" onPress={() => setSelected(null)} priority={1}/>)}
         <PlanDetails key={selectedPlan.id+"-"+selectedPlan.revision} route={route} plan={selectedPlan} highlighted={highlighted} studentView={studentView} reload={reload}
           editWorkout={studentView ? undefined : (index, picker, groupId) => {
             setInitialGroup(groupId);
             setInitialWorkout(index); setInitialPicker(picker); setEditing(selectedPlan);
+            route?.selectEditor?.(selectedPlan.id, selectedPlan.workouts[index].id);
           }}
-          add={studentView?undefined:()=>setAddChoice(selectedPlan)} edit={studentView ? undefined : () => setEditing(selectedPlan)}
+          add={studentView?undefined:()=>setAddChoice(selectedPlan)} edit={studentView ? undefined : () => { setEditing(selectedPlan); route?.selectEditor?.(selectedPlan.id); }}
           archive={studentView ? undefined : () => setArchive(selectedPlan)} remove={studentView ? undefined : () => setRemove(selectedPlan)} />
       </> : <TrainingSurface>
         {!studentView&&<TrainingHeading name={studentName} embedded/>}

@@ -5,12 +5,13 @@ const folder=mkdtempSync(path.join(tmpdir(),'tapago-student-video-')),url=`file:
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});process.env.PERSONAL_APP_ORIGINS=base;server=createTestApp(db).listen(3225,'127.0.0.1');});
 test.afterAll(async()=>{await new Promise<void>(r=>server.close(()=>r()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
 const youtubeStub=`window.YT={Player:function(id,options){var frame=document.createElement('iframe');frame.id=id;document.getElementById(id).replaceWith(frame);var player={mute:function(){window.testMuted=true},setVolume:function(v){window.testVolume=v},getIframe:function(){return frame},playVideo:function(){options.events.onStateChange({data:1})},pauseVideo:function(){options.events.onStateChange({data:2})}};setTimeout(function(){options.events.onReady({target:player})},0);return player;}};window.onYouTubeIframeAPIReady();`;
-async function swipe(page:Page,player:Locator,dx:number,dy:number){
+async function swipe(page:Page,player:Locator,dx:number,dy:number,during?:()=>Promise<void>){
  await player.scrollIntoViewIfNeeded();const box=(await player.boundingBox())!,x=box.x+box.width*.7,y=box.y+box.height*.65;
  const session=await page.context().newCDPSession(page);
  try{
   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
   for(let step=1;step<=8;step++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*step/8,y:y+dy*step/8}]});
+  await during?.();
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }finally{await session.detach();}
 }
@@ -45,5 +46,22 @@ for(const device of['mobile','desktop'])test.describe(device,()=>{
   await thumbnail.click();await dialog.getByRole('button',{name:'Fechar vídeo',exact:true}).click();await expect(dialog).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'reduce'});await thumbnail.click();await swipe(page,dialogPlayer,0,-100);await expect(dialog).toHaveCount(0);
   await swipe(page,player,0,-100);await expect(player).toHaveCount(0);await expect(page.getByRole('button',{name:'Visualizar vídeo de Supino com vídeo',exact:true}).last()).toBeVisible();
+  const localSurface=page.getByTestId('local-video-surface');
+  const localPlay=localSurface.getByRole('button',{name:'Reproduzir vídeo de Rosca com vídeo local',exact:true});
+  if(await localPlay.isVisible())await localPlay.click();
+  const pause=localSurface.getByRole('button',{name:'Pausar vídeo de Rosca com vídeo local',exact:true});
+  await expect(pause).toBeVisible();
+  await localSurface.scrollIntoViewIfNeeded();
+  const area=(await localSurface.boundingBox())!,control=(await pause.boundingBox())!;
+  expect(Math.abs(control.x+control.width/2-area.x-area.width/2)).toBeLessThan(2);
+  expect(Math.abs(control.y+control.height/2-area.y-area.height/2)).toBeLessThan(2);
+  await pause.click();await localSurface.getByRole('button',{name:'Reproduzir vídeo de Rosca com vídeo local',exact:true}).click();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await swipe(page,localSurface,0,-100,async()=>{await expect(localSurface).not.toHaveCSS('transform','none');expect(Number(await localSurface.evaluate(el=>getComputedStyle(el).opacity))).toBeLessThan(1);await page.screenshot({path:`data/local-video-swipe-${theme}-${device}.png`});});
+  await expect(video).toHaveCount(0);
+  await page.getByRole('button',{name:'Visualizar vídeo de Rosca com vídeo local',exact:true}).last().click();
+  await expect(dialog).toBeVisible();
+  await swipe(page,dialog.getByTestId('local-video-surface'),0,-100);
+  await expect(dialog).toHaveCount(0);
  });
 });
