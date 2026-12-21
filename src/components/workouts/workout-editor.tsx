@@ -13,7 +13,7 @@ import { api, message } from "@/features/personal/api";
 import { useResource } from "@/features/personal/use-resource";
 import { prescriptionSchema, prescriptionSettingsSchema, type Exercise, type Prescription, type PrescriptionPreset, type WorkoutData } from "../../../shared/workouts";
 import { TextFields, useSaveForm } from "./form";
-import { ExerciseLibrary } from "./exercise-library";
+import { ExerciseForm, ExerciseLibrary } from "./exercise-library";
 import { PrescriptionForm } from "./prescription-form";
 import { PrescriptionView } from "./exercise-view";
 import { SeriesEditor } from "./series-editor";
@@ -55,6 +55,7 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
  const [picker, setPicker] = useState<"add" | "group" | "replace" | "alternative" | null>(initialPicker ? initialGroup ? "group" : "add" : null);
  const [target, setTarget] = useState<string | null>(null);
  const [edit, setEdit] = useState<{ item: Prescription; key: string | null } | null>(null);
+ const [exerciseEdit, setExerciseEdit] = useState<Exercise | null>(null);
  const [pickerGroup, setPickerGroup] = useState<string | undefined>(initialGroup);
  const [pickerStage, setPickerStage] = useState<WorkoutStage>('main');
  const [preset, setPreset] = useState<"save" | "load" | null>(null);
@@ -90,7 +91,7 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
  const { width } = useWindowDimensions();
  const desktop = Platform.OS === 'web' && width >= 1280;
  const composing = desktop && (picker === 'add' || picker === 'group');
- useCompositionWorkspace(!edit && !preset);
+ useCompositionWorkspace(!edit && !preset && !exerciseEdit);
  useEffect(() => {
   if (!addedKey || !workout.exercises.some(item => prescriptionKey(item) === addedKey)) return;
   const frame = requestAnimationFrame(() => setPanelOpen(true));
@@ -98,10 +99,10 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
   return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
  }, [addedKey, workout.exercises]);
  const presets = useResource<PrescriptionPreset[]>(preset === "load" ? "/prescription-presets" : null);
- const focused = !!picker || !!edit || !!preset;
+ const focused = !!picker || !!edit || !!preset || !!exerciseEdit;
  useEffect(() => { screenChanged?.(focused || methodEditor); pending(focused || methodEditor || hasDirty); }, [focused, methodEditor, hasDirty, screenChanged, pending]);
  const active = workout.exercises.find(item => prescriptionKey(item) === target);
- const operationDisabled = hasDirty || busy || !!saveForm?.busy || !!edit || !!preset;
+ const operationDisabled = hasDirty || busy || !!saveForm?.busy || !!edit || !!preset || !!exerciseEdit;
  const disabled = operationDisabled || !!picker;
  const update = (key: string, next: Prescription) => change({ ...workout, exercises: organizeStages(workout.exercises.map(item => prescriptionKey(item) === key ? next : item)) });
  const closeOperation = () => { setPicker(null); setPreset(null); setTarget(null); pending(false); };
@@ -122,6 +123,7 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
  }
  function action(key: string, value: string) {
   const item = workout.exercises.find(item => prescriptionKey(item) === key);
+  if (value === 'Editar exercício') { if (item?.exercise) { setExerciseEdit(item.exercise); pending(true); } return; }
   if (value === 'Adicionar preset' && item?.combination) { setEdit({ item, key }); pending(true); return; }
   setTarget(key); setError(""); setSuccess("");
   pending(true);
@@ -161,7 +163,15 @@ export function WorkoutEditor({ workout, change, pending, initialPicker = false,
    }
    setEdit(null); pending(!!picker);
   }} /></WorkoutScreen>}
-  {picker ? <View style={edit || preset ? { display: 'none' } : undefined}><WorkoutBuilderLayout open={composing && panelOpen} panel={composing && <WorkoutCompositionPanel name={workout.name} count={workout.exercises.length} busy={operationDisabled} error={error || saveForm?.error || ''} close={() => setPanelOpen(false)} save={() => { void saveForm?.submit({ composition: true }); }} resume={() => {
+  {exerciseEdit && <WorkoutScreen title="Editar exercício" backLabel="Voltar ao treino" back={() => setExerciseEdit(null)}>
+   <Notice>As alterações serão aplicadas ao exercício na sua biblioteca, inclusive nos treinos que o utilizam.</Notice>
+   <ExerciseForm exercise={exerciseEdit} exercises={workout.exercises.flatMap(item => item.exercise ? [item.exercise] : [])} cancel={() => setExerciseEdit(null)} done={exercise => {
+    const current = latestWorkout.current;
+    change({ ...current, exercises: current.exercises.map(item => ({ ...item, exercise: item.exerciseId === exercise.id ? exercise : item.exercise, alternativeExercise: item.alternativeExerciseId === exercise.id ? exercise : item.alternativeExercise })) });
+    setExerciseEdit(null); setSuccess('Exercício salvo na biblioteca.');
+   }} />
+  </WorkoutScreen>}
+  {picker ? <View style={edit || preset || exerciseEdit ? { display: 'none' } : undefined}><WorkoutBuilderLayout open={composing && panelOpen} panel={composing && <WorkoutCompositionPanel name={workout.name} count={workout.exercises.length} busy={operationDisabled} error={error || saveForm?.error || ''} close={() => setPanelOpen(false)} save={() => { void saveForm?.submit({ composition: true }); }} resume={() => {
    if (Platform.OS === 'web') { const input = document.querySelector<HTMLInputElement>('input[aria-label="Buscar exercícios..."]'); input?.focus({ preventScroll: true }); }
   }} view={closeOperation}>
    <WorkoutExerciseList compact highlightKey={addedKey} items={workout.exercises} disabled={operationDisabled} change={changeList} itemMenu={action} addToGroup={groupId => { setPickerGroup(groupId); setPicker('group'); pending(true); }} editItem={key => { setEdit({ item: workout.exercises.find(item => prescriptionKey(item) === key)!, key }); pending(true); }} details={item => <View style={{ gap: 12, padding: 8 }}><PrescriptionView item={item} showExerciseDetails={false} /><Button variant="secondary" disabled={operationDisabled} label={'Editar prescrição de ' + item.exercise?.name} onPress={() => { setEdit({ item, key: prescriptionKey(item) }); pending(true); }}>Editar prescrição</Button></View>} />

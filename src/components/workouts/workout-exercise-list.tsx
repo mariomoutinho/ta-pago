@@ -221,12 +221,12 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
     </>}
     {menuItem && <>
      {!menuItem.groupId && <Button disabled={disabled} variant="secondary" onPress={() => { setDropItem(menuItem); setMenu(null); }}>Configurar drop-set</Button>}
-     {editItem && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); editItem(exerciseKey(menuItem)); }}>Editar exercício</Button>}
+     {editItem && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); editItem(exerciseKey(menuItem)); }}>Editar prescrição</Button>}
      <Button disabled={disabled || items.length >= 100} variant="secondary" onPress={() => duplicate(menuItem)}>{menuItem.combination ? 'Duplicar como exercício individual' : 'Duplicar exercício'}</Button>
      <Button disabled={disabled} variant="secondary" onPress={() => { setSelected(current => new Set([...current, exerciseKey(menuItem)])); setMenu(null); }}>Combinar com outros exercícios</Button>
      {menuItem.groupId ? <Button disabled={disabled} variant="secondary" onPress={() => { if (menuItem.combination) { setConfiguring({ members: items.filter(item => item.groupId === menuItem.groupId) }); setMenu(null); } else void apply(detachExercise(items, exerciseKey(menuItem)), "membership").catch(() => {}); }}>Remover do grupo</Button> : blocks.some(block => block.groupId) && <Button disabled={disabled || !!menuItem.dropSet} variant="secondary" onPress={() => { setDestination({ itemKey: exerciseKey(menuItem) }); setMenu(null); }}>Adicionar ao grupo</Button>}
      {!!menuItem.groupId && <View style={s.row}>{[-1, 1].map(step => { const members = items.filter(item => item.groupId === menuItem.groupId), index = members.indexOf(menuItem); return <Button key={step} disabled={disabled || index + step < 0 || index + step >= members.length} variant="secondary" onPress={() => void apply(reorderGroupExercises(items, menuItem.groupId!, index, index + step), 'order').catch(() => {})}>{step < 0 ? 'Subir no grupo' : 'Descer no grupo'}</Button>; })}</View>}
-     {itemMenu && ["Trocar exercício", "Adicionar preset", "Salvar como preset", "Adicionar exercício alternativo"].map(action => <Button key={action} disabled={disabled} variant="secondary" onPress={() => { setMenu(null); setSelected(new Set()); itemMenu(exerciseKey(menuItem), action); }}>{action}</Button>)}
+     {itemMenu && ["Editar exercício", "Trocar exercício", "Adicionar preset", "Salvar como preset", "Adicionar exercício alternativo"].map(action => <Button key={action} disabled={disabled} variant="secondary" onPress={() => { setMenu(null); setSelected(new Set()); itemMenu(exerciseKey(menuItem), action); }}>{action}</Button>)}
      <Button disabled={disabled} variant="danger" onPress={() => { setRemove(new Set([exerciseKey(menuItem)])); setMenu(null); }}>Excluir</Button>
     </>}
    </View>

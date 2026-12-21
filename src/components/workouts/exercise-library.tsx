@@ -88,7 +88,7 @@ const empty: ExerciseData = {
   notes: "",
   status: "ativo",
 };
-function ExerciseForm({
+export function ExerciseForm({
   exercise,
   done,
   cancel,

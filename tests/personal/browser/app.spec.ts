@@ -2739,7 +2739,7 @@ test("telas do treino preservam navegação, gerenciam grupos e adicionam pela b
   let saved = await getPlan(); expect(saved.workouts[0].exercises).toHaveLength(5);
   expect(new Set(saved.workouts[0].exercises.map((item: { id: string }) => item.id)).size).toBe(5);
   expect(saved.workouts[0].exercises[4].notes).toBe("Nota 0");
-  await actions("Leg press").last().click(); await page.getByRole("button", { name: "Editar exercício", exact: true }).click(); await page.getByRole("button", { name: "Opções adicionais", exact: true }).click(); await page.getByLabel("Observações da prescrição", { exact: true }).fill("Nota da cópia"); await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click();
+  await actions("Leg press").last().click(); await page.getByRole("button", { name: "Editar prescrição", exact: true }).click(); await page.getByRole("button", { name: "Opções adicionais", exact: true }).click(); await page.getByLabel("Observações da prescrição", { exact: true }).fill("Nota da cópia"); await page.getByRole("button", { name: "Confirmar prescrição", exact: true }).click();
   await expect(page.getByRole("button", { name: "Confirmar prescrição", exact: true })).toHaveCount(0);
   await actions("Supino + Extensora + Remada").click(); await page.getByRole("button", { name: "Adicionar novo exercício ao grupo", exact: true }).last().click();
   await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
@@ -2870,7 +2870,7 @@ test("presets e séries por tipo preservam alongamento e campos configuráveis",
   await expect(page.getByText('Escolha um preset', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Confirmar prescrição', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ações de Alongamento teste', exact: true }).last().click();
-  await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
+  await page.getByRole('button', { name: 'Editar prescrição', exact: true }).click();
   await expect(page.getByLabel("Tempo 1", { exact: true }).filter({ visible: true })).toHaveValue("30-45");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -2927,7 +2927,7 @@ for (const destination of ["aluno", "preparado"] as const) {
     await page.getByRole('button', { name: 'Fechar biblioteca', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Detalhes de Exercício direto', exact: true })).toHaveCount(1);
     await page.getByRole('button', { name: 'Ações de Exercício direto', exact: true }).click();
-    await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
+    await page.getByRole('button', { name: 'Editar prescrição', exact: true }).click();
     await expect(page.getByLabel("Série/repetições 1", { exact: true }).filter({ visible: true })).toHaveValue("3/8");
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 1000 });

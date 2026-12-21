@@ -24,6 +24,45 @@ test.afterAll(async () => {
   await new Promise<void>(resolve => server.close(() => resolve()));
   await db.$disconnect(); rmSync(directory, { recursive: true, force: true });
 });
+test('editar exercício abre o cadastro e mantém a prescrição do catálogo', async ({ page }) => {
+  await page.addLocatorHandler(page.getByRole('button', { name: 'Agora não', exact: true }), locator => locator.click());
+  expect((await page.request.post(base + '/api/auth/login', { headers, data: { email: 'catalog-navigation@example.test', password: 'senha-navegacao' } })).ok()).toBe(true);
+  const post = async (route: string, data: unknown) => { const response = await page.request.post(base + '/api' + route, { headers, data }); expect(response.ok(), await response.text()).toBe(true); return response.json(); };
+  const exercise = await post('/exercises', { name: 'Movimento para editar', category: 'Musculação' });
+  const model = await post('/workout-templates', { name: 'Modelo de edição', exercises: [{ exerciseId: exercise.id, sets: 3, repetitions: '8-12', restSeconds: 60 }] });
+  const before = await (await page.request.get(base + '/api/workout-templates')).json();
+  const prescription = before.find((item: { id: string }) => item.id === model.id).exercises[0];
+  await page.goto(base + '/treinos-preparados?modelo=' + model.id);
+  await page.getByRole('button', { name: 'Ações de ' + exercise.name, exact: true }).click();
+  await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Nome do exercício *', exact: true })).toHaveValue(exercise.name);
+  await page.getByRole('textbox', { name: 'Nome do exercício *', exact: true }).fill('Alteração cancelada');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page.getByRole('button', { name: 'Ações de ' + exercise.name, exact: true }).click();
+  await page.getByRole('button', { name: 'Editar exercício', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Nome do exercício *', exact: true })).toHaveValue(exercise.name);
+  await page.getByRole('textbox', { name: 'Nome do exercício *', exact: true }).fill('Movimento atualizado');
+  await page.getByRole('textbox', { name: 'Vídeo (URL http/https)', exact: true }).fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  await page.route('**/api/exercises/' + exercise.id, route => route.request().method() === 'PUT' ? route.fulfill({ status: 503, json: { error: 'Falha de teste ao salvar exercício' } }) : route.continue());
+  await page.getByRole('button', { name: 'Salvar exercício', exact: true }).click();
+  await expect(page.getByText('Falha de teste ao salvar exercício', { exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Nome do exercício *', exact: true })).toHaveValue('Movimento atualizado');
+  await page.unroute('**/api/exercises/' + exercise.id);
+  await page.getByRole('button', { name: 'Salvar exercício', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Ações de Movimento atualizado', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('modelo=' + model.id));
+  const saved = (await (await page.request.get(base + '/api/exercises')).json()).find((item: { id: string }) => item.id === exercise.id);
+  expect(saved.name).toBe('Movimento atualizado'); expect(saved.videoUrl).toContain('dQw4w9WgXcQ');
+  const after = (await (await page.request.get(base + '/api/workout-templates')).json()).find((item: { id: string }) => item.id === model.id).exercises[0];
+  const { exercise: _beforeExercise, ...beforeSettings } = prescription;
+  const { exercise: _afterExercise, ...afterSettings } = after;
+  expect(afterSettings).toEqual(beforeSettings);
+  await page.getByRole('button', { name: 'Ações de Movimento atualizado', exact: true }).click();
+  await page.getByRole('button', { name: 'Editar prescrição', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Editar prescrição', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Nome do exercício *', exact: true })).toHaveCount(0);
+});
+
 for (const theme of ['dark', 'light']) test(`hierarquia, retorno fixo e proteção ${theme}`, async ({ page }) => {
   test.setTimeout(180000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
