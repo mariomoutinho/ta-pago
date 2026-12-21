@@ -39,9 +39,20 @@ export function ExerciseVideo({
     source.kind === "youtube"
       ? `<iframe src="${escaped}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
       : privateVideo
-        ? `<video ${autoPlay&&!preview ? "autoplay loop" : ""} muted playsinline preload="metadata"></video><script>fetch(${JSON.stringify(source.url).replace(/</g, "\\u003c")},{headers:{Authorization:${JSON.stringify(`Bearer ${session ?? ""}`)}}}).then(function(r){if(!r.ok)throw Error('video');return r.blob()}).then(function(blob){document.querySelector('video').src=URL.createObjectURL(blob)}).catch(function(){window.ReactNativeWebView.postMessage('video-error')})</script>`
-        : `<video src="${escaped}" ${autoPlay&&!preview ? "autoplay loop" : ""} muted playsinline preload="metadata"></video>`;
-  const silentScript = preview ? `<script>var v=document.querySelector("video");v.muted=true;v.volume=0;</script>` : `<button id="toggle" style="height:44px;width:100%">Reproduzir vídeo</button><script>document.getElementById("toggle").onclick=function(){var v=document.querySelector("video");if(v.paused)v.play();else v.pause()};var silent=document.querySelector('video');if(silent){var mute=function(){if(!silent.muted)silent.muted=true;if(silent.volume!==0)silent.volume=0};mute();silent.addEventListener('volumechange',mute);silent.addEventListener('play',function(){mute();document.getElementById("toggle").textContent="Pausar vídeo"});silent.addEventListener('pause',function(){document.getElementById("toggle").textContent="Reproduzir vídeo"})}</script><style>video::-webkit-media-controls-mute-button,video::-webkit-media-controls-volume-slider{display:none!important}</style>`;
+        ? `<video ${autoPlay&&!preview ? "autoplay" : ""} muted playsinline preload="metadata"></video><script>fetch(${JSON.stringify(source.url).replace(/</g, "\\u003c")},{headers:{Authorization:${JSON.stringify(`Bearer ${session ?? ""}`)}}}).then(function(r){if(!r.ok)throw Error('video');return r.blob()}).then(function(blob){document.querySelector('video').src=URL.createObjectURL(blob)}).catch(function(){window.ReactNativeWebView.postMessage('video-error')})</script>`
+        : `<video src="${escaped}" ${autoPlay&&!preview ? "autoplay" : ""} muted playsinline preload="metadata"></video>`;
+  const silentScript = preview ? `<script>var v=document.querySelector("video");v.muted=true;v.volume=0;</script>` : `<button id="toggle" aria-label="Reproduzir vídeo" style="display:${autoPlay?'none':'flex'}"></button><script>
+    var video=document.querySelector('video'),button=document.getElementById('toggle'),controlsTimer;
+    function mute(){if(!video.muted)video.muted=true;if(video.volume!==0)video.volume=0}
+    function hide(){clearTimeout(controlsTimer);button.style.display='none'}
+    function label(){var text=video.paused?'Reproduzir vídeo':'Pausar vídeo';button.setAttribute('aria-label',text);button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(video.paused?'<path d="M7 4v16l13-8z"/>':'<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>')+'</svg>'}
+    function show(){clearTimeout(controlsTimer);label();button.style.display='flex';if(!video.paused)controlsTimer=setTimeout(hide,2000)}
+    mute();label();video.addEventListener('volumechange',mute);
+    video.addEventListener('play',function(){mute();label();hide()});video.addEventListener('pause',show);video.addEventListener('ended',show);
+    video.addEventListener('loadeddata',function(){${autoPlay?'video.play().catch(show)':''}});
+    document.body.onclick=function(){if(!video.paused&&button.style.display!=='none')hide();else show()};
+    button.onclick=function(e){e.stopPropagation();if(video.paused)video.play().catch(show);else video.pause()};
+    </script><style>#toggle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:1px solid #ffffff66;background:#000b;color:#fff;align-items:center;justify-content:center}#toggle svg{width:26px;height:26px;fill:currentColor;pointer-events:none}</style>`;
   const previewScript = preview ? `<script>var video=document.querySelector('video');if(video){video.addEventListener('loadedmetadata',function(){video.currentTime=Math.min(0.1,video.duration/2||0)});video.addEventListener('error',function(){window.ReactNativeWebView.postMessage('video-error')})}</script>` : "";
   const fail = () => { setFailed(true); onPreviewError?.(); };
   return (
@@ -60,7 +71,7 @@ export function ExerciseVideo({
         {(!privateVideo || session) && <WebView
           accessibilityLabel={`${preview ? "Miniatura" : "Vídeo"}: ${title}`}
           source={{
-            html: source.kind === "youtube" ? silentYoutubeDocument(source.url,origin,autoPlay) : `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe,video{width:100%;height:${preview?"100%":"calc(100% - 44px)"};border:0;object-fit:contain}</style></head><body>${element}${silentScript}${previewScript}</body></html>`,
+            html: source.kind === "youtube" ? silentYoutubeDocument(source.url,origin,autoPlay) : `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;position:relative}iframe,video{width:100%;height:100%;border:0;object-fit:contain}</style></head><body>${element}${silentScript}${previewScript}</body></html>`,
             baseUrl: `${origin}/`,
           }}
           originWhitelist={["*"]}

@@ -4,7 +4,7 @@ import type {Page,Locator} from '@playwright/test';
 const folder=mkdtempSync(path.join(tmpdir(),'tapago-student-video-')),url=`file:${folder}/db`,db=createDb(url),base='http://127.0.0.1:3225',headers={'X-Requested-With':'TaPago'};let server:Server;
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});process.env.PERSONAL_APP_ORIGINS=base;server=createTestApp(db).listen(3225,'127.0.0.1');});
 test.afterAll(async()=>{await new Promise<void>(r=>server.close(()=>r()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
-const youtubeStub=`window.YT={Player:function(id,options){var frame=document.createElement('iframe');frame.id=id;document.getElementById(id).replaceWith(frame);var player={mute:function(){window.testMuted=true},setVolume:function(v){window.testVolume=v},getIframe:function(){return frame},playVideo:function(){options.events.onStateChange({data:1})},pauseVideo:function(){options.events.onStateChange({data:2})}};setTimeout(function(){options.events.onReady({target:player})},0);return player;}};window.onYouTubeIframeAPIReady();`;
+const youtubeStub=`window.YT={Player:function(id,options){var frame=document.createElement('iframe');frame.id=id;document.getElementById(id).replaceWith(frame);window.testEnd=function(){options.events.onStateChange({data:0})};var player={mute:function(){window.testMuted=true},setVolume:function(v){window.testVolume=v},getIframe:function(){return frame},playVideo:function(){window.testPlaying=true;options.events.onStateChange({data:1})},pauseVideo:function(){window.testPlaying=false;options.events.onStateChange({data:2})}};setTimeout(function(){options.events.onReady({target:player})},0);return player;}};window.onYouTubeIframeAPIReady();`;
 async function swipe(page:Page,player:Locator,dx:number,dy:number,during?:()=>Promise<void>){
  await player.scrollIntoViewIfNeeded();const box=(await player.boundingBox())!,x=box.x+box.width*.7,y=box.y+box.height*.65;
  const session=await page.context().newCDPSession(page);
@@ -29,7 +29,7 @@ for(const device of['mobile','desktop'])test.describe(device,()=>{
   await page.goto(base+'/treinos');const later=page.getByRole('button',{name:'Agora não',exact:true});if(await later.isVisible())await later.click();await page.getByRole('link',{name:'Abrir rotina Rotina de vídeo',exact:true}).click();await page.getByRole('button',{name:'Treino A',exact:true}).click();await page.getByRole('button',{name:'Expandir todos',exact:true}).click();
   await expect(page.getByText('Carga por halter.',{exact:true})).toHaveCount(0);await expect(page.getByText('Carga total adicionada, sem contar o equipamento.',{exact:true})).toHaveCount(0);await expect(page.getByText('Mantenha o tronco estável.',{exact:true})).toBeVisible();
   const player=page.getByTitle('Vídeo: Supino com vídeo',{exact:true});await expect(player).toBeVisible();expect((await player.boundingBox())!.height).toBeGreaterThanOrEqual(200);
-  const frame=page.frameLocator('iframe[title="Vídeo: Supino com vídeo"]');await expect(frame.getByRole('button',{name:'Pausar vídeo',exact:true})).toBeVisible();await frame.getByRole('button',{name:'Pausar vídeo',exact:true}).click();await expect(frame.getByRole('button',{name:'Reproduzir vídeo',exact:true})).toBeVisible();await frame.getByRole('button',{name:'Reproduzir vídeo',exact:true}).click();await expect(frame.locator('iframe')).toHaveAttribute('inert','');await expect(frame.locator('iframe')).toHaveCSS('pointer-events','none');
+  const frame=page.frameLocator('iframe[title="Vídeo: Supino com vídeo"]');await expect.poll(()=>frame.locator('body').evaluate(()=>(window as any).testPlaying)).toBe(true);await expect(frame.locator('#toggle')).toBeHidden();await frame.locator('#stage').click({position:{x:20,y:20}});await expect(frame.getByRole('button',{name:'Pausar vídeo',exact:true})).toBeVisible();await frame.getByRole('button',{name:'Pausar vídeo',exact:true}).click();await expect(frame.getByRole('button',{name:'Reproduzir vídeo',exact:true})).toBeVisible();await frame.getByRole('button',{name:'Reproduzir vídeo',exact:true}).click();await expect(frame.locator('#toggle')).toBeHidden();await frame.locator('#stage').click({position:{x:20,y:20}});await expect(frame.locator('iframe')).toHaveAttribute('inert','');await expect(frame.locator('iframe')).toHaveCSS('pointer-events','none');
   expect(await frame.locator('body').evaluate(()=>({muted:(window as any).testMuted,volume:(window as any).testVolume}))).toEqual({muted:true,volume:0});
   const stageBounds=(await frame.locator('#stage').boundingBox())!,controlBounds=(await frame.getByRole('button',{name:'Pausar vídeo',exact:true}).boundingBox())!;
   expect(controlBounds.y).toBeGreaterThanOrEqual(stageBounds.y);expect(controlBounds.y+controlBounds.height).toBeLessThanOrEqual(stageBounds.y+stageBounds.height);
@@ -37,8 +37,9 @@ for(const device of['mobile','desktop'])test.describe(device,()=>{
   await page.screenshot({path:`data/silent-video-${theme}-${device}.png`,fullPage:true});
   const thumbnail=page.getByRole('button',{name:'Visualizar vídeo de Supino com vídeo',exact:true}).first();await thumbnail.click();
   const dialog=page.getByTestId('exercise-video-dialog'),dialogPlayer=dialog.getByTitle('Vídeo: Supino com vídeo',{exact:true}),dialogFrame=dialog.frameLocator('iframe[title="Vídeo: Supino com vídeo"]');
-  await expect(dialog).toBeVisible();await expect(dialogFrame.getByRole('button',{name:'Pausar vídeo',exact:true})).toBeVisible();
+  await expect(dialog).toBeVisible();await expect.poll(()=>dialogFrame.locator('body').evaluate(()=>(window as any).testPlaying)).toBe(true);await expect(dialogFrame.locator('#toggle')).toBeHidden();await dialogFrame.locator('#stage').click({position:{x:20,y:20}});await expect(dialogFrame.getByRole('button',{name:'Pausar vídeo',exact:true})).toBeVisible();await expect(dialogFrame.locator('#toggle')).toBeHidden({timeout:4000});await dialogFrame.locator('#stage').click({position:{x:20,y:20}});
   await dialogFrame.getByRole('button',{name:'Pausar vídeo',exact:true}).click();await expect(dialogFrame.getByRole('button',{name:'Reproduzir vídeo',exact:true})).toBeVisible();
+  await dialogFrame.getByRole('button',{name:'Reproduzir vídeo',exact:true}).click();await expect(dialogFrame.locator('#toggle')).toBeHidden();await dialogFrame.locator('body').evaluate(()=>(window as any).testEnd());await expect(dialogFrame.getByRole('button',{name:'Reproduzir vídeo',exact:true})).toBeVisible();
   await page.evaluate(()=>window.postMessage('tapago-video-dismiss',window.location.origin));await expect(dialog).toBeVisible();
   await swipe(page,dialogPlayer,0,-24);await expect(dialog).toBeVisible();await swipe(page,dialogPlayer,35,0);await expect(dialog).toBeVisible();await swipe(page,dialogPlayer,0,35);await expect(dialog).toBeVisible();
   await page.screenshot({path:`data/video-overlay-${theme}-${device}.png`});
@@ -50,6 +51,7 @@ for(const device of['mobile','desktop'])test.describe(device,()=>{
   const localPlay=localSurface.getByRole('button',{name:'Reproduzir vídeo de Rosca com vídeo local',exact:true});
   if(await localPlay.isVisible())await localPlay.click();
   const pause=localSurface.getByRole('button',{name:'Pausar vídeo de Rosca com vídeo local',exact:true});
+  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>!v.paused)).toBe(true);await expect(pause).toHaveCount(0);await localSurface.click({position:{x:20,y:20}});
   await expect(pause).toBeVisible();
   await localSurface.scrollIntoViewIfNeeded();
   const area=(await localSurface.boundingBox())!,control=(await pause.boundingBox())!;
@@ -61,6 +63,8 @@ for(const device of['mobile','desktop'])test.describe(device,()=>{
   await expect(video).toHaveCount(0);
   await page.getByRole('button',{name:'Visualizar vídeo de Rosca com vídeo local',exact:true}).last().click();
   await expect(dialog).toBeVisible();
+  const dialogVideo=dialog.locator('video');await expect.poll(()=>dialogVideo.evaluate((v:HTMLVideoElement)=>!v.paused)).toBe(true);await expect(dialog.getByRole('button',{name:'Pausar vídeo de Rosca com vídeo local',exact:true})).toHaveCount(0);
+  await dialogVideo.evaluate((v:HTMLVideoElement)=>{v.currentTime=Math.max(0,v.duration-.1)});await expect(dialog.getByRole('button',{name:'Reproduzir vídeo de Rosca com vídeo local',exact:true})).toBeVisible();
   await swipe(page,dialog.getByTestId('local-video-surface'),0,-100);
   await expect(dialog).toHaveCount(0);
  });

@@ -54,6 +54,7 @@ final class ExerciseVideoPlayer {
         stage.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         int controlSize = Math.round(64 * activity.getResources().getDisplayMetrics().density);
         ImageButton toggle = new ImageButton(activity); toggle.setContentDescription("Pausar vídeo");
+        toggle.setVisibility(View.INVISIBLE);
         toggle.setImageResource(android.R.drawable.ic_media_pause); toggle.setColorFilter(Color.WHITE);
         android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
         background.setShape(android.graphics.drawable.GradientDrawable.OVAL); background.setColor(0xBB000000); background.setStroke(1, 0x66FFFFFF); toggle.setBackground(background);
@@ -69,7 +70,7 @@ final class ExerciseVideoPlayer {
             reveal.run();
         });
         close.setOnClickListener(view -> root.close());
-        video.setOnPreparedListener(value -> { value.setVolume(0, 0); video.start(); reveal.run(); });
+        video.setOnPreparedListener(value -> { value.setVolume(0, 0); video.start(); });
         video.setOnCompletionListener(value -> { toggle.setImageResource(android.R.drawable.ic_media_play); toggle.setContentDescription("Reproduzir vídeo"); reveal.run(); });
         video.setOnErrorListener((value, what, extra) -> { dialog.dismiss(); new AlertDialog.Builder(activity).setMessage("O Android não conseguiu reproduzir este arquivo. Peça ao professor uma versão MP4 com vídeo H.264 e áudio AAC.").setPositiveButton("Fechar", null).show(); return true; });
         dialog.setContentView(root);

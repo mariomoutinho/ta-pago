@@ -171,6 +171,7 @@
     "tests/personal/browser/student-training-dashboard.spec.ts",
     "backend-php/tests/training-dashboard.php",
     "src/features/personal/silent-youtube.ts",
+    "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoPlayer.java",
     "backend-php/public/.htaccess",
     "tests/personal/manual-execution.test.ts",
     "tests/personal/browser/student-video.spec.ts"
@@ -178,7 +179,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.38.0",
+  "version": "12.39.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -621,6 +622,6 @@ Os cards expandidos exibem o vídeo em largura completa, com altura mínima de 2
 
 Vídeos locais utilizam reprodução silenciosa com controles próprios de play/pause e sem controles nativos de áudio. O YouTube é incorporado pela IFrame API com controles próprios, mute/volume zero, iframe sem interação de mouse/toque/teclado e sem opção de abrir o vídeo externamente pelo aplicativo. A política de conteúdo permite apenas o domínio oficial necessário ao script da API. Miniaturas recolhidas continuam leves; os vídeos entram na área expandida. O player privado Android existente permanece silencioso.
 
-Os controles de reprodução ficam sobre a imagem: play e pause no centro, na mesma posição, sem faixa adicional abaixo do vídeo. Na janela de vídeo do aluno, um arraste predominantemente vertical para cima, maior que 64 pontos, fecha o player com deslocamento e desaparecimento em 180 ms. Gestos curtos, laterais ou para baixo não fecham. O botão Fechar vídeo mantém uma área própria de 48 pontos; fundo e Voltar também fecham. A janela não usa rolagem interna. A preferência de movimento reduzido remove a animação. Tanto arquivos locais quanto YouTube diretamente na ficha possuem retorno visual durante o gesto e podem retornar à miniatura. O evento vindo do documento do player é aceito apenas da própria janela iframe e da mesma origem; mensagens de outras janelas não fecham o vídeo.
+Os controles de reprodução ficam sobre a imagem: play e pause no centro, na mesma posição, sem faixa adicional abaixo do vídeo. Ao abrir, a reprodução começa automaticamente e o controle central fica oculto. Toque na área do vídeo revela o controle, que volta a desaparecer após dois segundos durante a reprodução; pausa e término exibem o botão de reproduzir. A reprodução não se repete automaticamente. Se o navegador bloquear o autoplay, o botão permite iniciar manualmente. O comportamento se aplica ao YouTube, a arquivos locais na web/WebView e ao player privado Android. Na janela de vídeo do aluno, um arraste predominantemente vertical para cima, maior que 64 pontos, fecha o player com deslocamento e desaparecimento em 180 ms. Gestos curtos, laterais ou para baixo não fecham. O botão Fechar vídeo mantém uma área própria de 48 pontos; fundo e Voltar também fecham. A janela não usa rolagem interna. A preferência de movimento reduzido remove a animação. Tanto arquivos locais quanto YouTube diretamente na ficha possuem retorno visual durante o gesto e podem retornar à miniatura. O evento vindo do documento do player é aceito apenas da própria janela iframe e da mesma origem; mensagens de outras janelas não fecham o vídeo.
 
 O player Android de arquivos privados também reconhece o arraste para cima, com limiar ajustado pela densidade e animação quando habilitada pelo sistema. O encerramento mantém a parada da reprodução e a remoção do arquivo temporário privado.
