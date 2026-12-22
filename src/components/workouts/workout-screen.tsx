@@ -14,7 +14,7 @@ export function WorkoutScreen({ title, back, children, backLabel = "Voltar", hid
 }) {
   const theme = useTheme();
   return <View style={{ gap: 18, width: "100%" }}>
-    {floatingBack && <FloatingBackButton label={backLabel} onPress={back} priority={prescription ? 40 : 30}/>}
+    {floatingBack && <FloatingBackButton placement="top" label={backLabel} onPress={back} priority={prescription ? 40 : 30}/>}
     {!hideHeader && prescription ? <View style={{ gap: 24, paddingBottom: 8 }}>
       {!floatingBack && <View style={{ alignSelf: 'flex-start' }}><PrescriptionAction icon={ArrowLeft} title={backLabel} onPress={back} /></View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>

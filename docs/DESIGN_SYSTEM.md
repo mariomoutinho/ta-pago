@@ -4,7 +4,7 @@
   "title": "Identidade visual quente e tokens do Tá Pago",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-22",
   "language": "pt-BR",
   "tags": [
     "design",
@@ -14,6 +14,9 @@
   "indexable": true,
   "sources": [
     "src/components/studio/floating-back-button.tsx",
+    "src/components/personal/shell.tsx",
+    "src/components/workouts/workout-screen.tsx",
+    "tests/personal/browser/student-training-dashboard.spec.ts",
     "src/components/studio/navigation-guard.tsx",
     "tests/personal/browser/catalog-navigation.spec.ts",
     "src/app/entrar.tsx",
@@ -72,7 +75,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -93,6 +96,8 @@
 ## Retorno flutuante profissional
 
 `FloatingBackButton` utiliza os tokens `FloatingBack` e as cores do tema. A cápsula tem altura mínima de 60 dp no desktop e 50 dp no celular, margem de 28/16 dp mais safe area, seta de 20 dp e texto de 14 dp. A camada é irmã da rolagem no `Page`, ancorada na viewport útil depois da sidebar. O conteúdo recebe espaço inferior adicional; modais mantêm prioridade. Somente a página ativa oferece retorno, e etapas internas substituem o destino do editor.
+
+Nas etapas de treino (`WorkoutScreen`), a cápsula aparece no canto superior esquerdo da área útil, abaixo do cabeçalho profissional, e continua fixa durante a rolagem. A camada ativa informa sua reserva superior ao `Page`, que abre uma faixa antes do conteúdo rolável para evitar sobreposição com títulos, campos e ações. A reserva acompanha a altura e as margens dos tokens e a safe area; ocultar o controle com o teclado também libera essa faixa. Os demais consumidores conservam seu posicionamento padrão.
 
 A superfície usa translucidez quente, gradiente vertical e iluminação radial inferior; contorno SVG com intensidade variável e reflexo curvo inferior; sombra de profundidade, reflexo interno e halo inferior difuso. Na web há blur de 14 px; o fallback nativo conserva a superfície, os gradientes SVG e as sombras sem depender de CSS. O tema claro reduz a iluminação sobre base creme. Foco visível, pressão, hover e movimento reduzido seguem os controles profissionais. A cápsula se oculta com o teclado nativo ou quando a viewport visual web indica teclado aberto. A pasta do catálogo reutiliza AuroraLines, GlowingIcon, PageHeader, SearchInput e os controles existentes, com menor espaçamento e linhas de modelos compactas.
 

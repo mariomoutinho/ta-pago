@@ -180,7 +180,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.47.0",
+  "version": "12.48.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -199,6 +199,8 @@
 ---
 
 # Treinos personalizados
+
+O retorno flutuante das etapas de treino, incluindo Voltar ao treino na biblioteca e nas telas de prescrição, fica no canto superior esquerdo da área útil. Permanece visível durante a rolagem e possui reserva de espaço acima do conteúdo, respeitando as margens e a safe area nos dois tamanhos de tela.
 
 ## Substituição individual em combinações
 

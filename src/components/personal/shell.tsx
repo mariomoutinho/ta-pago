@@ -10,15 +10,15 @@ import { useIsFocused } from 'expo-router/react-navigation';
 export { Brand } from "./brand";
 const WorkspaceContext = createContext<{ wide: boolean; setWide: (wide: boolean) => void } | null>(null);
 const PageTopBarContext = createContext<Dispatch<SetStateAction<ReactNode>> | null>(null);
-const FloatingContext = createContext<((id: string, content: ReactNode, priority: number) => void) | null>(null);
+const FloatingContext = createContext<((id: string, content: ReactNode, priority: number, reserveTop: number) => void) | null>(null);
 const ScrollContext = createContext<{ read: () => number; scroll: (y: number) => void } | null>(null);
 export const usePageScroll = () => useContext(ScrollContext);
 /** Camada fora do ScrollView, fixa na viewport útil e abaixo dos modais. */
-export function PageFloating({ children, priority = 10 }: { children: ReactNode; priority?: number }) {
+export function PageFloating({ children, priority = 10, reserveTop = 0 }: { children: ReactNode; priority?: number; reserveTop?: number }) {
   const update = useContext(FloatingContext), id = useId();
   const focused = useIsFocused();
-  useLayoutEffect(() => { update?.(id, focused ? children : null, priority); }, [update, id, children, priority, focused]);
-  useLayoutEffect(() => () => update?.(id, null, priority), [update, id, priority]);
+  useLayoutEffect(() => { update?.(id, focused ? children : null, priority, reserveTop); }, [update, id, children, priority, focused, reserveTop]);
+  useLayoutEffect(() => () => update?.(id, null, priority, reserveTop), [update, id, priority, reserveTop]);
   return update ? null : <>{children}</>;
 }
 /** Conteúdo fixo acima da rolagem, dentro da safe area do layout. */
@@ -59,13 +59,14 @@ export function Page({
   const navigationInset = useBottomNavigationInset();
   const [wide, setWide] = useState(false);
   const [topBar, setTopBar] = useState<ReactNode>(null);
-  const [floating, setFloating] = useState<Map<string, { node: ReactNode; priority: number }>>(() => new Map());
-  const updateFloating = useCallback((id: string, node: ReactNode, priority: number) => setFloating(previous => {
-    const next = new Map(previous); if (node) next.set(id, { node, priority }); else next.delete(id); return next;
+  const [floating, setFloating] = useState<Map<string, { node: ReactNode; priority: number; reserveTop: number }>>(() => new Map());
+  const updateFloating = useCallback((id: string, node: ReactNode, priority: number, reserveTop: number) => setFloating(previous => {
+    const next = new Map(previous); if (node) next.set(id, { node, priority, reserveTop }); else next.delete(id); return next;
   }), []);
   const scrollOffset = useRef(0);
   const [scrollApi] = useState(() => ({ read: () => scrollOffset.current, scroll: (y: number) => { requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: false })); } }));
-  const overlay = [...floating.values()].sort((a, b) => a.priority - b.priority).at(-1)?.node;
+  const activeFloating = [...floating.values()].sort((a, b) => a.priority - b.priority).at(-1);
+  const overlay = activeFloating?.node, reservedTop = activeFloating?.reserveTop ?? 0;
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [resetKey]);
@@ -75,6 +76,7 @@ export function Page({
   const t = useTheme();
   return (
     <PageTopBarContext.Provider value={setTopBar}><FloatingContext.Provider value={updateFloating}><ScrollContext.Provider value={scrollApi}><View style={{ flex: 1, backgroundColor: t.canvas ?? t.backgroundElement }}>
+    {reservedTop > 0 && <View pointerEvents="none" style={{ height: reservedTop }} />}
     {topBar}
     <WorkspaceContext.Provider value={{ wide, setWide }}><ScrollView
       style={[{ backgroundColor: t.canvas ?? t.backgroundElement }, Platform.OS === 'web' && navigationInset > 0 ? { scrollPaddingBottom: navigationInset } as ViewStyle : undefined]}
@@ -84,7 +86,7 @@ export function Page({
       contentContainerStyle={[{
         padding: width < 600 ? 20 : professional ? wide ? 24 : 48 : 32,
         paddingTop: professional && width >= 1000 ? wide ? 24 : 56 : width < 600 ? 24 : 32,
-        paddingBottom: overlay ? 130 : 60,
+        paddingBottom: overlay && !reservedTop ? 130 : 60,
         width: "100%",
         maxWidth: professional ? wide ? undefined : Studio.contentWidth : 1240,
         alignSelf: "center",
