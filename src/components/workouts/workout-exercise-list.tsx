@@ -25,7 +25,7 @@ import { initialSeries } from '../../../shared/series';
 export type WorkoutChange = "order" | "combine" | "separate" | "delete" | "duplicate" | "membership" | "edit";
 let sequence = 0;
 const nextOccurrenceKey = () => "local-" + Date.now() + "-" + ++sequence;
-export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, editExercise, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey, editingChange }: {
+export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, editExercise, replaceItem, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey, editingChange }: {
  editingChange?: (value: boolean) => void;
  compact?: boolean; highlightKey?: string;
  summary?: (item: Prescription) => ReactNode;
@@ -40,6 +40,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
  itemMenu?: (key: string, action: string) => void;
  editItem?: (key: string) => void;
  editExercise?: (key: string) => void;
+ replaceItem?: (key: string) => void;
  addToGroup?: (groupId: string) => void;
  normalActions?: ReactNode;
  details: (item: Prescription, index: number) => ReactNode;
@@ -194,6 +195,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
        return <View testID="combined-exercise-prescription" style={{ marginTop: 6, padding: 8, borderWidth: 1, borderRadius: 10, borderColor: t.border, backgroundColor: t.backgroundElement }}>
         <Label size={11} muted>{String(block.items.indexOf(member) + 1).padStart(2, '0')}</Label>
         {itemHeader(member, memberHandle)}
+        {replaceItem && <Button label={'Substituir exercício ' + member.exercise?.name} disabled={disabled} variant="secondary" onPress={() => replaceItem(memberKey)}>Substituir exercício</Button>}
         <Label size={11} muted>{prescriptionSummary(member).columns.slice(0, member.combination ? 2 : 3).filter(Boolean).join(' · ')}</Label>
         <ExerciseExpansion open={expanded.has(memberKey)} unmountOnClose={unmountCollapsed}>{details(member, items.indexOf(member))}</ExerciseExpansion>
        </View>;
@@ -221,6 +223,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
      <Button disabled={disabled} variant="danger" onPress={() => { setRemove(new Set(menuBlock.items.map(exerciseKey))); setMenu(null); }}>Excluir bloco</Button>
     </>}
     {menuItem && <>
+     {replaceItem && !itemMenu && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); replaceItem(exerciseKey(menuItem)); }}>Substituir exercício</Button>}
      {!menuItem.groupId && <Button disabled={disabled} variant="secondary" onPress={() => { setDropItem(menuItem); setMenu(null); }}>Configurar drop-set</Button>}
      {editItem && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); editItem(exerciseKey(menuItem)); }}>Editar prescrição</Button>}
      {editExercise && menuItem.exercise && <Button disabled={disabled} variant="secondary" onPress={() => { setMenu(null); editExercise(exerciseKey(menuItem)); }}>Editar exercício</Button>}

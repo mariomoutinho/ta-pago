@@ -12,6 +12,56 @@ process.env.PERSONAL_APP_ORIGINS=base;process.env.PERSONAL_ENROLLMENT_ORIGIN=bas
 let server:Server;
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});await provisionPersonal(db,{name:'Professor do dashboard',email:'dashboard-ui@example.test',password:'senha-dashboard'});server=createTestApp(db).listen(3255,'127.0.0.1');mkdirSync('data/student-training-review',{recursive:true});});
 test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
+for(const [method,width,theme] of [['legacy',390,'dark'],['bi-set',1648,'dark'],['tri-set',1648,'light'],['circuit',390,'light']] as const)test(`substituir membro da combinação preserva prescrição ${method}`,async({page})=>{
+ await page.setViewportSize({width,height:928});await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);
+ await page.addLocatorHandler(page.getByRole('button',{name:'Agora não',exact:true}),locator=>locator.click());
+ expect((await page.request.post(base+'/api/auth/login',{headers,data:{email:'dashboard-ui@example.test',password:'senha-dashboard'}})).ok()).toBe(true);
+ const post=async(route:string,data:unknown)=>{const r=await page.request.post(base+'/api'+route,{headers,data});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const student=await post('/students',{name:'Aluno substituição '+method,startDate:'2026-12-10'});
+ const members=[];for(let i=0;i<(method==='tri-set'||method==='circuit'?3:2);i++)members.push(await post('/exercises',{name:`Membro ${method} ${i+1}`,category:'Musculação'}));
+ const replacement=await post('/exercises',{name:'Novo exercício '+method,category:'Musculação'});
+ const config=method==='legacy'?{}:{combination:{method,name:'Combinação de teste',sets:3,restSeconds:45,internalRestSeconds:0}};
+ const plan=await post(`/students/${student.id}/workout-plans`,{title:'Rotina substituição',objective:'Adaptação',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[{name:'Treino substituição',exercises:members.map((exercise,i)=>({exerciseId:exercise.id,groupId:'group-test',groupCompletionMode:'together',stage:'main',notes:'Orientação '+i,series:[{sets:3,repetitions:'8-12',load:12+i,restSeconds:45}],...config}))}]});
+ const plans=async()=>await(await page.request.get(base+`/api/students/${student.id}/workout-plans`)).json();
+ const before=(await plans()).find((p:any)=>p.id===plan.id),workout=before.workouts[0];
+ await page.goto(base+`/alunos/${student.id}/treinos?rotina=${plan.id}&treino=${workout.id}`);
+ const expand=()=>page.getByRole('button',{name:'Expandir '+members.map(e=>e.name).join(' + '),exact:true}).click();
+ await expand();
+ await page.getByRole('button',{name:'Substituir exercício '+members[0].name,exact:true}).click();
+ const library=page.getByTestId('exercise-library');await expect(library).toBeVisible();
+ await library.getByTestId('library-exercise-'+replacement.id).getByRole('button',{name:'Substituir por este exercício',exact:true}).click();
+ const dialog=page.getByTestId('dialog-panel');
+ await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();
+ expect((await plans()).find((p:any)=>p.id===plan.id).workouts[0].exercises).toEqual(workout.exercises);
+ await library.getByTestId('library-exercise-'+replacement.id).getByRole('button',{name:'Substituir por este exercício',exact:true}).click();
+ if(method==='legacy'){
+  await page.route('**/api/workout-plans/'+plan.id,route=>route.request().method()==='PUT'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Falha simulada na substituição'})}):route.continue());
+  await dialog.getByRole('button',{name:'Confirmar',exact:true}).click();
+  await expect(dialog.getByText('Falha simulada na substituição',{exact:true})).toBeVisible();
+  expect((await plans()).find((p:any)=>p.id===plan.id).workouts[0].exercises).toEqual(workout.exercises);
+  await page.unroute('**/api/workout-plans/'+plan.id);
+ }
+ await dialog.getByRole('button',{name:'Confirmar',exact:true}).click();
+ await expect(library).toHaveCount(0);
+ await page.reload();
+ const after=(await plans()).find((p:any)=>p.id===plan.id).workouts[0];
+ expect(after.exercises).toHaveLength(workout.exercises.length);
+ expect(after.exercises[0]).toEqual({...workout.exercises[0],exerciseId:replacement.id,exercise:expect.objectContaining({id:replacement.id,name:replacement.name}),updatedAt:expect.any(String)});
+ expect(after.exercises.slice(1)).toEqual(workout.exercises.slice(1).map((item:any)=>({...item,updatedAt:expect.any(String)})));
+ // O mesmo botão também está disponível dentro do editor do treino.
+ await page.getByRole('button',{name:'Editar e reordenar',exact:true}).click();
+ await page.getByRole('button',{name:'Expandir '+[replacement,...members.slice(1)].map(e=>e.name).join(' + '),exact:true}).click();
+ await page.getByRole('button',{name:'Substituir exercício '+members[1].name,exact:true}).click();
+ await expect(library).toBeVisible();
+ await library.getByTestId('library-exercise-'+members[0].id).getByRole('button',{name:'Substituir por este exercício',exact:true}).click();
+ await dialog.getByRole('button',{name:'Confirmar',exact:true}).click();
+ await page.getByRole('button',{name:'Salvar alterações',exact:true}).click();
+ await expect(library).toHaveCount(0);
+ await expect.poll(async()=>(await plans()).find((p:any)=>p.id===plan.id).workouts[0].exercises[1].exerciseId).toBe(members[0].id);
+ const edited=(await plans()).find((p:any)=>p.id===plan.id).workouts[0].exercises;
+ expect(edited[1]).toEqual({...after.exercises[1],exerciseId:members[0].id,exercise:expect.objectContaining({id:members[0].id}),updatedAt:expect.any(String)});
+ expect(edited[0]).toEqual({...after.exercises[0],updatedAt:expect.any(String)});
+});
 for(const theme of ['dark','light'])for(const width of [1648,390])test(`adicionar exercícios abre biblioteca e sinaliza incluídos ${theme} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:928});
  await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);

@@ -209,11 +209,13 @@ export function ExerciseLibrary({
   select,
   selectionDisabled = false,
   includedExerciseIds = [],
+  selectionTitle = "Adicionar ao treino",
   toolbar,
 }: {
   select?: (exercise: Exercise) => void;
   selectionDisabled?: boolean;
   includedExerciseIds?: readonly string[];
+  selectionTitle?: string;
   toolbar?: ReactNode;
 }) {
   const t = useTheme();
@@ -312,7 +314,7 @@ export function ExerciseLibrary({
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10, flexGrow: compact ? 1 : 0, minWidth: 0 }}>
               <IconButton label={(isFavorite(exercise) ? 'Remover dos favoritos' : 'Favoritar exercício') + ' ' + exercise.name} disabled={savingFavorites.includes(exercise.id)} selected={isFavorite(exercise)} onPress={() => void saveFavorite(exercise)}><Star size={20} strokeWidth={1.75} color={isFavorite(exercise) ? t.accent : t.textSecondary} fill={isFavorite(exercise) ? t.accent : 'none'} /></IconButton>
               <IconButton label={'Ações do exercício ' + exercise.name} expanded={menu?.id === exercise.id} onPress={() => setMenu(exercise)}><Ellipsis size={20} color={t.textSecondary} strokeWidth={1.75} /></IconButton>
-              {select && <PrescriptionAction icon={included.has(exercise.id) ? Check : Plus} title={included.has(exercise.id) ? 'Já incluído no treino' : 'Adicionar ao treino'} accent={!included.has(exercise.id)} disabled={selectionDisabled || included.has(exercise.id)} onPress={() => choose(exercise)} style={{ minWidth: compact ? undefined : 204, flex: compact ? 1 : undefined, paddingHorizontal: compact ? 10 : 18, ...(included.has(exercise.id) ? { borderColor: t.success, backgroundColor: t.successSoft } : {}) }} />}
+              {select && <PrescriptionAction icon={included.has(exercise.id) ? Check : Plus} title={included.has(exercise.id) ? 'Já incluído no treino' : selectionTitle} accent={!included.has(exercise.id)} disabled={selectionDisabled || included.has(exercise.id)} onPress={() => choose(exercise)} style={{ minWidth: compact ? undefined : 204, flex: compact ? 1 : undefined, paddingHorizontal: compact ? 10 : 18, ...(included.has(exercise.id) ? { borderColor: t.success, backgroundColor: t.successSoft } : {}) }} />}
             </View>
           </View>
           {expanded.includes(exercise.id) && <View style={{ padding: 16, borderTopWidth: 1, borderColor: t.border }}><ExerciseDetails exercise={exercise} /><View style={s.row}><PrescriptionAction icon={Pencil} title="Editar exercício" onPress={() => setEdit(exercise)} /><PrescriptionAction icon={Archive} title={exercise.status === 'ativo' ? 'Arquivar exercício' : 'Restaurar exercício'} onPress={() => setArchive(exercise)} /></View></View>}

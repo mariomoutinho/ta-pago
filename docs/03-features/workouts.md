@@ -180,7 +180,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.46.0",
+  "version": "12.47.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -199,6 +199,12 @@
 ---
 
 # Treinos personalizados
+
+## Substituição individual em combinações
+
+Na visão profissional, cada membro de uma combinação expandida apresenta Substituir exercício, tanto na visualização do treino prescrito quanto no editor e no painel de composição. A ação abre a biblioteca e pede confirmação do novo exercício. Na visualização do treino prescrito, confirmar salva a substituição; no editor, a alteração integra o rascunho e usa o salvamento existente.
+
+A troca preserva a ocorrência, a posição, o grupo, a etapa, as séries, cargas, intervalos, observações e a configuração da combinação. Os demais membros permanecem no grupo. Alternativas vinculadas ao exercício substituído são limpas, conforme o comportamento de troca já existente no editor. Cancelar não altera a prescrição; falhas de gravação mantêm a escolha e permitem nova tentativa. A ação pertence à prescrição do aluno, sem renomear ou editar o cadastro original da biblioteca.
 
 ## Biblioteca ao adicionar exercícios ao treino do aluno
 
