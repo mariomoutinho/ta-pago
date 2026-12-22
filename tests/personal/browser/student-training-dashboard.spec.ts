@@ -86,7 +86,7 @@ for(const theme of ['dark','light'])for(const width of [1648,390])test(`adiciona
  await page.getByTestId('library-exercise-'+second.id).scrollIntoViewIfNeeded();
  await expect.poll(async()=>(await back.boundingBox())!.y).toBeCloseTo(position.y,0);
  const panel=page.getByRole('complementary',{name:'Composição do treino'});
- if(width>=1280){await expect(panel).toBeVisible();await expect(panel.getByText(first.name,{exact:true}).first()).toBeVisible();}
+ if(width>=1280){await expect(panel).toBeVisible();await expect(panel.getByText(first.name,{exact:true}).first()).toBeVisible();const name=panel.getByRole('button',{name:'Detalhes de '+first.name,exact:true});await expect(name).toHaveAttribute('title',first.name);await name.hover();}
  await page.reload();
  await expect(page.getByTestId('exercise-library')).toBeVisible();
  if(width>=1280)await expect(panel).toBeVisible();

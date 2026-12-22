@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Badge, Button, Card, Confirm, Label, Notice, s } from "@/components/personal/ui";
 import { useTheme } from "@/hooks/use-theme";
 import type { Prescription, SeriesRow } from "../../../shared/workouts";
@@ -23,6 +23,12 @@ import { PresetPicker } from './preset-picker';
 import { moveToStage, organizeStages, stageNames, workoutStage, type WorkoutStage } from '../../../shared/workout-stages';
 import { initialSeries } from '../../../shared/series';
 export type WorkoutChange = "order" | "combine" | "separate" | "delete" | "duplicate" | "membership" | "edit";
+// React Native Web filters the HTML title prop, so attach it to the host element.
+function exerciseTitleRef(title: string) {
+ return Platform.OS === 'web' ? (node: View | null) => {
+  (node as unknown as HTMLElement | null)?.setAttribute('title', title);
+ } : undefined;
+}
 let sequence = 0;
 const nextOccurrenceKey = () => "local-" + Date.now() + "-" + ++sequence;
 export function WorkoutExerciseList({ items, compact = false, highlightKey, disabled = false, change, itemMenu, editItem, editExercise, replaceItem, addToGroup, normalActions, details, unmountCollapsed = false, completion, finished, inline, summary, studentActions, collapseKey, editingChange }: {
@@ -125,7 +131,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
   {change && handle}
   {change && <ExerciseCheckbox label={"Selecionar " + item.exercise?.name} checked={selected.has(exerciseKey(item))} disabled={disabled} toggle={() => toggleSelection([exerciseKey(item)])} />}
   {item.exercise && <ExerciseThumbnail exercise={item.exercise} size={36} />}
-  <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + item.exercise?.name} aria-expanded={expanded.has(exerciseKey(item))} onPress={() => toggle(exerciseKey(item))} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}><Text numberOfLines={2} style={{ fontSize: 13, fontWeight: '700', color: t.text }}>{item.exercise?.name ?? "Exercício indisponível"}</Text></Pressable>
+  <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + item.exercise?.name} ref={exerciseTitleRef(item.exercise?.name ?? 'Exercício indisponível')} aria-expanded={expanded.has(exerciseKey(item))} onPress={() => toggle(exerciseKey(item))} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}><Text numberOfLines={2} style={{ fontSize: 13, fontWeight: '700', color: t.text }}>{item.exercise?.name ?? "Exercício indisponível"}</Text></Pressable>
   {change && <Button label={"Ações de " + item.exercise?.name} disabled={disabled} variant="secondary" onPress={() => openItemMenu(exerciseKey(item))}>⋯</Button>}
   <Pressable accessibilityRole="button" accessibilityLabel={(expanded.has(exerciseKey(item)) ? 'Recolher' : 'Expandir') + ' prescrição de ' + item.exercise?.name} aria-expanded={expanded.has(exerciseKey(item))} onPress={() => toggle(exerciseKey(item))} style={{ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><ChevronDown color={t.accent} size={18} style={{ transform: [{ rotate: expanded.has(exerciseKey(item)) ? '180deg' : '0deg' }] }} /></Pressable>
  </View>;
@@ -161,7 +167,7 @@ export function WorkoutExerciseList({ items, compact = false, highlightKey, disa
      {change && handle}
      {change && <ExerciseCheckbox label={"Selecionar " + name} checked={checked} mixed={!checked && keys.some(key => selected.has(key))} disabled={disabled} toggle={() => toggleSelection(keys)} />}
      {<View style={{ width: width < 430 ? 24 : 36, height: 36, overflow: 'hidden', borderRadius: 8, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{block.groupId ? <Layers size={20} color={t.accent} /> : block.items[0].exercise && <ExerciseThumbnail exercise={block.items[0].exercise} size={width < 430 ? 24 : 36} />}</View>}
-     <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + name} aria-expanded={open} onPress={() => toggle(key)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}>
+     <Pressable accessibilityRole="button" accessibilityLabel={"Detalhes de " + name} ref={exerciseTitleRef(block.groupId ? (config?.name ?? combinationTitle(block.items)) + ' — ' + name : name)} aria-expanded={open} onPress={() => toggle(key)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}>
       {block.groupId ? <Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: 15 }}>{config?.name ?? combinationTitle(block.items)}</Text> : block.items.map(item => <View key={exerciseKey(item)}><Text numberOfLines={2} style={{ color: done ? t.onPrimary : t.text, fontWeight: '700', fontSize: compact ? 12 : 14, lineHeight: compact ? 18 : 21 }}>{item.exercise?.name ?? "Exercício indisponível"}</Text></View>)}
      </Pressable>
      {completion&&<View>{block.items.map(item=><View key={exerciseKey(item)}>{completion(item)}</View>)}</View>}
