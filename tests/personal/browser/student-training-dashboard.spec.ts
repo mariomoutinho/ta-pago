@@ -12,6 +12,41 @@ process.env.PERSONAL_APP_ORIGINS=base;process.env.PERSONAL_ENROLLMENT_ORIGIN=bas
 let server:Server;
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});await provisionPersonal(db,{name:'Professor do dashboard',email:'dashboard-ui@example.test',password:'senha-dashboard'});server=createTestApp(db).listen(3255,'127.0.0.1');mkdirSync('data/student-training-review',{recursive:true});});
 test.afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
+for(const theme of ['dark','light'])for(const width of [1648,390])test(`adicionar exercícios abre biblioteca e sinaliza incluídos ${theme} ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:928});
+ await page.addInitScript(value=>localStorage.setItem('tapago.theme',value),theme);
+ await page.addLocatorHandler(page.getByRole('button',{name:'Agora não',exact:true}),locator=>locator.click());
+ expect((await page.request.post(base+'/api/auth/login',{headers,data:{email:'dashboard-ui@example.test',password:'senha-dashboard'}})).ok()).toBe(true);
+ const post=async(route:string,data:unknown)=>{const response=await page.request.post(base+'/api'+route,{headers,data});expect(response.ok(),await response.text()).toBe(true);return response.json();};
+ const student=await post('/students',{name:'Aluno biblioteca '+theme+width,startDate:'2026-12-10'});
+ const first=await post('/exercises',{name:'Exercício incluído '+theme+width,category:'Musculação'});
+ const second=await post('/exercises',{name:'Exercício disponível '+theme+width,category:'Musculação'});
+ const workout=(id:string,name:string)=>({...trainingModel([id],name),exercises:[trainingModel([id],name).exercises[0]]});
+ const plan=await post(`/students/${student.id}/workout-plans`,{title:'Rotina biblioteca',objective:'Adaptação',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',workouts:[workout(first.id,'Anterior teste'),workout(second.id,'Posterior teste')]});
+ const saved=(await(await page.request.get(base+`/api/students/${student.id}/workout-plans`)).json()).find((p:any)=>p.id===plan.id);
+ await page.goto(base+`/alunos/${student.id}/treinos?rotina=${plan.id}&treino=${saved.workouts[0].id}`);
+ await page.getByRole('button',{name:'Adicionar exercício',exact:true}).click();
+ await expect(page.getByTestId('exercise-library')).toBeVisible();
+ await expect(page.getByRole('textbox',{name:'Nome do plano *',exact:true})).toBeHidden();
+ const panel=page.getByRole('complementary',{name:'Composição do treino'});
+ if(width>=1280){await expect(panel).toBeVisible();await expect(panel.getByText(first.name,{exact:true}).first()).toBeVisible();}
+ await page.reload();
+ await expect(page.getByTestId('exercise-library')).toBeVisible();
+ if(width>=1280)await expect(panel).toBeVisible();
+ const firstCard=page.getByTestId('library-exercise-'+first.id),secondCard=page.getByTestId('library-exercise-'+second.id);
+ await expect(firstCard.getByRole('button',{name:'Já incluído no treino',exact:true})).toBeDisabled();
+ await expect(secondCard.getByRole('button',{name:'Adicionar ao treino',exact:true})).toBeEnabled();
+ await secondCard.getByRole('button',{name:'Adicionar ao treino',exact:true}).click();
+ await page.getByRole('button',{name:'Usar preset 3/8',exact:true}).click();
+ await expect(secondCard.getByRole('button',{name:'Já incluído no treino',exact:true})).toBeDisabled();
+ await page.screenshot({path:`data/student-training-review/${theme}-${width}-library-included.png`,fullPage:false});
+ if(width>=1280)await panel.getByRole('button',{name:'✓ Salvar treino',exact:true}).click();
+ else{await page.getByRole('button',{name:'Fechar biblioteca',exact:true}).click();await page.getByRole('button',{name:'Salvar alterações',exact:true}).click();}
+ await expect(page.getByTestId('exercise-library')).toHaveCount(0);
+ const result=(await(await page.request.get(base+`/api/students/${student.id}/workout-plans`)).json()).find((p:any)=>p.id===plan.id);
+ expect(result.workouts[0].exercises.map((e:any)=>e.exerciseId)).toEqual([first.id,second.id]);
+ expect(result.workouts[1].exercises).toEqual(saved.workouts[1].exercises.map((item:any)=>({...item,updatedAt:expect.any(String)})));
+});
 test('edição do exercício no treino prescrito usa o mesmo cadastro da biblioteca',async({page})=>{
  await page.addLocatorHandler(page.getByRole('button',{name:'Agora não',exact:true}),locator=>locator.click());
  expect((await page.request.post(base+'/api/auth/login',{headers,data:{email:'dashboard-ui@example.test',password:'senha-dashboard'}})).ok()).toBe(true);

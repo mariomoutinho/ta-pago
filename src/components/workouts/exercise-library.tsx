@@ -4,6 +4,7 @@ import { Image, Platform, Pressable, View } from "react-native";
 import X from 'lucide-react-native/icons/x';
 import Dumbbell from 'lucide-react-native/icons/dumbbell';
 import Plus from 'lucide-react-native/icons/plus';
+import Check from 'lucide-react-native/icons/check';
 import Star from 'lucide-react-native/icons/star';
 import Play from 'lucide-react-native/icons/play';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
@@ -207,16 +208,19 @@ export function ExerciseThumbnail({ exercise, size = 64, width = size }: { exerc
 export function ExerciseLibrary({
   select,
   selectionDisabled = false,
+  includedExerciseIds = [],
   toolbar,
 }: {
   select?: (exercise: Exercise) => void;
   selectionDisabled?: boolean;
+  includedExerciseIds?: readonly string[];
   toolbar?: ReactNode;
 }) {
   const t = useTheme();
   const [contentWidth, setContentWidth] = useState(0);
   const compact = contentWidth < 720;
   const [menu, setMenu] = useState<Exercise | null>(null);
+  const included = new Set(includedExerciseIds);
   const selectionLock = useRef(false);
   const favoriteLocks = useRef(new Set<string>());
   useEffect(() => { if (!selectionDisabled) selectionLock.current = false; }, [selectionDisabled]);
@@ -257,7 +261,7 @@ export function ExerciseLibrary({
   );
   const toggleExpanded = (id: string) => setExpanded(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
   const choose = (exercise: Exercise) => {
-    if (!select || selectionDisabled || selectionLock.current) return;
+    if (!select || selectionDisabled || included.has(exercise.id) || selectionLock.current) return;
     selectionLock.current = true;
     try { select(exercise); } finally { requestAnimationFrame(() => { selectionLock.current = false; }); }
   };
@@ -308,7 +312,7 @@ export function ExerciseLibrary({
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10, flexGrow: compact ? 1 : 0, minWidth: 0 }}>
               <IconButton label={(isFavorite(exercise) ? 'Remover dos favoritos' : 'Favoritar exercício') + ' ' + exercise.name} disabled={savingFavorites.includes(exercise.id)} selected={isFavorite(exercise)} onPress={() => void saveFavorite(exercise)}><Star size={20} strokeWidth={1.75} color={isFavorite(exercise) ? t.accent : t.textSecondary} fill={isFavorite(exercise) ? t.accent : 'none'} /></IconButton>
               <IconButton label={'Ações do exercício ' + exercise.name} expanded={menu?.id === exercise.id} onPress={() => setMenu(exercise)}><Ellipsis size={20} color={t.textSecondary} strokeWidth={1.75} /></IconButton>
-              {select && <PrescriptionAction icon={Plus} title="Adicionar ao treino" accent disabled={selectionDisabled} onPress={() => choose(exercise)} style={{ minWidth: compact ? undefined : 204, flex: compact ? 1 : undefined, paddingHorizontal: compact ? 10 : 18 }} />}
+              {select && <PrescriptionAction icon={included.has(exercise.id) ? Check : Plus} title={included.has(exercise.id) ? 'Já incluído no treino' : 'Adicionar ao treino'} accent={!included.has(exercise.id)} disabled={selectionDisabled || included.has(exercise.id)} onPress={() => choose(exercise)} style={{ minWidth: compact ? undefined : 204, flex: compact ? 1 : undefined, paddingHorizontal: compact ? 10 : 18, ...(included.has(exercise.id) ? { borderColor: t.success, backgroundColor: t.successSoft } : {}) }} />}
             </View>
           </View>
           {expanded.includes(exercise.id) && <View style={{ padding: 16, borderTopWidth: 1, borderColor: t.border }}><ExerciseDetails exercise={exercise} /><View style={s.row}><PrescriptionAction icon={Pencil} title="Editar exercício" onPress={() => setEdit(exercise)} /><PrescriptionAction icon={Archive} title={exercise.status === 'ativo' ? 'Arquivar exercício' : 'Restaurar exercício'} onPress={() => setArchive(exercise)} /></View></View>}

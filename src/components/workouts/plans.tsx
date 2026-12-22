@@ -31,7 +31,7 @@ import { LoadEvolution, type LoadTab } from '@/components/student/load-evolution
 import { WorkoutSessions } from '@/components/student/workout-sessions';
 import { FloatingBackButton } from '../studio/floating-back-button';
 import { useIsFocused } from 'expo-router/react-navigation';
-export type WorkoutRoute = { planId?: string; workoutId?: string; editor?: boolean; selectEditor?: (plan: string, workout?: string) => void; loadTab?: LoadTab; feedbacks?: boolean; selectHistory?: (id: string, tab: 'graficos' | 'feedbacks') => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
+export type WorkoutRoute = { planId?: string; workoutId?: string; editor?: boolean; picker?: boolean; groupId?: string; selectEditor?: (plan: string, workout?: string, picker?: boolean, groupId?: string) => void; loadTab?: LoadTab; feedbacks?: boolean; selectHistory?: (id: string, tab: 'graficos' | 'feedbacks') => void; changeLoadTab?: (tab: LoadTab) => void; selectPlan: (id?: string) => void; selectWorkout: (id?: string) => void };
 function PlanDetails({ plan, edit, archive, remove, add, studentView, reload, editWorkout, route, highlighted=[] }: {
   highlighted?:string[];
   route?: WorkoutRoute;
@@ -178,8 +178,8 @@ export function WorkoutPlans({
             addingWorkout={addingWorkout}
             studentId={studentId}
             initialWorkout={initialWorkout}
-            initialPicker={initialPicker}
-            initialGroup={initialGroup}
+            initialPicker={initialPicker || !!route?.picker}
+            initialGroup={initialGroup ?? route?.groupId}
             initialTemplatePicker={initialTemplatePicker}
             plan={editing === "new" ? undefined : editing}
             cancel={closeEditor}
@@ -218,7 +218,7 @@ export function WorkoutPlans({
           editWorkout={studentView ? undefined : (index, picker, groupId) => {
             setInitialGroup(groupId);
             setInitialWorkout(index); setInitialPicker(picker); setEditing(selectedPlan);
-            route?.selectEditor?.(selectedPlan.id, selectedPlan.workouts[index].id);
+            route?.selectEditor?.(selectedPlan.id, selectedPlan.workouts[index].id, picker, groupId);
           }}
           add={studentView?undefined:()=>setAddChoice(selectedPlan)} edit={studentView ? undefined : () => { setEditing(selectedPlan); route?.selectEditor?.(selectedPlan.id); }}
           archive={studentView ? undefined : () => setArchive(selectedPlan)} remove={studentView ? undefined : () => setRemove(selectedPlan)} />

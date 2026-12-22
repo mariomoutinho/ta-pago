@@ -180,7 +180,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.45.0",
+  "version": "12.46.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -199,6 +199,12 @@
 ---
 
 # Treinos personalizados
+
+## Biblioteca ao adicionar exercícios ao treino do aluno
+
+Na visualização profissional de um treino prescrito, Adicionar exercício abre diretamente a biblioteca do treino selecionado. A navegação preserva a intenção de inclusão e o grupo de destino nos parâmetros da rota, inclusive após recarregar a página. Em desktop, o painel lateral Treino atual já inicia aberto com os exercícios existentes. Fechar o painel e voltar a adicionar exercícios o abre novamente.
+
+Durante a inclusão, cada exercício principal ou alternativo já presente nesse treino mostra uma confirmação Já incluído no treino no mesmo espaço do botão Adicionar ao treino, impedindo inclusão duplicada por esse controle. A indicação acompanha as alterações da composição e se limita ao treino selecionado; a presença em outro treino não bloqueia a inclusão. A escolha para substituir um exercício ou configurar uma alternativa mantém seu fluxo próprio.
 
 ## Catálogo e retorno contextual
 

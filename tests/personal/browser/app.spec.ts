@@ -530,10 +530,10 @@ for (const theme of ['light', 'dark']) test(`painel de composição desktop pres
   expect(response.status(), await response.text()).toBe(201);
   const plan = await response.json();
   await page.goto(base + '/alunos/' + student.id + '/treinos?rotina=' + plan.id);
-  await page.getByRole('button', { name: 'Treino A — Peito, tríceps e ombros', exact: true }).click();
+  await page.getByRole('button', { name: 'Ver exercícios de Treino A — Peito, tríceps e ombros', exact: true }).click();
   await page.getByRole('button', { name: 'Adicionar exercício', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Composição do treino' });
-  await expect(panel).toBeHidden();
+  await expect(panel).toBeVisible();
   await page.screenshot({ path: `data/composition-${theme}-before.png`, animations: 'disabled' });
   const search = page.getByLabel('Buscar exercícios...', { exact: true });
   await search.fill('tri pol');
@@ -625,7 +625,7 @@ for (const theme of ['light', 'dark']) test(`painel de composição desktop pres
   expect(saved.exercises.find((item: any) => item.exerciseId === exercises[4].id).groupId).toBe(saved.exercises.find((item: any) => item.exerciseId === exercises[5].id).groupId);
   expect((await (await page.request.get(base + '/api/exercises')).json()).some((item: any) => item.id === exercises[6].id)).toBe(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Treino A — Peito, tríceps e ombros', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver exercícios de Treino A — Peito, tríceps e ombros', exact: true })).toBeVisible();
 });
 
 test('painel em catálogo abre após confirmar, preserva celular e bloqueia gravação duplicada', async ({ page }) => {
