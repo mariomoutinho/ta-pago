@@ -1,6 +1,7 @@
 import{test,expect}from'@playwright/test';
 import{mkdtempSync,writeFileSync,rmSync,readFileSync}from'node:fs';import{tmpdir}from'node:os';import path from'node:path';import{execFileSync}from'node:child_process';import type{Server}from'node:http';import{createDb}from'../../../server/db';import{createTestApp,provisionPersonal}from'../fixtures';
 import type {Page,Locator} from '@playwright/test';
+import {silentYoutubeDocument} from '../../../src/features/personal/silent-youtube';
 const folder=mkdtempSync(path.join(tmpdir(),'tapago-student-video-')),url=`file:${folder}/db`,db=createDb(url),base='http://127.0.0.1:3225',headers={'X-Requested-With':'TaPago'};let server:Server;
 test.beforeAll(async()=>{writeFileSync(path.join(folder,'db'),'');execFileSync(process.execPath,[path.resolve('node_modules/prisma/build/index.js'),'migrate','deploy'],{env:{...process.env,PERSONAL_DATABASE_URL:url},stdio:'pipe'});process.env.PERSONAL_APP_ORIGINS=base;server=createTestApp(db).listen(3225,'127.0.0.1');});
 test.afterAll(async()=>{await new Promise<void>(r=>server.close(()=>r()));await db.$disconnect();rmSync(folder,{recursive:true,force:true});});
@@ -15,6 +16,20 @@ async function swipe(page:Page,player:Locator,dx:number,dy:number,during?:()=>Pr
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }finally{await session.detach();}
 }
+test('play desaparece imediatamente enquanto o YouTube carrega e só retorna ao pausar',async({page})=>{
+ const delayed=youtubeStub.replace('options.events.onStateChange({data:1})','options.events.onStateChange({data:3});window.testResume=function(){options.events.onStateChange({data:1})}');
+ await page.route('https://www.youtube.com/iframe_api',r=>r.fulfill({contentType:'text/javascript',body:delayed}));
+ await page.goto(base+'/entrar');
+ await page.evaluate(html=>{const frame=document.createElement('iframe');frame.title='Player com carregamento demorado';frame.srcdoc=html;document.body.replaceChildren(frame);},silentYoutubeDocument('https://www.youtube.com/embed/M7lc1UVf-VE',base));
+ const frame=page.frameLocator('iframe[title="Player com carregamento demorado"]');
+ await frame.getByRole('button',{name:'Reproduzir vídeo',exact:true}).click();
+ await expect(frame.locator('#toggle')).toBeHidden();
+ await frame.locator('body').evaluate(()=>(window as any).testResume());
+ await expect(frame.locator('#toggle')).toBeHidden();
+ await frame.locator('#stage').click({position:{x:20,y:20}});
+ await frame.getByRole('button',{name:'Pausar vídeo',exact:true}).click();
+ await expect(frame.getByRole('button',{name:'Reproduzir vídeo',exact:true})).toBeVisible();
+});
 for (const timer of [false,true]) test(`treino com muitos vídeos mantém controles acessíveis ${timer?'com':'sem'} cronômetro`,async({page})=>{
  const suffix=timer?'timer':'manual';
  const account=(await(await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno teste',email:`many-video-${suffix}@example.test`,password:'teste123',role:'student'}})).json()).user;

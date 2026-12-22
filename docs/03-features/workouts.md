@@ -180,7 +180,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.44.0",
+  "version": "12.45.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -632,6 +632,8 @@ Vídeos dos exercícios recolhidos e dos painéis não selecionados de uma combi
 Vídeos locais utilizam reprodução silenciosa com controles próprios de play/pause e sem controles nativos de áudio. O YouTube é incorporado pela IFrame API com controles próprios, mute/volume zero, iframe sem interação de mouse/toque/teclado e sem opção de abrir o vídeo externamente pelo aplicativo. A política de conteúdo permite apenas o domínio oficial necessário ao script da API. Miniaturas recolhidas continuam leves; os vídeos entram na área expandida. O player privado Android existente permanece silencioso.
 
 A biblioteca de exercícios também solicita autoplay ao expandir os detalhes. O player YouTube recebe autoplay e mute na inicialização e exibe o iframe somente durante a reprodução. Carregamento, pausa e término usam a miniatura do exercício sob os controles próprios, evitando sobrepor o botão do aplicativo à tela parada do YouTube. Os testes automatizados usam a API YouTube simulada e MP4 sintético; a reprodução do serviço externo exige verificação adicional com vídeo real.
+
+Ao clicar em reproduzir, o controle central se oculta antes de aguardar o início efetivo do vídeo, tanto no YouTube quanto nos arquivos locais. O carregamento intermediário do YouTube não torna o botão visível novamente; pausa e término continuam exibindo o controle. O teste de carregamento demorado cobre esse intervalo separadamente da confirmação de reprodução.
 
 Links com caminho `/shorts/` preservam a identificação de formato vertical. A janela usa proporção 9:16 e limita sua largura à altura disponível. O player mantém o conteúdo central vertical e deixa as faixas laterais fora da área visível, ampliando o movimento. Links de outros formatos mantêm o enquadramento horizontal; não se presume orientação de URLs que não a informam.
 

@@ -45,7 +45,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -288,3 +288,7 @@ O pacote br.com.coletivopindorama.tapago.capacitor e o certificado SHA-256 e9153
 ## Reprodução de vídeos na execução — 22/12/2026
 
 A versão preview 1.2.12, código 10212, incorpora a limitação de players ativos aos cartões abertos e ao exercício selecionado em combinações, evitando a reprodução simultânea de vídeos ocultos. A interface continua preservando os campos dos cartões recolhidos. A alteração reduz uma possível fonte de sobrecarga na WebView; o comportamento em cada aparelho físico deve ser conferido após a instalação.
+
+## Controles durante o carregamento — APK 1.2.13
+
+A versão preview 1.2.13, código 10213, incorpora as correções recentes de execução e dos vídeos. Ao solicitar play, o controle central desaparece imediatamente, inclusive antes da confirmação de reprodução pelo YouTube ou pelo arquivo local. Pausa, término e bloqueio de autoplay continuam permitindo retomar pelo botão. O teste de navegador simula o estado de carregamento do YouTube antes de confirmar a reprodução, além dos cenários de toque, arquivos locais e exercícios recolhidos. A interface vem dentro do APK, portanto atualizar apenas o site não atualiza o aplicativo instalado. O pacote e a configuração de assinatura permanecem os mesmos.

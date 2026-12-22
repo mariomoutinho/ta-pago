@@ -20,7 +20,7 @@ export function silentYoutubeDocument(url:string,origin:string,autoPlay=false,po
  stage.tabIndex=0;stage.setAttribute('role','group');stage.setAttribute('aria-label','Controles do vídeo');
  stage.onclick=function(){if(Date.now()<ignoreClickUntil)return;if(playing&&button.style.display!=='none')hideControls();else showControls()};
  stage.onkeydown=function(e){if(e.target===stage&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showControls()}};
- button.onclick=function(e){e.stopPropagation();if(Date.now()<ignoreClickUntil)return;silent();if(playing)player.pauseVideo();else player.playVideo()};setInterval(silent,250);
+ button.onclick=function(e){e.stopPropagation();if(Date.now()<ignoreClickUntil)return;silent();if(playing)player.pauseVideo();else{hideControls();player.playVideo()}};setInterval(silent,250);
  var script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';document.head.appendChild(script);
  </script></body></html>`;
 }

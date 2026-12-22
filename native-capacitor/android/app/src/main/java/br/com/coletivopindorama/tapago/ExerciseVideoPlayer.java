@@ -64,10 +64,12 @@ final class ExerciseVideoPlayer {
         stage.setOnClickListener(view -> reveal.run());
         video.setOnTouchListener((view, event) -> { if (event.getActionMasked() == MotionEvent.ACTION_UP) { view.performClick(); reveal.run(); } return true; });
         toggle.setOnClickListener(view -> {
-            if (video.isPlaying()) video.pause(); else video.start();
-            toggle.setContentDescription(video.isPlaying() ? "Pausar vídeo" : "Reproduzir vídeo");
-            toggle.setImageResource(video.isPlaying() ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
-            reveal.run();
+            boolean wasPlaying = video.isPlaying();
+            if (wasPlaying) video.pause(); else video.start();
+            toggle.setContentDescription(wasPlaying ? "Reproduzir vídeo" : "Pausar vídeo");
+            toggle.setImageResource(wasPlaying ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause);
+            if (wasPlaying) reveal.run();
+            else { toggle.removeCallbacks(hide); toggle.setVisibility(View.INVISIBLE); }
         });
         close.setOnClickListener(view -> root.close());
         video.setOnPreparedListener(value -> { value.setVolume(0, 0); video.start(); });
