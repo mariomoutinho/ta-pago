@@ -4,7 +4,7 @@
   "title": "Prova de conceito mobile multiplataforma com Capacitor",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-22",
   "language": "pt-BR",
   "tags": [
     "06-operations",
@@ -30,6 +30,8 @@
     "src/components/workouts/exercise-video-dialog.tsx",
     "src/features/personal/silent-youtube.ts",
     "src/components/workouts/exercise-video.web.tsx",
+    "src/components/workouts/student-exercise-list.tsx",
+    "tests/personal/browser/student-video.spec.ts",
     "src/components/workouts/native-video-thumbnail.tsx",
     "src/hooks/use-native-exercise-video.ts",
     "native-capacitor/android/app/src/main/java/br/com/coletivopindorama/tapago/ExerciseVideoRanges.java",
@@ -43,7 +45,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -282,3 +284,7 @@ A versão preview 1.2.10, código 10210, coloca play/pause sobre o vídeo do You
 Validação observada: quatro cenários de navegador, com toque real emulado pelo Chromium, nos dois temas e tamanhos mobile/desktop; cobrem play/pause sobreposto, áudio desativado, movimentos curtos/laterais/para baixo, fechar por gesto, botão, movimento reduzido e mensagens de origem indevida. Os cenários usam API YouTube simulada. Um ensaio separado na rede real confirmou vídeo em reprodução, readyState 4, volume zero e muted. Typecheck, lint dos arquivos alterados e 21 testes unitários de execução/vídeo passaram. Build preview debug/release e AndroidTest, 20 testes Java e lint Android passaram (zero erros, 47 avisos). Não houve instalação ou ensaio de gesto em aparelho Android físico; a compilação de AndroidTest não equivale à execução da instrumentação.
 
 O pacote br.com.coletivopindorama.tapago.capacitor e o certificado SHA-256 e91539811231a7792bcbbb05a05ba7a71a2588858c506a56386ebc470eb6b111 foram conferidos por aapt e apksigner. Instalar sobre Tá Pago · testes sem desinstalar. O APK ta-pago-testes-1.2.10.apk tem 13.838.848 bytes e SHA-256 07171becaf820d057e97d02bec5e4ddb6f20b266995714c2014086460f6aa7aa. Não foi necessário alterar API ou banco nesta revisão.
+
+## Reprodução de vídeos na execução — 22/12/2026
+
+A versão preview 1.2.12, código 10212, incorpora a limitação de players ativos aos cartões abertos e ao exercício selecionado em combinações, evitando a reprodução simultânea de vídeos ocultos. A interface continua preservando os campos dos cartões recolhidos. A alteração reduz uma possível fonte de sobrecarga na WebView; o comportamento em cada aparelho físico deve ser conferido após a instalação.

@@ -20,7 +20,7 @@ export function StudentAlternative({completion,select,values,...props}:Component
  function face(back:boolean){const current=back?alternative:item;return <View style={{gap:10}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><View style={{flex:1}}><Label bold>{current.exercise?.name}</Label><Label size={10} muted>{back?'Exercício alternativo':'Exercício principal prescrito'}</Label></View>{completion(current)}</View>
   <StudentPrescription {...props} item={current} performedExerciseId={current.exerciseId} onValues={back?altValues:mainValues} media={<>
-   {(!back||seenBack)&&<ExerciseMediaPreview exercise={current.exercise!} hero/>}
+   {props.mediaActive!==false&&flipped===back&&(!back||seenBack)&&<ExerciseMediaPreview exercise={current.exercise!} hero/>}
    <Pressable {...{dataSet:{flipToggle:'true'}}} accessibilityRole="button" accessibilityLabel={back?'Voltar ao principal':'Ver alternativa'} disabled={!ready} onPress={()=>turn(!back)} style={({pressed})=>({minHeight:44,borderRadius:24,borderWidth:1,borderColor:t.border,backgroundColor:t.accentSoft,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,opacity:pressed?.75:1})}><Repeat2 size={16} color={t.accent}/><Label size={12} bold>{back?'Voltar ao principal':'Ver alternativa'}</Label></Pressable>
   </>}/>
  </View>;}

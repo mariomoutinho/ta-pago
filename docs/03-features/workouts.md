@@ -4,7 +4,7 @@
   "title": "Treinos personalizados",
   "status": "current",
   "owner": "mariomoutinho",
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-22",
   "language": "pt-BR",
   "tags": [
     "03-features"
@@ -180,7 +180,7 @@
   "repository": "mariomoutinho/ta-pago",
   "branch": "main",
   "commit_sha": "aaa87fefa966c6c358fc82d3fe3deb418203baeb",
-  "version": "12.43.0",
+  "version": "12.44.0",
   "authority": "code",
   "audience": [
     "developer",
@@ -626,6 +626,8 @@ A visualização mantém estável a lista de exercícios entre atualizações da
 Após o encerramento antecipado, iniciar novamente na mesma página cria uma nova sessão com progresso zerado. O identificador de início é renovado quando a sessão anterior deixa de estar ativa e é mantido nas tentativas de uma mesma solicitação, para evitar duplicação em caso de falha de comunicação.
 
 Os cards expandidos exibem o vídeo em largura completa, com altura mínima de 200 px, diretamente na ficha. Frases padronizadas como Carga por halter e Carga total adicionada, sem contar o equipamento são omitidas da apresentação, mantendo outras orientações. O conteúdo cadastrado não é apagado.
+
+Vídeos dos exercícios recolhidos e dos painéis não selecionados de uma combinação não são carregados ou reproduzidos em segundo plano. Ao expandir o cartão ou selecionar o exercício, somente o vídeo visível é montado; recolher ou trocar de painel o encerra. Campos e controles da prescrição permanecem montados para preservar os dados durante a navegação.
 
 Vídeos locais utilizam reprodução silenciosa com controles próprios de play/pause e sem controles nativos de áudio. O YouTube é incorporado pela IFrame API com controles próprios, mute/volume zero, iframe sem interação de mouse/toque/teclado e sem opção de abrir o vídeo externamente pelo aplicativo. A política de conteúdo permite apenas o domínio oficial necessário ao script da API. Miniaturas recolhidas continuam leves; os vídeos entram na área expandida. O player privado Android existente permanece silencioso.
 

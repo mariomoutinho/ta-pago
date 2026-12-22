@@ -17,7 +17,7 @@ export function StudentExerciseList({ items, completion, summary, finished, pend
  initiallyOpen?: boolean;
  items: Prescription[]; completion: (item: Prescription) => ReactNode; finished: (item: Prescription) => boolean;
  summary: (items: Prescription[]) => ReactNode; navigation?: ExecutionNavigation; expected: (items: Prescription[]) => string | undefined;
- pendingId?: string; rest: (item: Prescription) => ReactNode; details: (item: Prescription, context?: string) => ReactNode; undo: (item: Prescription | Prescription[]) => ReactNode;
+ pendingId?: string; rest: (item: Prescription) => ReactNode; details: (item: Prescription, context?: string, mediaActive?: boolean) => ReactNode; undo: (item: Prescription | Prescription[]) => ReactNode;
 }) {
  const t = useTheme(), blocks = exerciseBlocks(items);
  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(initiallyOpen ? blocks.map(block => block.id) : []));
@@ -50,7 +50,7 @@ export function StudentExerciseList({ items, completion, summary, finished, pend
      </View>}
     </View>
     <ExerciseExpansion open={open}>
-     {block.groupId ? <View style={{gap:8}}><ExerciseCombinationCarousel items={block.items} navigation={navigation} expectedId={expected(block.items)} control={together ? item => summary([item]) : completion} render={(item, context) => <>{details(item, `${open}:${context}`)}{!bisetUndoControl(block.items) && undo(item)}</>} /></View> : <View style={{ borderWidth: block.items[0].alternativeExercise&&!block.items[0].dropSet?0:1, borderColor: t.border, borderRadius: 12, padding: block.items[0].alternativeExercise&&!block.items[0].dropSet?0:12, gap: 10, backgroundColor: t.background }}>{details(block.items[0], String(open))}{undo(block.items[0])}</View>}
+     {block.groupId ? <View style={{gap:8}}><ExerciseCombinationCarousel items={block.items} navigation={navigation} expectedId={expected(block.items)} control={together ? item => summary([item]) : completion} render={(item, context, active) => <>{details(item, `${open}:${context}`, open && active)}{!bisetUndoControl(block.items) && undo(item)}</>} /></View> : <View style={{ borderWidth: block.items[0].alternativeExercise&&!block.items[0].dropSet?0:1, borderColor: t.border, borderRadius: 12, padding: block.items[0].alternativeExercise&&!block.items[0].dropSet?0:12, gap: 10, backgroundColor: t.background }}>{details(block.items[0], String(open), open)}{undo(block.items[0])}</View>}
     </ExerciseExpansion>
    </View>;
   })}

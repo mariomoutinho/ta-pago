@@ -76,6 +76,12 @@ for (const {theme,manual} of [{theme:'light',manual:false},{theme:'dark',manual:
     await page.goto(base + '/treinos'); await later(page); await page.getByRole('link', { name: 'Abrir rotina Rotina preparação', exact: true }).click(); await page.getByRole('button', { name: 'Treino de Pernas', exact: true }).click();
     const prep = page.getByTestId('student-preparation');
     await expect(prep).toBeVisible(); await expect(prep.getByRole('checkbox', { name: /^Registrar série de Mobilidade/ })).toHaveCount(4);
+    const mainVideo = page.locator('iframe[title="Vídeo: Leg Press 45"]');
+    await expect(mainVideo).toHaveCount(0);
+    await page.getByRole('button', { name: 'Expandir Leg Press 45', exact: true }).click();
+    await expect(mainVideo).toHaveCount(1);
+    await page.getByRole('button', { name: 'Recolher Leg Press 45', exact: true }).click();
+    await expect(mainVideo).toHaveCount(0);
     await expect(prep.getByRole('button', { name: 'Iniciar treino', exact: true })).toBeEnabled();
     const startBounds=await prep.getByRole('button',{name:'Iniciar treino',exact:true}).boundingBox(),firstBounds=await prep.getByTestId('preparation-row-'+workout.exercises[0].id).boundingBox();expect(startBounds!.y+startBounds!.height).toBeLessThanOrEqual(firstBounds!.y);
     await page.screenshot({ path: `data/preparation-before-${theme}.png`, fullPage: true });

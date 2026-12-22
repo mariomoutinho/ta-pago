@@ -13,8 +13,8 @@ import { ContextualInfo } from './contextual-info';
 import { ExerciseMediaPreview } from './exercise-media-preview';
 import { ExecutionDuration } from './execution-duration';
 
-export function StudentPrescription({ useTimer=true, media, onValues, performedExerciseId, item, revision, editable, completedSets, progressBusy, savingChange, repetitions, repetitionValue, context, draftKey, sessionId, sessionRunning }: {
- useTimer?:boolean; media?:ReactNode; onValues?:(loads:string[])=>void; performedExerciseId?:string; item: Prescription; revision: number; editable: boolean; reload: () => Promise<void>;
+export function StudentPrescription({ useTimer=true, mediaActive=true, media, onValues, performedExerciseId, item, revision, editable, completedSets, progressBusy, savingChange, repetitions, repetitionValue, context, draftKey, sessionId, sessionRunning }: {
+ useTimer?:boolean; mediaActive?:boolean; media?:ReactNode; onValues?:(loads:string[])=>void; performedExerciseId?:string; item: Prescription; revision: number; editable: boolean; reload: () => Promise<void>;
  completedSets: number[]; progressBusy: boolean; context?: string; draftKey: string; sessionId?: string; sessionRunning: boolean;
  savingChange?: (saving: boolean) => void; repetitions?: (id: string, row: number, value: string) => void; repetitionValue: (id: string, row: number) => string;
 }) {
@@ -36,7 +36,7 @@ export function StudentPrescription({ useTimer=true, media, onValues, performedE
  }
  const inputStyle = { minHeight: 44, borderWidth: 1, borderColor: t.controlBorder, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, color: t.text, backgroundColor: t.background, fontFamily: Fonts.sans, fontSize: 14 };
  return <View style={{ gap: 8 }}>
-  {media??(item.exercise&&<ExerciseMediaPreview exercise={item.exercise} hero/>)}
+  {media??(mediaActive&&item.exercise&&<ExerciseMediaPreview exercise={item.exercise} hero/>)}
   <PrescriptionView item={displayItem} hideSeries showExerciseDetails={false} />
   {rows.map((row,i) => {
    const left = Math.max(0,row.sets - (completedSets[i] ?? 0)), fields = seriesFields(row.type ?? 'repetitions-load');

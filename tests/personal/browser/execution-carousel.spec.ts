@@ -32,6 +32,26 @@ async function fixture(page: Page, teacher: BrowserContext, count: number, metho
 const counter=(page:Page,n:number,remaining:number)=>page.getByRole('button',{name:`Registrar série de Exercício ${n}: ${remaining} restantes`,exact:true});
 const position=(page:Page,n:number,_total:number)=>page.locator(`[data-execution-panel][data-execution-position="${n}"][data-execution-visible="true"]`);
 
+test('somente o vídeo do exercício selecionado é carregado na combinação', async ({page,browser}) => {
+ const teacher = await browser.newContext();
+ try {
+  await page.setViewportSize({width:390,height:844});
+  await fixture(page,teacher,2,'bi-set',2,0,false,false,false,false);
+  const first=page.locator('iframe[title="Vídeo: Exercício 1"]'), second=page.locator('iframe[title="Vídeo: Exercício 2"]');
+  await expect(first).toHaveCount(1); await expect(second).toHaveCount(0);
+  const load=page.getByRole('textbox',{name:'Carga 1 (kg)',exact:true}).filter({visible:true}).first();
+  await load.fill('32,5');
+  await page.getByTestId('exercise-combination-carousel').focus(); await page.keyboard.press('ArrowRight');
+  await expect(first).toHaveCount(0); await expect(second).toHaveCount(1);
+  await page.getByRole('button',{name:'Recolher todos',exact:true}).click();
+  await expect(first).toHaveCount(0); await expect(second).toHaveCount(0);
+  await page.getByRole('button',{name:'Expandir todos',exact:true}).click();
+  await expect(second).toHaveCount(1);
+  await page.getByTestId('exercise-combination-carousel').focus(); await page.keyboard.press('ArrowLeft');
+  await expect(first).toHaveCount(1); await expect(load).toHaveValue('32,5');
+ } finally { await teacher.close(); }
+});
+
 for(const scenario of [{method:'bi-set' as const,together:true},{method:'bi-set' as const,together:false},{method:undefined,together:true}])test(`um botão desfaz a rodada do bi-set ${scenario.method??'antigo'} ${scenario.together?'conjunto':'individual'}`,async({page,browser})=>{
   const teacher=await browser.newContext();try{
     await page.setViewportSize({width:390,height:844});const {workout,state}=await fixture(page,teacher,2,scenario.method,3,0,false,false,scenario.together,true,0);

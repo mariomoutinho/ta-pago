@@ -16,7 +16,7 @@ const interactive = (target: HTMLElement) => !!target.closest('input, textarea, 
 /** Os painéis ficam montados: navegar nunca registra séries nem descarta campos. */
 export function ExerciseCombinationCarousel({ items, navigation, expectedId, control, render, surfaceColor }: {
  items: Prescription[]; navigation?: ExecutionNavigation; expectedId?: string; surfaceColor?: string;
- control: (item: Prescription) => ReactNode; render: (item: Prescription, context: string) => ReactNode;
+ control: (item: Prescription) => ReactNode; render: (item: Prescription, context: string, active: boolean) => ReactNode;
 }) {
  const t = useTheme(), scroll = useRef<ScrollView>(null), initialSync = useRef(false);
  const guidance = useCarouselGuidance();
@@ -132,7 +132,7 @@ export function ExerciseCombinationCarousel({ items, navigation, expectedId, con
      onLayout={event => { const h = Math.ceil(event.nativeEvent.layout.height) + 16; setHeights(old => old[exerciseKey(item)] === h ? old : { ...old, [exerciseKey(item)]: h }); }}
      style={[{ width: cardWidth, alignSelf: 'flex-start', borderRadius: 12, borderWidth: item.alternativeExercise&&!item.dropSet?0:1, borderColor: index === i ? t.accent : t.border, backgroundColor: t.background, padding: item.alternativeExercise&&!item.dropSet?0:12, gap: 10, boxShadow: index === i ? `0 2px 10px ${t.brand}22` : undefined }, Platform.OS === 'web' ? { scrollSnapAlign: i === 0 ? 'start' : i === items.length - 1 ? 'end' : 'center' } as ViewStyle : undefined]}>
      {(!item.alternativeExercise||!!item.dropSet)&&<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ flex: 1 }}><Label size={14} bold>{item.exercise?.name}</Label>{exerciseKey(item) === expectedId && <Label size={10} muted>Próximo na sequência</Label>}</View>{control(item)}</View>}
-     {render(item, `${index}:${navigation?.token ?? 0}`)}
+     {render(item, `${index}:${navigation?.token ?? 0}`, i === index)}
     </View>;
    })}
   </ScrollView>

@@ -75,7 +75,7 @@ export function StudentWorkoutStages(props: Props) {
               {block.items.filter(item => exerciseKey(item) === props.pendingId).map(item => <View key={exerciseKey(item)}>{rest(item)}</View>)}
             </View>;
           })}
-          {activeBlock && <View style={{ gap: 8 }}><Button variant="secondary" onPress={() => setSelection(undefined)}>Voltar à lista da preparação</Button>{activeBlock.groupId ? <ExerciseCombinationCarousel surfaceColor={t.background} items={activeBlock.items} navigation={focus} expectedId={selected} control={completion} render={(item, context) => <>{details(item, context)}{undo(item)}</>} /> : <View style={{ gap: 8 }}>{details(activeBlock.items[0], selected)}{completion(activeBlock.items[0])}{undo(activeBlock.items[0])}</View>}</View>}
+          {activeBlock && <View style={{ gap: 8 }}><Button variant="secondary" onPress={() => setSelection(undefined)}>Voltar à lista da preparação</Button>{activeBlock.groupId ? <ExerciseCombinationCarousel surfaceColor={t.background} items={activeBlock.items} navigation={focus} expectedId={selected} control={completion} render={(item, context, active) => <>{details(item, context, !collapsed && active)}{undo(item)}</>} /> : <View style={{ gap: 8 }}>{details(activeBlock.items[0], selected, !collapsed)}{completion(activeBlock.items[0])}{undo(activeBlock.items[0])}</View>}</View>}
         </View>
       </ExerciseExpansion>
     </View>}

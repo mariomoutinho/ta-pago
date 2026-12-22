@@ -15,6 +15,28 @@ async function swipe(page:Page,player:Locator,dx:number,dy:number,during?:()=>Pr
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }finally{await session.detach();}
 }
+for (const timer of [false,true]) test(`treino com muitos vídeos mantém controles acessíveis ${timer?'com':'sem'} cronômetro`,async({page})=>{
+ const suffix=timer?'timer':'manual';
+ const account=(await(await page.request.post(base+'/api/auth/register',{headers,data:{name:'Aluno teste',email:`many-video-${suffix}@example.test`,password:'teste123',role:'student'}})).json()).user;
+ const teacher=await provisionPersonal(db,{name:'Professor teste',email:`many-video-teacher-${suffix}@example.test`,password:'teste123'});
+ const student=await db.student.create({data:{accountId:account.id,personalId:teacher.id,name:'Aluno teste',mainGoal:'',startDate:'2026-01-01',linkStatus:'active'}});
+ const exercises=[];for(let i=0;i<7;i++)exercises.push(await db.exercise.create({data:{ownerId:teacher.id,name:`Vídeo de teste ${i+1}`,muscleGroup:'Teste',category:'Musculação',videoUrl:'https://youtu.be/M7lc1UVf-VE'}}));
+ const plan=await db.workoutPlan.create({data:{studentId:student.id,title:'Rotina teste',objective:'',difficulty:'Iniciante',startsAt:'2026-01-01',status:'ativo',publishedAt:new Date(),workouts:{create:{name:'Treino teste',orderIndex:0,exercises:{create:exercises.map((exercise,i)=>({exerciseId:exercise.id,orderIndex:i,series:[{sets:3,repetitions:'10',load:20,restSeconds:60}]}))}}}},include:{workouts:true}});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(`${base}/treinos?rotina=${plan.id}&treino=${plan.workouts[0].id}`);
+ await expect(page.locator('iframe[title^="Vídeo:"]')).toHaveCount(0);
+ await page.getByRole('button',{name:'Iniciar treino',exact:true}).click();
+ await page.getByRole('button',{name:timer?'Usar cronômetro':'Marcar séries sem cronômetro',exact:true}).click();
+ const counter=page.getByRole('button',{name:'Registrar série de Vídeo de teste 1: 3 restantes',exact:true});
+ await counter.click();if(timer){await expect(page.getByRole('timer')).toBeVisible();await counter.click();}
+ await expect(page.getByText('1 de 21 séries realizadas',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Expandir Vídeo de teste 1',exact:true}).click();
+ await expect(page.locator('iframe[title^="Vídeo:"]')).toHaveCount(1);
+ await page.getByRole('button',{name:'Recolher Vídeo de teste 1',exact:true}).click();
+ await expect(page.locator('iframe[title^="Vídeo:"]')).toHaveCount(0);
+ await page.getByRole('button',{name:'Pausar treino',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Continuar treino',exact:true})).toBeVisible();
+});
 test('biblioteca de exercícios inicia o vídeo e usa miniatura ao terminar',async({page})=>{
  await provisionPersonal(db,{name:'Professor biblioteca vídeo',email:'library-video@example.test',password:'teste123'});
  expect((await page.request.post(base+'/api/auth/login',{headers,data:{email:'library-video@example.test',password:'teste123'}})).ok()).toBe(true);
